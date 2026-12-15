@@ -10,7 +10,9 @@ import { useT } from '../i18n/index.ts';
 import OfficeCanvas from '../office/OfficeCanvas.tsx';
 import { useOfficeStore, type DataMode } from '../state/store.ts';
 import { CameraControls } from './CameraControls.tsx';
+import { ChatPanel } from './ChatPanel.tsx';
 import { DetailPanel } from './DetailPanel.tsx';
+import { EnterOfficeButton, FirstPersonHud } from './FirstPersonHud.tsx';
 import { useFullscreen, useMediaQuery, useStaleLive } from './hooks.ts';
 import { IconArrowUpRight } from './icons.tsx';
 import { OfflineOverlay } from './OfflineOverlay.tsx';
@@ -26,10 +28,12 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
   const sidebarSetting = useOfficeStore((s) => s.settings.sidebarOpen);
   const updateSettings = useOfficeStore((s) => s.updateSettings);
   const selectedKey = useOfficeStore((s) => s.selectedKey);
+  const chatOpen = useOfficeStore((s) => (s.chatKey ? !!s.agents[s.chatKey] : false));
   const hasSelection = useOfficeStore((s) => (s.selectedKey ? !!s.agents[s.selectedKey] : false));
   const status = useOfficeStore((s) => s.connection.status);
   const agentCount = useOfficeStore((s) => Object.keys(s.agents).length);
   const stale = useStaleLive();
+  const overview = useOfficeStore((s) => s.viewMode === 'overview');
 
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -49,7 +53,12 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
     s.select(null);
   }, []);
 
+  const closeChat = useCallback(() => useOfficeStore.getState().closeChat(), []);
+
   const onEscape = useCallback(() => {
+    const st = useOfficeStore.getState();
+    if (st.chatKey) return st.closeChat();
+    if (st.viewMode !== 'overview') return st.setView('overview');
     if (openMenu) return setOpenMenu(null);
     if (!isDesktop && drawerOpen) return setDrawerOpen(false);
     closeDetail();
@@ -117,16 +126,21 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
 
           {showOffline && <OfflineOverlay onDismiss={() => setOfflineDismissed(true)} />}
 
-          <CameraControls
-            className={cx(
-              'absolute right-3 bottom-3 z-10',
-              // keep clear of the overlay detail panel on tablets; hide behind the bottom sheet on phones
-              hasSelection && 'max-sm:hidden sm:right-[352px] xl:right-3',
-            )}
-          />
+          {overview && (
+            <CameraControls
+              className={cx(
+                'absolute right-3 bottom-3 z-10',
+                // keep clear of the overlay detail panel on tablets; hide behind the bottom sheet on phones
+                (hasSelection || chatOpen) && 'max-sm:hidden sm:right-[352px] xl:right-3',
+              )}
+            />
+          )}
+
+          {overview && <EnterOfficeButton className="absolute bottom-3 left-3 z-10 max-sm:hidden" />}
+          <FirstPersonHud />
         </main>
 
-        {selectedKey && <DetailPanel onClose={closeDetail} />}
+        {chatOpen ? <ChatPanel onClose={closeChat} /> : selectedKey && <DetailPanel onClose={closeDetail} />}
       </div>
     </div>
   );

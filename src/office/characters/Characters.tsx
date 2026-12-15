@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { matchesFilters, useOfficeStore } from '../../state/store.ts';
 import { animationsOn, animSpeed, useScene } from '../runtime.ts';
 import { Character } from './Character.tsx';
+import { PlayerAvatar } from '../fp/PlayerAvatar.tsx';
 import { LabelLayout, LabelLayoutContext } from './labelLayout.ts';
 
 /**
@@ -53,6 +54,7 @@ export function Characters() {
         {crowd.list().map((sim) => (
           <Character key={sim.key} sim={sim} agent={agents[sim.key] ?? sim.data} showLabels={showLabels} shadows={config.shadows} />
         ))}
+        {variant === 'app' && <PlayerAvatar shadows={config.shadows} />}
       </group>
     </LabelLayoutContext.Provider>
   );
