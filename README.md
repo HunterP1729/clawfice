@@ -105,6 +105,18 @@ Then open a **new** Claude Code session in any project (`claude`). Your agent wa
 > `npm.ps1 cannot be loaded because running scripts is disabled`, use `npm.cmd` instead
 > (`npm.cmd run setup`). See [docs/installation.md](docs/installation.md).
 
+### Updating from v0.1
+
+Stop the service (Ctrl+C), then, inside the `agent-office-3d` folder:
+
+```bash
+git pull
+npm install
+npm start -- --rebuild
+```
+
+`--rebuild` makes sure the new version is built. Your hooks and `config.json` stay as they are.
+
 ### What `npm run setup` does
 
 1. Checks your Node.js version (>= 20.19).

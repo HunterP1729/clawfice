@@ -111,6 +111,19 @@ escritório.
 > `npm.ps1 cannot be loaded because running scripts is disabled`, use `npm.cmd` no lugar
 > (`npm.cmd run setup`). Veja [docs/installation.md](docs/installation.md).
 
+### Atualizando da v0.1
+
+Pare o serviço (Ctrl+C) e, dentro da pasta `agent-office-3d`:
+
+```bash
+git pull
+npm install
+npm start -- --rebuild
+```
+
+O `--rebuild` garante que a versão nova seja compilada. Seus hooks e o `config.json` continuam como
+estão.
+
 ### O que o `npm run setup` faz
 
 1. Verifica a versão do Node.js (>= 20.19).
