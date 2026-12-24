@@ -5,6 +5,7 @@ import { useOfficeStore, type DataMode } from '../state/store.ts';
 import { isActive, secondsUntil } from './format.ts';
 import { useNow, useOutsideClick, useRestoreFocus } from './hooks.ts';
 import { IconArrowUpRight, IconClose, IconCollapse, IconExpand, IconSettings, IconSidebar, } from './icons.tsx';
+import { ReplayButton, ReplayIndicator } from './ReplayBar.tsx';
 import { LanguageSelect } from './LanguageSelect.tsx';
 import { LogoMark, Wordmark } from '../brand/Logo.tsx';
 import { SettingsPopover } from './SettingsPopover.tsx';
@@ -72,6 +73,8 @@ export function TopBar({ mode, sidebarOpen, onToggleSidebar, openMenu, setOpenMe
       <div className="min-w-0 flex-1" />
 
       <AgentCounter />
+
+      <ReplayButton />
 
       <div ref={modeWrap}>
         <Segmented
@@ -178,7 +181,9 @@ function ConnectionIndicator({ mode }: { mode: DataMode }) {
   const t = useT();
   const connection = useOfficeStore((s) => s.connection);
   const now = useNow(1000);
+  const replaying = useOfficeStore((s) => s.replay !== null);
 
+  if (replaying) return <ReplayIndicator />;
   if (mode === 'demo') {
     return (
       <span

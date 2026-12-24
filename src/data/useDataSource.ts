@@ -7,6 +7,8 @@
 import { useEffect } from 'react';
 import { useOfficeStore, type DataMode } from '../state/store.ts';
 import { DemoSimulator } from './demo.ts';
+import { setReplaySource } from './replay.ts';
+import { awayStoryReviews } from './replayStory.ts';
 import { LiveConnection, liveSocketUrl, setActiveConnection } from './live.ts';
 
 export { liveControls } from './live.ts';
@@ -29,7 +31,14 @@ export function useDataSource(mode: DataMode): void {
       const sim = new DemoSimulator({ sink: store });
       store.setConnection({ status: 'open', providers: ['demo'], lastMessageAt: Date.now() });
       sim.start();
+      setReplaySource({
+        mode: 'demo',
+        pause: () => sim.stop(),
+        // What the story left on the review desk stays there.
+        resume: () => sim.resume(awayStoryReviews(Date.now())),
+      });
       return () => {
+        setReplaySource(null);
         sim.dispose();
         useOfficeStore.getState().clearAll();
       };
@@ -38,6 +47,7 @@ export function useDataSource(mode: DataMode): void {
     const conn = new LiveConnection({ url: liveSocketUrl(), sink: store });
     setActiveConnection(conn);
     conn.start();
+    setReplaySource({ mode: 'live', pause: () => conn.stop(), resume: () => conn.start() });
 
     // Coming back to the tab / network: don't wait for the backoff timer.
     const onVisible = () => {
@@ -50,6 +60,7 @@ export function useDataSource(mode: DataMode): void {
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onOnline);
+      setReplaySource(null);
       conn.stop();
       setActiveConnection(null);
       useOfficeStore.getState().clearAll();

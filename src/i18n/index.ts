@@ -9,11 +9,13 @@ import { useOfficeStore, type Locale } from '../state/store.ts';
 import { commonMessages } from './common.ts';
 import { appMessages } from './app.ts';
 import { landingMessages } from './landing.ts';
+import { replayMessages } from './replay.ts';
+import { trustMessages } from './trust.ts';
 
 export type Dict = Record<string, string>;
 export type Messages = Record<Locale, Dict>;
 
-const sources: Messages[] = [commonMessages, appMessages, landingMessages];
+const sources: Messages[] = [commonMessages, appMessages, landingMessages, trustMessages, replayMessages];
 
 export const messages: Messages = {
   en: Object.assign({}, ...sources.map((s) => s.en)),

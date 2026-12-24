@@ -1,12 +1,13 @@
 /** Small React hooks used by the app shell. */
 import { useCallback, useEffect, useState, useSyncExternalStore, type RefObject } from 'react';
+import { clock } from '../data/clock.ts';
 import { useOfficeStore, type ConnectionInfo } from '../state/store.ts';
 
 /** Current time, refreshed every `intervalMs` (for relative times and countdowns). */
 export function useNow(intervalMs = 1000): number {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => clock.now());
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
+    const id = setInterval(() => setNow(clock.now()), intervalMs);
     return () => clearInterval(id);
   }, [intervalMs]);
   return now;

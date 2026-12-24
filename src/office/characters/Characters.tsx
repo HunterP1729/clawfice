@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { matchesFilters, useOfficeStore } from '../../state/store.ts';
 import { animationsOn, animSpeed, useScene } from '../runtime.ts';
@@ -29,12 +29,18 @@ export function Characters() {
 
   const visible = useMemo(() => Object.values(agents).filter((a) => variant === 'preview' || matchesFilters(a, filters)), [agents, filters, variant]);
 
+  // A replay and the present are two different crowds: nobody walks from one into the other.
+  const replaying = useOfficeStore((s) => s.replay !== null);
+  const wasReplaying = useRef(replaying);
+
   useEffect(() => {
+    if (wasReplaying.current !== replaying) crowd.restart();
+    wasReplaying.current = replaying;
     const keys = new Set(visible.map((a) => a.key));
     // Filtered out (still in the store): hide instantly. Removed from the store: walk out.
     for (const s of crowd.list()) if (!keys.has(s.key) && agents[s.key]) crowd.drop(s.key);
     crowd.sync(visible);
-  }, [visible, agents, crowd]);
+  }, [visible, agents, crowd, replaying]);
 
   // Simulation step runs before the characters read their poses (negative priority).
   useFrame((_, delta) => {

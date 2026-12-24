@@ -7,7 +7,7 @@ import { useNow, useRestoreFocus, useStaleLive } from './hooks.ts';
 import { lookupMessage } from './messages.ts';
 import { IconClose, IconFocus, IconFollow } from './icons.tsx';
 import { StuckReasonText } from './StuckAlerts.tsx';
-import { ReceiptDetails } from './ReceiptTag.tsx';
+import { HandoffList, ReceiptDetails } from './ReceiptTag.tsx';
 import { Avatar, CopyButton, cx, StaleHint, StateBadge, StateDot, Tag } from './ui.tsx';
 
 export function DetailPanel({ onClose }: { onClose: () => void }) {
@@ -259,6 +259,13 @@ export function DetailPanel({ onClose }: { onClose: () => void }) {
                 ))}
               </ul>
             )}
+          </section>
+        )}
+
+        {agent.handoffs && agent.handoffs.length > 0 && (
+          <section className="mt-5">
+            <h3 className="mb-2 font-mono text-[10px] tracking-wide text-ink-400 uppercase">{t('handoff.title')}</h3>
+            <HandoffList handoffs={agent.handoffs} now={now} />
           </section>
         )}
 

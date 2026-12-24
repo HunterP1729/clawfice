@@ -4,9 +4,9 @@ import { ADAPTER_REQUEST_URL, ISSUES_URL } from './links.ts';
 import { buttonClass, cx, ExternalLink, Reveal, Section, Tag } from './ui.tsx';
 
 const COLUMNS = [
-  { id: 'now', tone: 'brand' as const, items: ['claude', 'office', 'states', 'demo', 'privacy', 'i18n'] },
-  { id: 'next', tone: 'muted' as const, items: ['codex', 'opencode', 'gemini', 'openclaw'] },
-  { id: 'later', tone: 'muted' as const, items: ['layouts', 'characters', 'replay', 'notifications', 'stats'] },
+  { id: 'now', tone: 'brand' as const, items: ['claude', 'office', 'states', 'demo', 'replay', 'privacy', 'i18n'] },
+  { id: 'next', tone: 'muted' as const, items: ['opencode', 'gemini'] },
+  { id: 'later', tone: 'muted' as const, items: ['layouts', 'characters', 'notifications', 'stats'] },
 ];
 
 export function Roadmap() {

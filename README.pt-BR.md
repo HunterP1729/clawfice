@@ -50,7 +50,7 @@ real — movidos por eventos reais de hooks do Claude Code, inteiramente na sua 
   conversa; o agente vira o rosto para você. Quem responde é uma **cópia somente leitura da sessão
   do Claude Code do agente, com a mesma memória** — nada do que você diz chega ao agente no
   terminal. Desligado por padrão, veja [docs/agent-chat.md](docs/agent-chat.md).
-- **Placa "Próximas versões"** na parede do escritório: suporte a Codex e Antigravity, outros
+- **Placa "Próximas versões"** na parede do escritório: suporte ao Antigravity, outros
   agentes, mais mapas (escritório futurista, casa, nave espacial) e andares/salas por projeto.
   Veja o [ROADMAP.md](ROADMAP.md).
 
@@ -87,8 +87,16 @@ personagem num escritório isométrico, para você entender tudo num relance.
 - **Modo demonstração** — um simulador que roda só no navegador, sempre identificado como
   **"MODO DEMONSTRAÇÃO — DADOS SIMULADOS"**. O site hospedado roda apenas o modo demonstração.
 - **Inglês e português (BR)** em toda a interface.
-- **Núcleo independente de provedor** — adaptadores para Codex, OpenCode, Gemini CLI e OpenClaw
-  estão no roadmap.
+- **Checagem de entregas** — quando um subagente entrega o trabalho, o líder vê se há testes que o
+  sustentam: testado, não testado, ou *diz que os testes passam, mas nenhuma execução foi vista*.
+- **Mesa de revisão** — o trabalho pronto cai numa bandeja, o mais arriscado primeiro.
+- **Enquanto você esteve fora** — um replay de 30 segundos que pula as horas calmas e para nas falhas,
+  conflitos e trabalhos sem teste.
+- **Radar de colisões entre worktrees** — o mesmo arquivo alterado em worktrees do git separadas
+  aparece como *risco de merge*.
+- **Mais que o Claude Code** — Hermes, Codex e OpenClaw entram no mesmo escritório. Codex e
+  OpenClaw ainda não foram testados em uma sessão real. Veja
+  [docs/other-agents.md](docs/other-agents.md) (em inglês).
 
 ## Início rápido
 
@@ -308,7 +316,9 @@ Aprofundamento: [docs/architecture.md](docs/architecture.md) · adaptadores:
 
 - [x] Adaptador do Claude Code com subagentes, escritório 3D, modo demonstração, EN/PT-BR (v0.1)
 - [x] Primeira pessoa, ver como o agente, conversa opcional com uma cópia somente leitura (v0.2)
-- [ ] Suporte a OpenAI Codex e Google Antigravity, depois outros agentes
+- [x] Codex e OpenClaw, feitos a partir da documentação e ainda não testados em uma sessão real (ainda não lançado)
+- [x] Hermes, mesa de revisão, checagem de entregas e replay (ainda não lançado)
+- [ ] Google Antigravity, OpenCode e Gemini CLI
 - [ ] Mais mapas: escritório futurista, casa, nave espacial
 - [ ] Andares por pasta, salas por projeto — sugestão de [@vellosuite](https://github.com/vellosuite) ([#9](https://github.com/vitormenoli/agent-office-3d/issues/9))
 

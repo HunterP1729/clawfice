@@ -34,6 +34,32 @@ export const AGENT_OFFICE_EVENTS = Object.freeze([
 export const HOOK_TIMEOUT_SECONDS = 10;
 export const HOOK_FILE_NAME = 'claude-code-hook.mjs';
 
+/** Copy of the hook script an agent runs. Each has its own, so removing one never breaks another. */
+export function hookFileName(provider = 'claude-code') {
+  return `${provider}-hook.mjs`;
+}
+/** Agents that scripts/agents.mjs connects. */
+export const OTHER_PROVIDERS = Object.freeze(['hermes', 'codex', 'openclaw']);
+/** Installation scope of Codex's hooks.json, which is not a Claude Code settings file. */
+export const CODEX_SCOPE = 'codex';
+
+/** Hook events Codex offers that Clawfice listens to. */
+export const CODEX_EVENTS = Object.freeze([
+  'SessionStart',
+  'SessionEnd',
+  'UserPromptSubmit',
+  'PreToolUse',
+  'PostToolUse',
+  'PermissionRequest',
+  'PreCompact',
+  'SubagentStart',
+  'SubagentStop',
+  'Stop',
+  'Interrupt',
+]);
+/** Codex allows an Interrupt hook at most this long. */
+const CODEX_INTERRUPT_TIMEOUT_SECONDS = 3;
+
 export class SettingsError extends Error {
   /**
    * @param {string} message
@@ -135,7 +161,7 @@ export function isAgentOfficeHandler(handler) {
  * Shell command stored in settings. Forward slashes + double quotes work in both
  * Git Bash and PowerShell (the shells Claude Code uses for hooks on Windows).
  */
-export function buildHookCommand(hookScriptPath) {
+export function buildHookCommand(hookScriptPath, provider = 'claude-code') {
   const p = toPosixPath(path.resolve(hookScriptPath));
   if (/["`$\r\n]/.test(p)) {
     throw new SettingsError(
@@ -144,7 +170,7 @@ export function buildHookCommand(hookScriptPath) {
       { code: 'UNSAFE_PATH' },
     );
   }
-  return `node "${p}" ${MARKER_FLAG}`;
+  return `node "${p}"${provider === 'claude-code' ? '' : ` --provider=${provider}`} ${MARKER_FLAG}`;
 }
 
 /** Number of Clawfice handlers in a settings object. */
@@ -199,15 +225,16 @@ export function removeAgentOfficeHooks(settings) {
 }
 
 /** The handler group we add for every event. */
-export function agentOfficeHookGroup(command) {
-  return { hooks: [{ type: 'command', command, async: true, timeout: HOOK_TIMEOUT_SECONDS }] };
+export function agentOfficeHookGroup(command, event) {
+  const timeout = event === 'Interrupt' ? CODEX_INTERRUPT_TIMEOUT_SECONDS : HOOK_TIMEOUT_SECONDS;
+  return { hooks: [{ type: 'command', command, async: true, timeout }] };
 }
 
 /**
  * Return a copy of `settings` with exactly one Clawfice handler group per event
  * (idempotent: existing Clawfice handlers are removed first).
  */
-export function addAgentOfficeHooks(settings, command) {
+export function addAgentOfficeHooks(settings, command, events = AGENT_OFFICE_EVENTS) {
   if (typeof command !== 'string' || !MARKER_FLAG_AT_END.test(command)) {
     throw new SettingsError('Internal error: hook command must contain the Clawfice marker.', { code: 'BAD_COMMAND' });
   }
@@ -218,14 +245,14 @@ export function addAgentOfficeHooks(settings, command) {
     });
   }
   if (out.hooks === undefined) out.hooks = {};
-  for (const event of AGENT_OFFICE_EVENTS) {
+  for (const event of events) {
     const existing = out.hooks[event];
     if (existing !== undefined && !Array.isArray(existing)) {
       throw new SettingsError(`"hooks.${event}" is not an array; refusing to modify it. Nothing was changed.`, {
         code: 'INVALID_HOOKS',
       });
     }
-    out.hooks[event] = [...(existing ?? []), agentOfficeHookGroup(command)];
+    out.hooks[event] = [...(existing ?? []), agentOfficeHookGroup(command, event)];
   }
   return out;
 }
@@ -258,7 +285,7 @@ export function backupFile(file) {
   fs.mkdirSync(dir, { recursive: true });
   const base = `${timestampForFile()}-${sanitizeForFileName(file)}`;
   const exists = fs.existsSync(file);
-  const ext = exists ? '.json' : '.missing.json';
+  const ext = exists ? path.extname(file) || '.json' : '.missing.json';
   let target = path.join(dir, base + ext);
   for (let i = 2; fs.existsSync(target); i++) target = path.join(dir, `${base}-${i}${ext}`);
   if (exists) {
@@ -402,7 +429,7 @@ export function purgeDataDir() {
   if (!fs.existsSync(dir)) return { dir, removedDir: false, kept: [] };
   fs.rmSync(configPath(), { force: true });
   fs.rmSync(installationsPath(), { force: true });
-  fs.rmSync(path.join(binDir(), HOOK_FILE_NAME), { force: true });
+  for (const p of ['claude-code', ...OTHER_PROVIDERS]) fs.rmSync(path.join(binDir(), hookFileName(p)), { force: true });
   if (isEmptyDir(binDir())) fs.rmdirSync(binDir());
   fs.rmSync(backupsDir(), { recursive: true, force: true });
   const ownTmp = /^\.(config|installations)\.json\.agent-office-3d\.\d+\.\d+\.tmp$/;

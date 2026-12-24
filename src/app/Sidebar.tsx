@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { AgentSnapshot } from '../../shared/protocol.ts';
 import { useT } from '../i18n/index.ts';
+import { useReviewed, useReviewLists, type SidebarTab as Tab } from '../state/reviewed.ts';
 import { useOfficeStore, type DataMode } from '../state/store.ts';
 import { CollisionAlerts } from './CollisionAlerts.tsx';
 import { StuckAlerts } from './StuckAlerts.tsx';
@@ -9,12 +10,12 @@ import { activityMatches, filterOptions, groupAgents } from './grouping.ts';
 import { trapTabKey, useNow, useRestoreFocus, useStaleLive } from './hooks.ts';
 import { IdeasTab } from './IdeasTab.tsx';
 import { lookupMessage } from './messages.ts';
-import { IconClose, IconIdea, IconList, IconUsers } from './icons.tsx';
+import { IconClose } from './icons.tsx';
 import { ReceiptTag } from './ReceiptTag.tsx';
+import { ReviewTab } from './ReviewTab.tsx';
 import { Avatar, CommandLine, cx, StaleHint, StateBadge, Tag } from './ui.tsx';
 
-type Tab = 'agents' | 'activity' | 'ideas';
-const TABS: readonly Tab[] = ['agents', 'activity', 'ideas'];
+const TABS: readonly Tab[] = ['agents', 'activity', 'ideas', 'review'];
 
 /** Drawer mode: delay before closing after a click, so a double click (follow) can still land. */
 const DOUBLE_CLICK_MS = 300;
@@ -27,11 +28,33 @@ interface SidebarProps {
   onClose: () => void;
 }
 
-export function Sidebar({ mode, open, docked, onClose }: SidebarProps) {
+export function Sidebar({ mode, open: openProp, docked, onClose: onCloseProp }: SidebarProps) {
   const t = useT();
-  const [tab, setTab] = useState<Tab>('agents');
+  const tab = useReviewed((s) => s.tab);
+  const setTab = useReviewed((s) => s.setTab);
+  const drawer = useReviewed((s) => s.drawer);
+  const setDrawer = useReviewed((s) => s.setDrawer);
+  const reviewCount = useReviewLists().open.length;
   const panelRef = useRef<HTMLElement>(null);
   const stale = useStaleLive();
+
+  // Small screens: the review desk in the office opens the drawer too.
+  const open = openProp || (drawer && !docked);
+  const onClose = () => {
+    setDrawer(false);
+    onCloseProp();
+  };
+  useEffect(() => {
+    if (docked && drawer) setDrawer(false);
+  }, [docked, drawer, setDrawer]);
+  // Leaving the page: the next visit starts on the first tab.
+  useEffect(
+    () => () => {
+      setTab('agents');
+      setDrawer(false);
+    },
+    [setTab, setDrawer],
+  );
 
   const modal = open && !docked;
   // Drawer: give focus back to the toggle (or whatever had it) when it closes.
@@ -51,7 +74,14 @@ export function Sidebar({ mode, open, docked, onClose }: SidebarProps) {
       // Phones/tablets: a modal drawer over the office, so Tab stays inside it.
       role={docked ? undefined : 'dialog'}
       aria-modal={docked ? undefined : true}
-      onKeyDown={docked ? undefined : (e) => trapTabKey(e, panelRef.current)}
+      onKeyDown={
+        docked
+          ? undefined
+          : (e) => {
+              if (e.key === 'Escape' && drawer) onClose();
+              trapTabKey(e, panelRef.current);
+            }
+      }
       className={cx(
         'flex min-h-0 flex-col border-ink-700 bg-ink-900',
         // Drawer is positioned inside the office area (below the top bar and the DEMO banner),
@@ -61,9 +91,10 @@ export function Sidebar({ mode, open, docked, onClose }: SidebarProps) {
     >
       <div className="flex items-center gap-1 border-b border-ink-700 px-2 pt-2">
         <div role="tablist" aria-label={t('app.sidebar.label')} className="flex flex-1 gap-1">
-          <TabButton id="agents" current={tab} onSelect={setTab} icon={<IconUsers size={14} />} label={t('app.tabs.agents')} />
-          <TabButton id="activity" current={tab} onSelect={setTab} icon={<IconList size={14} />} label={t('app.tabs.activity')} />
-          <TabButton id="ideas" current={tab} onSelect={setTab} icon={<IconIdea size={14} />} label={t('app.tabs.ideas')} />
+          <TabButton id="agents" current={tab} onSelect={setTab} label={t('app.tabs.agents')} />
+          <TabButton id="activity" current={tab} onSelect={setTab} label={t('app.tabs.activity')} />
+          <TabButton id="ideas" current={tab} onSelect={setTab} label={t('app.tabs.ideas')} />
+          <TabButton id="review" current={tab} onSelect={setTab} label={t('app.tabs.review')} count={reviewCount} />
         </div>
         {!docked && (
           <button
@@ -89,6 +120,7 @@ export function Sidebar({ mode, open, docked, onClose }: SidebarProps) {
         {tab === 'agents' && <AgentsTab mode={mode} onPicked={docked ? undefined : onClose} />}
         {tab === 'activity' && <ActivityTab mode={mode} onPicked={docked ? undefined : onClose} />}
         {tab === 'ideas' && <IdeasTab mode={mode} onPicked={docked ? undefined : onClose} />}
+        {tab === 'review' && <ReviewTab onPicked={docked ? undefined : onClose} />}
       </div>
     </aside>
   );
@@ -102,7 +134,8 @@ export function Sidebar({ mode, open, docked, onClose }: SidebarProps) {
   );
 }
 
-function TabButton({ id, current, onSelect, icon, label }: { id: Tab; current: Tab; onSelect: (t: Tab) => void; icon: ReactNode; label: string }) {
+function TabButton({ id, current, onSelect, label, count = 0 }: { id: Tab; current: Tab; onSelect: (t: Tab) => void; label: string; count?: number }) {
+  const t = useT();
   const on = id === current;
   return (
     <button
@@ -124,12 +157,19 @@ function TabButton({ id, current, onSelect, icon, label }: { id: Tab; current: T
         }
       }}
       className={cx(
-        '-mb-px inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-sm transition-colors',
+        '-mb-px inline-flex items-center gap-1.5 border-b-2 px-2 py-2 text-sm transition-colors',
         on ? 'border-brand text-ink-100' : 'border-transparent text-ink-400 hover:text-ink-200',
       )}
     >
-      {icon}
       {label}
+      {count > 0 && (
+        <>
+          <span className="rounded bg-state-waiting px-1.5 py-px font-mono text-[10px] font-semibold text-ink-950" aria-hidden="true">
+            {count}
+          </span>
+          <span className="sr-only">{t('review.count', { count })}</span>
+        </>
+      )}
     </button>
   );
 }

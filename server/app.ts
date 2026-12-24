@@ -3,6 +3,7 @@
  *
  *   GET  /api/health             liveness + metadata
  *   GET  /api/state              current OfficeSnapshot
+ *   GET  /api/history            recent events for the replay (in memory only)
  *   POST /api/events/:provider   ingest (token + JSON envelope -> adapter -> engine)
  *   GET  /api/chat               is agent chat on? (+ per-run chat token)
  *   POST /api/chat/:agentKey     chat with an agent (opt-in, read-only fork; NDJSON stream)
@@ -28,6 +29,7 @@ import {
   type ProviderId,
 } from '../shared/protocol.ts';
 import { CHAT_MAX_BODY_BYTES, CHAT_TOKEN_HEADER, parseChatBody, type ChatInfo, type ChatStreamEvent } from '../shared/chat.ts';
+import { EventHistory } from './core/history.ts';
 import { getAdapter, listProviders } from './adapters/index.ts';
 import { createChatRegistry, type AgentChatAdapter } from './chat/index.ts';
 import type { ProviderAdapter } from './adapters/types.ts';
@@ -173,6 +175,7 @@ export async function startServer(opts: StartServerOptions): Promise<RunningServ
   const logger = opts.logger ?? createLogger({ quiet: opts.quiet, verbose: opts.verbose });
   const token = opts.token;
   const engine = new OfficeEngine(opts.engineOptions);
+  const history = new EventHistory();
   const staticHandler = createStaticHandler(opts.staticDir === undefined ? defaultStaticDir() : opts.staticDir);
   const rate = opts.rateLimit ?? RATE_LIMIT;
   const limiter = new FixedWindowLimiter(rate.limit, rate.windowMs);
@@ -259,6 +262,7 @@ export async function startServer(opts: StartServerOptions): Promise<RunningServ
     for (const ev of events.slice(0, MAX_EVENTS_PER_REQUEST)) {
       try {
         engine.ingest(ev);
+        history.record(ev, engine);
         accepted += 1;
         kinds.push(ev.kind);
       } catch {
@@ -350,6 +354,11 @@ export async function startServer(opts: StartServerOptions): Promise<RunningServ
     if (pathname === '/api/state') {
       if (req.method !== 'GET' && req.method !== 'HEAD') return sendError(res, 405, 'method_not_allowed', { Allow: 'GET, HEAD' });
       sendJson(res, 200, engine.snapshot());
+      return;
+    }
+    if (pathname === '/api/history') {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return sendError(res, 405, 'method_not_allowed', { Allow: 'GET, HEAD' });
+      sendJson(res, 200, history.read());
       return;
     }
     if (pathname === '/api/chat') {

@@ -19,6 +19,8 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
   const agent = useOfficeStore((s) => (s.chatKey ? s.agents[s.chatKey] : undefined));
   const messages = useOfficeStore((s) => (s.chatKey ? (s.chats[s.chatKey] ?? EMPTY) : EMPTY));
   const demo = useOfficeStore((s) => s.connection.mode === 'demo') || !!agent?.simulated;
+  // Agents in a replay are the past: nobody is there to answer.
+  const replaying = useOfficeStore((s) => s.replay !== null);
   const [draft, setDraft] = useState('');
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -40,7 +42,7 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
   const send = (e?: FormEvent) => {
     e?.preventDefault();
     const text = draft.trim();
-    if (!text || busy) return;
+    if (!text || busy || replaying) return;
     setDraft('');
     void sendChatMessage(chatKey, text);
   };
@@ -90,7 +92,7 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
       </header>
 
       <p className={cx('border-b border-ink-700 px-4 py-2 text-[11px] leading-snug', demo ? 'text-state-waiting' : 'text-ink-300')}>
-        {demo ? t('chat.demoNote') : t('chat.note')}
+        {replaying ? t('replay.chatOff') : demo ? t('chat.demoNote') : t('chat.note')}
       </p>
 
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3" aria-live="polite">
@@ -120,6 +122,7 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
           onKeyDown={onKeyDown}
           onKeyUp={(e) => e.stopPropagation()}
           rows={2}
+          disabled={replaying}
           maxLength={CHAT_MAX_MESSAGE}
           placeholder={t('chat.placeholder', { name: agent.name })}
           aria-label={t('chat.placeholder', { name: agent.name })}
@@ -127,7 +130,7 @@ export function ChatPanel({ onClose }: { onClose: () => void }) {
         />
         <button
           type="submit"
-          disabled={busy || !draft.trim()}
+          disabled={busy || replaying || !draft.trim()}
           className="rounded-md bg-brand px-3 py-2 text-sm font-medium text-ink-950 transition-opacity disabled:opacity-40"
         >
           {t('chat.send')}

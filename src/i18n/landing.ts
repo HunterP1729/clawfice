@@ -81,7 +81,7 @@ export const landingMessages: Messages = {
     'landing.features.i18n.body': 'The whole interface is available in English and Brazilian Portuguese, switchable at any time.',
     'landing.features.open.title': 'Open source, built for adapters',
     'landing.features.open.body':
-      'MIT licensed. A small adapter interface normalizes provider events, so Codex, OpenCode, Gemini CLI and OpenClaw can plug into the same office.',
+      'MIT licensed. A small adapter interface normalizes provider events, so Claude Code, Hermes, Codex and OpenClaw share the same office, and others can plug in.',
 
     'landing.how.kicker': 'how it works',
     'landing.how.title': 'From a hook event to a character on screen — all on your machine',
@@ -235,7 +235,7 @@ export const landingMessages: Messages = {
       'Live mode shows your real Claude Code sessions through the local service. Demo mode runs a simulator entirely in your browser and is always labeled “DEMO MODE — SIMULATED DATA”. The hosted website only offers demo mode.',
     'landing.faq.providers.q': 'Does it support Codex, Gemini CLI or other agents?',
     'landing.faq.providers.a':
-      'Claude Code is supported today. The office is provider-agnostic: adapters for Codex, OpenCode, Gemini CLI and OpenClaw are on the roadmap, and contributions are welcome.',
+      'Claude Code, Hermes, Codex and OpenClaw. Codex and OpenClaw were built from their published docs and have not been tried in a real session yet. Adapters for OpenCode and Gemini CLI are on the roadmap, and contributions are welcome.',
     'landing.faq.uninstall.q': 'How do I uninstall it?',
     'landing.faq.uninstall.a':
       'Run npm run uninstall. It removes only the Clawfice hook entries (backing up each settings file first) and the copied hook script; add --purge-data to also delete ~/.agent-office-3d. Then delete the cloned folder.',
@@ -255,13 +255,11 @@ export const landingMessages: Messages = {
     'landing.roadmap.item.demo': 'In-browser demo mode',
     'landing.roadmap.item.privacy': 'Local-first, token-protected service',
     'landing.roadmap.item.i18n': 'English and Portuguese (BR)',
-    'landing.roadmap.item.codex': 'Codex adapter',
     'landing.roadmap.item.opencode': 'OpenCode adapter',
     'landing.roadmap.item.gemini': 'Gemini CLI adapter',
-    'landing.roadmap.item.openclaw': 'OpenClaw adapter',
     'landing.roadmap.item.layouts': 'Custom office layouts',
     'landing.roadmap.item.characters': 'Character customization',
-    'landing.roadmap.item.replay': 'Session replay and timeline',
+    'landing.roadmap.item.replay': 'Replay of what happened while you were away',
     'landing.roadmap.item.notifications': 'Optional desktop notifications when an agent waits for you',
     'landing.roadmap.item.stats': 'Per-session activity stats',
     'landing.roadmap.requestAdapter': 'Request an adapter',
@@ -367,7 +365,7 @@ export const landingMessages: Messages = {
     'landing.features.i18n.body': 'Toda a interface está disponível em inglês e português do Brasil, e você pode trocar a qualquer momento.',
     'landing.features.open.title': 'Código aberto, pronto para adaptadores',
     'landing.features.open.body':
-      'Licença MIT. Uma interface de adaptador pequena normaliza os eventos de cada provedor, para que Codex, OpenCode, Gemini CLI e OpenClaw possam entrar no mesmo escritório.',
+      'Licença MIT. Uma interface de adaptador pequena normaliza os eventos de cada provedor, para que Claude Code, Hermes, Codex e OpenClaw dividam o mesmo escritório e outros possam entrar.',
 
     'landing.how.kicker': 'como funciona',
     'landing.how.title': 'De um evento de hook a um personagem na tela — tudo na sua máquina',
@@ -521,7 +519,7 @@ export const landingMessages: Messages = {
       'O modo ao vivo mostra suas sessões reais do Claude Code através do serviço local. O modo demonstração roda um simulador inteiramente no navegador e sempre exibe “MODO DEMONSTRAÇÃO — DADOS SIMULADOS”. O site hospedado oferece apenas o modo demonstração.',
     'landing.faq.providers.q': 'Funciona com Codex, Gemini CLI ou outros agentes?',
     'landing.faq.providers.a':
-      'Hoje o Claude Code é suportado. O escritório não depende de provedor: adaptadores para Codex, OpenCode, Gemini CLI e OpenClaw estão no roadmap, e contribuições são bem-vindas.',
+      'Claude Code, Hermes, Codex e OpenClaw. Codex e OpenClaw foram feitos a partir da documentação publicada e ainda não foram testados em uma sessão real. Adaptadores para OpenCode e Gemini CLI estão no roadmap, e contribuições são bem-vindas.',
     'landing.faq.uninstall.q': 'Como desinstalo?',
     'landing.faq.uninstall.a':
       'Rode npm run uninstall. Ele remove apenas as entradas de hook do Clawfice (fazendo backup de cada arquivo de configurações antes) e o script de hook copiado; adicione --purge-data para apagar também ~/.agent-office-3d. Depois, apague a pasta clonada.',
@@ -542,13 +540,11 @@ export const landingMessages: Messages = {
     'landing.roadmap.item.demo': 'Modo demonstração no navegador',
     'landing.roadmap.item.privacy': 'Serviço local-first protegido por token',
     'landing.roadmap.item.i18n': 'Inglês e português (BR)',
-    'landing.roadmap.item.codex': 'Adaptador para Codex',
     'landing.roadmap.item.opencode': 'Adaptador para OpenCode',
     'landing.roadmap.item.gemini': 'Adaptador para Gemini CLI',
-    'landing.roadmap.item.openclaw': 'Adaptador para OpenClaw',
     'landing.roadmap.item.layouts': 'Layouts de escritório personalizados',
     'landing.roadmap.item.characters': 'Personalização de personagens',
-    'landing.roadmap.item.replay': 'Replay e linha do tempo das sessões',
+    'landing.roadmap.item.replay': 'Replay do que aconteceu enquanto você esteve fora',
     'landing.roadmap.item.notifications': 'Notificações opcionais quando um agente espera por você',
     'landing.roadmap.item.stats': 'Estatísticas de atividade por sessão',
     'landing.roadmap.requestAdapter': 'Pedir um adaptador',

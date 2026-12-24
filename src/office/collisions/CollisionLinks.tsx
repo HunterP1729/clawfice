@@ -11,9 +11,11 @@ import { arcPoint, linkPairs } from './arc.ts';
 
 const SEGMENTS = 28;
 const COLOR = '#ff4d4d';
+/** Separate worktrees: nothing is overwritten, but the merge may conflict. */
+const MERGE_COLOR = '#b9a5ff';
 const PLACEHOLDER = Array.from({ length: SEGMENTS + 1 }, (_, i): [number, number, number] => [i / SEGMENTS, 0, 0]);
 
-/** Red arcs between characters that recently changed the same file. */
+/** Arcs between characters that recently changed the same file: red, or violet across worktrees. */
 export function CollisionLinks() {
   const collisions = useOfficeStore((s) => s.collisions);
   const agents = useOfficeStore((s) => s.agents);
@@ -37,6 +39,7 @@ export function CollisionLinks() {
 
 function CollisionLink({ a, b, collision, labelled }: { a: string; b: string; collision: Collision; labelled: boolean }) {
   const t = useT();
+  const color = collision.merge ? MERGE_COLOR : COLOR;
   const { crowd } = useScene();
   const line = useRef<ComponentRef<typeof Line>>(null);
   const label = useRef<THREE.Group>(null);
@@ -65,7 +68,7 @@ function CollisionLink({ a, b, collision, labelled }: { a: string; b: string; co
       <Line
         ref={line}
         points={PLACEHOLDER}
-        color={COLOR}
+        color={color}
         lineWidth={3.5}
         dashed
         dashSize={0.32}
@@ -79,9 +82,13 @@ function CollisionLink({ a, b, collision, labelled }: { a: string; b: string; co
       {labelled && (
         <group ref={label}>
           <Html zIndexRange={[9, 5]} pointerEvents="none">
-            <div className="flex -translate-x-1/2 -translate-y-[140%] items-center gap-1 rounded-md border border-state-error/70 bg-ink-950/90 px-2 py-1 font-mono text-[10px] leading-none whitespace-nowrap text-state-error select-none">
-              <span aria-hidden="true">⚠</span>
+            <div
+              className="flex -translate-x-1/2 -translate-y-[140%] items-center gap-1 rounded-md border bg-ink-950/90 px-2 py-1 font-mono text-[10px] leading-none whitespace-nowrap select-none"
+              style={{ color, borderColor: color }}
+            >
+              <span aria-hidden="true">{collision.merge ? '⑂' : '⚠'}</span>
               {collision.fileName ?? t('app.collision.sameFile')}
+              {collision.merge && <span className="opacity-80">· {t('app.collision.merge.title')}</span>}
             </div>
           </Html>
         </group>

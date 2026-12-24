@@ -70,6 +70,8 @@ export interface Visit {
   /** Key of the agent being visited. */
   target: string;
   spot: Spot;
+  /** Crowd time by which the talk must have started. */
+  before: number;
   /** Seconds of talking left. */
   left: number;
   /** Seconds spent at the desk waiting for the other agent to get there. */
@@ -154,7 +156,7 @@ export class AgentSim<T extends CrowdAgent = CrowdAgent> {
   nudged = false;
   /** Visit in progress, and the ones after it. */
   visit: Visit | null = null;
-  visitQueue: { id: string; target: string }[] = [];
+  visitQueue: { id: string; target: string; before: number }[] = [];
   pace = 1;
   /** Should leave (gone from the store) or go to the exit (held), but a visitor is coming. */
   departed = false;
@@ -292,11 +294,14 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
     if (changed) this.bump();
   }
 
-  /** Send `walker` to `host`'s desk to talk. Ignored when either is not around or can't move. */
-  visit(walker: string, host: string, id: string): void {
+  /**
+   * Send `walker` to `host`'s desk to talk. Ignored when either is not around or can't move.
+   * Called off when the talk hasn't started within `patience` seconds.
+   */
+  visit(walker: string, host: string, id: string, patience = Infinity): void {
     const s = this.sims.get(walker);
     if (!this.animate || !s || walker === host || !this.sims.has(host) || s.leaving || s.departed || NO_VISITS.has(s.state)) return;
-    s.visitQueue.push({ id, target: host });
+    s.visitQueue.push({ id, target: host, before: this.time + patience });
     if (s.visitQueue.length > MAX_QUEUED_VISITS) s.visitQueue.shift();
     if (!s.visit) this.nextVisit(s);
   }
@@ -316,12 +321,20 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
     this.bump();
   }
 
+  /** Empty the office and start over: whoever comes next is simply there, as when the page opened. */
+  restart(): void {
+    this.clear();
+    this.time = 0;
+    this.nextSpawnAt = 0;
+  }
+
   update(dtReal: number, opts: CrowdUpdateOptions): void {
     const dt = Math.min(dtReal, 0.1) * clamp(opts.speed, 0.25, 3);
     this.time += dt;
     this.animate = opts.animate;
     let gone = false;
     for (const s of this.arr) {
+      if (s.visit && !s.visit.talking && this.time > s.visit.before) this.nextVisit(s);
       if (opts.animate) this.step(s, dt);
       else this.snapStep(s, dt);
       if (s.phase === 'gone') gone = true;
@@ -374,7 +387,7 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
     s.visit = null;
     for (let next = s.visitQueue.shift(); next; next = s.visitQueue.shift()) {
       const host = this.sims.get(next.target);
-      if (!host || host.leaving) continue;
+      if (!host || host.leaving || this.time > next.before) continue;
       s.visit = { ...next, spot: this.visitSpot(s, host, next.id), left: TALK_SECONDS, waited: 0, talking: false };
       break;
     }

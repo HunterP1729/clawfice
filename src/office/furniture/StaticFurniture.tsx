@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Kit } from './kit.ts';
+import { buildReviewDesk } from './reviewDesk.ts';
 import { buildRoom } from './room.ts';
 import { buildWorkspace } from './workspace.ts';
 import { buildZones } from './zones.ts';
@@ -12,6 +13,7 @@ export function StaticFurniture({ detail, glow }: { detail: boolean; glow: numbe
     buildRoom(kit);
     buildWorkspace(kit);
     buildZones(kit);
+    buildReviewDesk(kit);
     return kit.build();
   }, [detail, glow]);
 

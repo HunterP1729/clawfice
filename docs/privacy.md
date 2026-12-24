@@ -1,9 +1,12 @@
 # Privacy
 
 **Short version:** Clawfice has no telemetry, no analytics, no accounts and no cloud. Data
-from Claude Code goes from a hook process on your machine to a service on your machine
+from your agents goes from a hook process on your machine to a service on your machine
 (`127.0.0.1`) and to a browser tab on your machine. Nothing is sent to the internet — not to the
 author, not to Anthropic, not to anyone.
+
+This page describes the Claude Code hook. The Hermes, Codex and OpenClaw integrations use the same
+whitelist; [other-agents.md](other-agents.md) lists what differs.
 
 ## What the hook reads and what it sends
 
@@ -28,6 +31,8 @@ characters, length) and drops everything else **before** anything leaves the pro
 | `error_kind` | `StopFailure`: Claude Code's error category. `PostToolUseFailure`: a coarse **local** classification (`not_found`, `permission`, `timeout`, `interrupted`, `invalid_input`, `other`) |
 | `tool_detail` | Only for the `Agent` / `Task` tool: the subagent `description` (max 100 chars) and `subagent_type`. Optionally a file **base name** (see below) |
 | `tool_detail.file_keys` | Only after a completed `Edit`, `MultiEdit`, `Write` or `NotebookEdit`, or a shell command for which Claude Code reports changed files: a keyed hash of each file path (see *Collision radar* below) |
+| `tool_detail.tree_key` | With file keys and test results: a keyed hash of the git worktree folder, so work in separate worktrees can be told apart |
+| `claims_tested` | At the end of a turn: `true` or `false`, whether the final message says that tests pass. The message is read inside the hook and dropped |
 | `tool_detail.edited` | `code` or `docs`: what kind of file those calls changed |
 | `tool_detail.check` | After a shell command that runs tests, a type check, a linter or a build: which of these it was and `passed`, `failed` or `unclear`. The command and its output are read inside the hook and dropped |
 | `tool_detail.to` | Name or id of the agent a message was sent to |
@@ -63,7 +68,8 @@ To tell you that two agents changed the same file, the office must recognise a f
 learning its path. The hook computes an HMAC-SHA256 of the path, keyed with your local token, and
 sends 32 hex characters of it. Equal keys mean the same file; the path is not sent. Someone who
 already has both your token and a guess of the path could confirm the guess, so keep the token
-private. Keys stay in the service's memory and are never sent to the browser.
+private. Keys stay in the service's memory; your own
+browser gets them from the local service only when it opens a replay or shows what you missed.
 
 This is **on** by default. Set `"collisionRadar": false` in `~/.agent-office-3d/config.json` to
 send no keys at all.
@@ -73,7 +79,8 @@ send no keys at all.
 To notice an agent repeating itself, the hook sends an HMAC-SHA256 of each shell, file, search and
 web call (tool and input), keyed with your local token, 32 hex characters long. The command, path
 or query is not sent. As with file keys, someone who has your token and guesses the exact input
-could confirm the guess. Keys stay in the service's memory and never reach the browser.
+could confirm the guess. Keys stay in the service's memory; your own
+browser gets them from the local service only when it opens a replay or shows what you missed.
 
 This is **on** by default. Set `"stuckDetector": false` in `~/.agent-office-3d/config.json` to send
 no call keys; repeated calls are then no longer noticed, while the other signs still are.
@@ -82,6 +89,8 @@ no call keys; repeated calls are then no longer noticed, while the other signs s
 
 - Agent state and a short activity list **in memory only**. Nothing is written to disk; stopping
   the service forgets everything.
+- For the replay, the events of up to the last 24 hours, with the same fields as above and also in
+  memory only. Your browser fetches them when you open a replay.
 - `--verbose` logs event kinds and counts, never contents. The token is never printed.
 - `~/.agent-office-3d/` contains your config (port, token), the copied hook script, backups of
   settings files we modified and the list of places where hooks were installed.

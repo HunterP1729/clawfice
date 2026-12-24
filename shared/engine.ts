@@ -13,6 +13,7 @@
  *  - No Node.js or DOM APIs. Time is injected for tests.
  */
 import { CollisionTracker } from './collisions.ts';
+import { handoffVerdict, isUnbacked } from './handoff.ts';
 import { ProofLedger } from './proof.ts';
 import { StuckTracker } from './stuck.ts';
 import {
@@ -23,9 +24,12 @@ import {
   type AgentSnapshot,
   type AgentState,
   type Collision,
+  type Handoff,
   type Idea,
   type NormalizedEvent,
   type OfficeSnapshot,
+  type Receipt,
+  type ReviewItem,
   type Stuck,
   type Talk,
 } from './protocol.ts';
@@ -53,9 +57,13 @@ export interface EngineOptions {
   toolErrorBadgeMs: number;
   /** Two agents changing the same file within this long of each other collide. */
   collisionWindowMs: number;
+  /** The same for changes in separate git worktrees, which only meet when they are merged. */
+  mergeWindowMs: number;
   maxActivity: number;
   maxRecentPerAgent: number;
   maxIdeas: number;
+  maxReviews: number;
+  maxHandoffs: number;
   deskCount: number;
 }
 
@@ -69,9 +77,12 @@ export const DEFAULT_ENGINE_OPTIONS: EngineOptions = {
   inactiveRemoveMs: 3 * 60 * 60_000,
   toolErrorBadgeMs: 6_000,
   collisionWindowMs: 15 * 60_000,
+  mergeWindowMs: 60 * 60_000,
   maxActivity: 300,
   maxRecentPerAgent: 25,
   maxIdeas: 30,
+  maxReviews: 50,
+  maxHandoffs: 5,
   deskCount: DESK_COUNT,
 };
 
@@ -80,6 +91,7 @@ export type EngineChange =
   | { type: 'agent.remove'; key: string }
   | { type: 'activity'; entry: ActivityEntry }
   | { type: 'collisions'; collisions: Collision[] }
+  | { type: 'reviews'; reviews: ReviewItem[] }
   | { type: 'talk'; talk: Talk }
   | { type: 'idea'; idea: Idea };
 
@@ -174,13 +186,16 @@ export class OfficeEngine {
   private proof = new ProofLedger();
   private stuck = new StuckTracker();
   private ideas: Idea[] = [];
+  /** Newest first. */
+  private reviews: ReviewItem[] = [];
+  private sentReviews = '[]';
   private seq = 0;
   private now: () => number;
 
   constructor(options: Partial<EngineOptions> = {}, now: () => number = () => Date.now()) {
     this.options = { ...DEFAULT_ENGINE_OPTIONS, ...options };
     this.now = now;
-    this.collisions = new CollisionTracker(this.options.collisionWindowMs, (key) => this.agents.get(key)?.parentKey);
+    this.collisions = new CollisionTracker(this.options.collisionWindowMs, this.options.mergeWindowMs, (key) => this.agents.get(key)?.parentKey);
   }
 
   subscribe(listener: EngineListener): () => void {
@@ -190,10 +205,11 @@ export class OfficeEngine {
 
   snapshot(): OfficeSnapshot {
     return {
-      agents: [...this.agents.values()].map((a) => ({ ...a, recent: [...a.recent] })),
+      agents: [...this.agents.values()].map((a) => this.clone(a)),
       activity: [...this.activity],
-      collisions: this.collisions.list(),
+      collisions: this.collisions.list(this.now()),
       ideas: [...this.ideas],
+      reviews: structuredClone(this.reviews),
       serverTime: this.now(),
     };
   }
@@ -217,7 +233,9 @@ export class OfficeEngine {
     this.proof.clear();
     this.stuck.clear();
     this.ideas = [];
+    this.reviews = [];
     this.emitCollisions();
+    this.emitReviews();
   }
 
   /* ------------------------------------------------------------------------ */
@@ -292,6 +310,7 @@ export class OfficeEngine {
       case 'prompt.submit':
         if (canChangeState) {
           this.proof.startTurn(target.key);
+          this.startHandoffs(target);
           this.setState(target, 'working', 'prompt.submit', ts);
         }
         target.currentTool = undefined;
@@ -331,7 +350,7 @@ export class OfficeEngine {
           this.setState(target, 'working', 'tool.end', ts);
         }
         if (e.fileKeys) this.recordWrites(target, e, e.fileKeys);
-        if (e.edited) for (const a of new Set([target, main])) this.proof.recordEdit(a.key, ts, e.edited, e.fileKeys);
+        if (e.edited) for (const a of new Set([target, main])) this.proof.recordEdit(a.key, ts, e.edited, e.fileKeys, e.treeKey);
         this.recordCheck(main, e, changed);
         if (e.launched) {
           const meta = this.subagentMeta.get(`${main.key}:${e.launched.agentId}`);
@@ -427,7 +446,8 @@ export class OfficeEngine {
         level = 'success';
         if (canChangeState) {
           this.setState(target, 'done', 'turn.stop', ts);
-          target.receipt = this.proof.receipt(target.key, ts);
+          target.receipt = this.receiptOf(target.key, ts, e.claimsTested);
+          if (target === main) this.addReview(main, e, target.receipt);
         }
         target.currentTool = undefined;
         break;
@@ -457,8 +477,8 @@ export class OfficeEngine {
         level = 'success';
         if (canChangeState) this.setState(target, 'done', 'subagent.stop', ts);
         if (target !== main && canChangeState) {
-          target.receipt = this.proof.receipt(target.key, ts);
-          this.report(target, main, ts);
+          target.receipt = this.receiptOf(target.key, ts, e.claimsTested);
+          this.report(target, main, e);
         }
         target.currentTool = undefined;
         // The main was only "working" because of (background) subagent activity: when
@@ -501,7 +521,8 @@ export class OfficeEngine {
     if (target !== main && main.stuck?.reason === 'silent') main.stuck = undefined;
 
     // Async hooks: an edit or test that arrives after the turn ended still belongs on the receipt.
-    for (const a of changed) if (a.receipt) a.receipt = this.proof.receipt(a.key, a.receipt.ts);
+    for (const a of changed) if (a.receipt) a.receipt = this.receiptOf(a.key, a.receipt.ts, a.receipt.claimed);
+    this.refreshHandoffs(main);
 
     if (e.ideas) for (const text of e.ideas) this.addIdea(target, e, text);
 
@@ -512,6 +533,8 @@ export class OfficeEngine {
 
     for (const a of changed) this.emit({ type: 'agent.upsert', agent: this.clone(a) });
     this.emitCollisions();
+    this.refreshReviews();
+    this.emitReviews();
   }
 
   /**
@@ -582,7 +605,7 @@ export class OfficeEngine {
 
   /** Broadcast the collision list if it changed since the last broadcast. */
   private emitCollisions(): boolean {
-    const collisions = this.collisions.list();
+    const collisions = this.collisions.list(this.now());
     const serialized = JSON.stringify(collisions);
     if (serialized === this.sentCollisions) return false;
     this.sentCollisions = serialized;
@@ -593,28 +616,120 @@ export class OfficeEngine {
   /** A check run anywhere in a session covers everyone working in it. */
   private recordCheck(main: AgentSnapshot, e: NormalizedEvent, changed: Set<AgentSnapshot>): void {
     if (!e.check) return;
-    for (const a of [main, ...this.childrenOf(main)]) {
-      this.proof.recordCheck(a.key, e.ts, e.check.kind, e.check.result);
-      if (a.receipt) changed.add(a);
+    const team = [main, ...this.childrenOf(main)];
+    for (const a of team) if (a.receipt) changed.add(a);
+    // Subagents that left are still covered: their handoff is on the lead's list.
+    const keys = new Set([...team.map((a) => a.key), ...(main.handoffs ?? []).map((h) => h.fromKey)]);
+    for (const key of keys) this.proof.recordCheck(key, e.ts, e.check.kind, e.check.result, e.treeKey);
+  }
+
+  private receiptOf(key: string, ts: number, claimed?: boolean): Receipt {
+    const receipt = this.proof.receipt(key, ts);
+    if (claimed) receipt.claimed = true;
+    return receipt;
+  }
+
+  /* ------------------------------- handoffs -------------------------------- */
+
+  private addHandoff(from: AgentSnapshot, main: AgentSnapshot, e: NormalizedEvent, receipt: Receipt): void {
+    const handoff: Handoff = { ts: e.ts, fromKey: from.key, fromName: from.name, color: from.color, receipt };
+    this.setHandoffs(main, [handoff, ...(main.handoffs ?? []).filter((h) => h.fromKey !== from.key)].slice(0, this.options.maxHandoffs));
+    if (!isUnbacked(receipt)) return;
+    const entry = this.makeActivity(from, e, 'warning', { other: main.name });
+    this.pushActivity(from, { ...entry, kind: 'handoff', messageKey: `activity.handoff.${handoffVerdict(receipt)}` });
+  }
+
+  private setHandoffs(main: AgentSnapshot, next: Handoff[]): void {
+    const kept = new Set(next.map((h) => h.fromKey));
+    for (const h of main.handoffs ?? []) if (!kept.has(h.fromKey) && !this.agents.has(h.fromKey)) this.proof.forget(h.fromKey);
+    main.handoffs = next.length > 0 ? next : undefined;
+  }
+
+  /** A new turn of the lead: settled handoffs are history, open ones stay in sight. */
+  private startHandoffs(main: AgentSnapshot): void {
+    if (main.handoffs) this.setHandoffs(main, main.handoffs.filter((h) => isUnbacked(h.receipt)));
+  }
+
+  /** Tests that ran after the handoff back it up too. */
+  private refreshHandoffs(main: AgentSnapshot): void {
+    if (main.handoffs) main.handoffs = main.handoffs.map((h) => ({ ...h, receipt: this.receiptOf(h.fromKey, h.receipt.ts, h.receipt.claimed) }));
+  }
+
+  /* -------------------------------- reviews -------------------------------- */
+
+  private addReview(main: AgentSnapshot, e: NormalizedEvent, receipt: Receipt): void {
+    if (receipt.status === 'no-changes') return;
+    // Work that was not proven carries over into this turn, so the new item includes it.
+    const last = this.reviews.findIndex((r) => r.agentKey === main.key);
+    if (last >= 0 && !['verified', 'docs-only'].includes(this.reviews[last].receipt.status)) this.reviews.splice(last, 1);
+    this.seq += 1;
+    this.reviews.unshift({
+      id: `rev-${e.ts.toString(36)}-${this.seq}`,
+      ts: e.ts,
+      agentKey: main.key,
+      agentName: main.name,
+      color: main.color,
+      provider: main.provider,
+      sessionId: main.sessionId,
+      projectName: main.projectName,
+      receipt,
+      clashes: [],
+      unbacked: 0,
+      simulated: e.simulated || undefined,
+    });
+    if (this.reviews.length > this.options.maxReviews) this.reviews.length = this.options.maxReviews;
+  }
+
+  /** Until the agent works again, late tests and new clashes still belong to its finished work. */
+  private refreshReviews(): void {
+    if (this.reviews.length === 0) return;
+    const collisions = this.collisions.list(this.now());
+    const seen = new Set<string>();
+    for (const r of this.reviews) {
+      const latest = !seen.has(r.agentKey);
+      seen.add(r.agentKey);
+      const a = this.agents.get(r.agentKey);
+      if (!latest || !a?.receipt || a.receipt.ts !== r.ts) continue;
+      r.receipt = a.receipt;
+      r.unbacked = (a.handoffs ?? []).filter((h) => isUnbacked(h.receipt)).length;
+      for (const c of collisions) {
+        if (!c.agentKeys.some((k) => k === a.key || k.startsWith(`${a.key}:`))) continue;
+        const others = c.agentKeys.flatMap((k, i) => (k === a.key ? [] : (c.agentNames?.[i] ?? [])));
+        const clash = { id: c.id, fileName: c.fileName, merge: c.merge, others };
+        const at = r.clashes.findIndex((x) => x.id === c.id);
+        if (at >= 0) r.clashes[at] = clash;
+        else r.clashes.push(clash);
+      }
     }
   }
 
-  private talk(kind: Talk['kind'], from: AgentSnapshot, to: AgentSnapshot, ts: number, text?: string): void {
-    this.seq += 1;
-    this.emit({ type: 'talk', talk: { id: `talk-${ts.toString(36)}-${this.seq}`, ts, kind, fromKey: from.key, toKey: to.key, text } });
+  private emitReviews(): void {
+    const serialized = JSON.stringify(this.reviews);
+    if (serialized === this.sentReviews) return;
+    this.sentReviews = serialized;
+    this.emit({ type: 'reviews', reviews: structuredClone(this.reviews) });
   }
 
-  private report(from: AgentSnapshot, main: AgentSnapshot, ts: number, text?: string): void {
+  /* --------------------------------- talk ---------------------------------- */
+
+  private talk(kind: Talk['kind'], from: AgentSnapshot, to: AgentSnapshot, ts: number, text?: string, receipt?: Receipt): void {
+    this.seq += 1;
+    this.emit({ type: 'talk', talk: { id: `talk-${ts.toString(36)}-${this.seq}`, ts, kind, fromKey: from.key, toKey: to.key, text, receipt } });
+  }
+
+  private report(from: AgentSnapshot, main: AgentSnapshot, e: NormalizedEvent, text?: string): void {
     const meta = this.subagentMeta.get(from.key);
     if (meta?.reported) return;
     if (meta) meta.reported = true;
-    this.talk('report', from, main, ts, text);
+    const receipt = this.receiptOf(from.key, e.ts, e.claimsTested);
+    this.talk('report', from, main, e.ts, text, receipt);
+    this.addHandoff(from, main, e, receipt);
   }
 
   private recordMessage(from: AgentSnapshot, main: AgentSnapshot, e: NormalizedEvent, to: string): void {
     // A handback is the subagent's final report, not a chat message.
     if (e.toolName === HANDBACK_TOOL) {
-      if (from !== main) this.report(from, main, e.ts, e.messageText);
+      if (from !== main) this.report(from, main, e, e.messageText);
       return;
     }
     const target =
@@ -665,26 +780,31 @@ export class OfficeEngine {
     if (hasLeft(a)) return;
     const now = this.now();
     const fileName = fileKeys.length === 1 ? e.detail : undefined;
-    const write = { agentKey: a.key, ts: e.ts, fileName, projectName: a.projectName };
-    const others = [...new Set(fileKeys.flatMap((fileKey) => this.collisions.record({ ...write, fileKey }, now)))];
-    if (others.length === 0) return;
-    const params: Record<string, string> = {
-      other: others.map((k) => this.agents.get(k)?.name ?? '?').join(', '),
-    };
-    if (fileName) params.detail = fileName;
-    this.pushActivity(a, { ...this.makeActivity(a, e, 'warning', params), kind: 'collision', messageKey: 'activity.collision' });
+    const write = { agentKey: a.key, agentName: a.name, ts: e.ts, fileName, projectName: a.projectName, treeKey: e.treeKey };
+    const hits = fileKeys.map((fileKey) => this.collisions.record({ ...write, fileKey }, now));
+    // One line per kind: overwriting each other now, or in separate worktrees until the merge.
+    for (const merge of [false, true]) {
+      const others = [...new Set(hits.flatMap((h) => (h.merge === merge ? h.others : [])))];
+      if (others.length === 0) continue;
+      const params: Record<string, string> = { other: others.join(', ') };
+      if (fileName) params.detail = fileName;
+      const messageKey = merge ? 'activity.collision.merge' : 'activity.collision';
+      this.pushActivity(a, { ...this.makeActivity(a, e, 'warning', params), kind: 'collision', messageKey });
+    }
   }
 
   private clone(a: AgentSnapshot): AgentSnapshot {
-    return { ...a, recent: [...a.recent], lastError: a.lastError ? { ...a.lastError } : undefined };
+    return { ...a, recent: [...a.recent], handoffs: a.handoffs && [...a.handoffs], lastError: a.lastError ? { ...a.lastError } : undefined };
   }
 
   private removeAgent(key: string): void {
     const a = this.agents.get(key);
     if (!a) return;
     this.agents.delete(key);
-    this.collisions.release(key);
-    this.proof.forget(key);
+    this.collisions.release(key, this.now());
+    // The lead may still test what this subagent handed over.
+    if (!this.agents.get(a.parentKey ?? '')?.handoffs?.some((h) => h.fromKey === key)) this.proof.forget(key);
+    for (const h of a.handoffs ?? []) this.proof.forget(h.fromKey);
     this.stuck.forget(key);
     this.pendingSubagents.delete(key);
     this.subagentMeta.delete(key);
@@ -694,7 +814,7 @@ export class OfficeEngine {
       for (const child of [...this.agents.values()]) {
         if (child.parentKey === key) {
           this.agents.delete(child.key);
-          this.collisions.release(child.key);
+          this.collisions.release(child.key, this.now());
           this.proof.forget(child.key);
           this.stuck.forget(child.key);
           this.subagentMeta.delete(child.key);
@@ -764,7 +884,7 @@ export class OfficeEngine {
     if (a.state !== state) a.stateSince = ts;
     a.state = state;
     a.stateReason = reason;
-    if (hasLeft(a)) this.collisions.release(a.key);
+    if (hasLeft(a)) this.collisions.release(a.key, this.now());
     if (state === 'working') a.receipt = undefined;
     if (!isMidTurn(a)) {
       a.stuck = undefined;
@@ -786,7 +906,7 @@ export class OfficeEngine {
       provider: e.provider,
       kind: 'main',
       sessionId: e.sessionId,
-      shortId: `${shortProvider(e.provider)}-${e.sessionId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8)}`,
+      shortId: `${shortProvider(e.provider)}-${shortSession(e)}`,
       name: (!e.agentId && e.agentName) || this.pickName(key),
       role: (!e.agentId && e.agentRole) || defaultRole(e.provider),
       color: this.pickColor(key),
@@ -933,10 +1053,22 @@ function mainKeyOf(e: NormalizedEvent): string {
   return `${e.provider}:${e.sessionId}`;
 }
 
+/** Hermes and Codex ids start with the time, so only the end tells two sessions apart. */
+function shortSession(e: NormalizedEvent): string {
+  const id = e.sessionId.replace(/[^a-zA-Z0-9]/g, '');
+  return e.provider === 'hermes' || e.provider === 'codex' ? id.slice(-8) : id.slice(0, 8);
+}
+
 function shortProvider(p: string): string {
   switch (p) {
     case 'claude-code':
       return 'cc';
+    case 'hermes':
+      return 'hm';
+    case 'codex':
+      return 'cx';
+    case 'openclaw':
+      return 'oc';
     case 'demo':
       return 'demo';
     default:
@@ -948,6 +1080,12 @@ function defaultRole(p: string): string {
   switch (p) {
     case 'claude-code':
       return 'Claude Code';
+    case 'hermes':
+      return 'Hermes';
+    case 'codex':
+      return 'Codex';
+    case 'openclaw':
+      return 'OpenClaw';
     case 'demo':
       return 'Demo agent';
     default:

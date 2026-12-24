@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import type { AgentSnapshot } from '../../../shared/protocol.ts';
 import { activityText, formatClock } from '../../app/format.ts';
 import { lookupMessage } from '../../app/messages.ts';
+import { clock } from '../../data/clock.ts';
 import { translate } from '../../i18n/index.ts';
 import { useOfficeStore } from '../../state/store.ts';
 import { useScene } from '../runtime.ts';
@@ -241,7 +242,7 @@ export function AgentMonitor() {
     if (s.wait > 0 && s.key === key) return;
     s.wait = REDRAW_S;
     s.key = key!;
-    const now = Date.now();
+    const now = clock.now();
     const locale = st.settings.locale;
     const dual = look.screens.length > 1;
     drawSummary(panels[0], agent, locale, floating, now, !dual);

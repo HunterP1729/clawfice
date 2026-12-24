@@ -26,6 +26,7 @@ import { BreakArea } from './break/BreakArea.tsx';
 import { IdeaHologram } from './ideas/IdeaHologram.tsx';
 import { PerfOverlay, perfEnabled } from './PerfOverlay.tsx';
 import { Receipts } from './receipts/Receipts.tsx';
+import { ReviewDesk } from './review/ReviewDesk.tsx';
 import { useScene } from './runtime.ts';
 import { Talks } from './talk/Talks.tsx';
 import { OnWall } from './walls.tsx';
@@ -67,6 +68,7 @@ export function Scene() {
       <CollisionLinks />
       <Talks />
       <Receipts />
+      <ReviewDesk />
       <IdeaHologram />
       {variant === 'app' && <FirstPersonRig />}
       {variant === 'app' && <AgentMonitor />}

@@ -11,7 +11,7 @@
  * start() drives step() from a 500ms wall-clock interval.
  */
 import { OfficeEngine, type EngineChange, type EngineOptions } from '../../shared/engine.ts';
-import type { ActivityEntry, AgentSnapshot, Collision, Idea, NormalizedEvent, OfficeSnapshot, Talk } from '../../shared/protocol.ts';
+import type { ActivityEntry, AgentSnapshot, Collision, ReviewItem, Idea, NormalizedEvent, OfficeSnapshot, Talk } from '../../shared/protocol.ts';
 
 export interface DemoSink {
   applySnapshot(snapshot: OfficeSnapshot): void;
@@ -19,6 +19,7 @@ export interface DemoSink {
   removeAgent(key: string): void;
   pushActivity(entry: ActivityEntry): void;
   setCollisions?(collisions: Collision[]): void;
+  setReviews?(reviews: ReviewItem[]): void;
   pushTalk?(talk: Talk): void;
   pushIdea?(idea: Idea): void;
 }
@@ -47,6 +48,8 @@ export const DEMO_ENGINE_OPTIONS: Partial<EngineOptions> = {
   toolErrorBadgeMs: 5_000,
   // Short, so collisions come and go while someone is watching.
   collisionWindowMs: 30_000,
+  // A turn takes well under a minute here: keep the review desk readable.
+  maxReviews: 6,
 };
 
 interface DemoProfile {
@@ -182,6 +185,8 @@ export class DemoSimulator {
   private unsubscribe: (() => void) | null = null;
   private interval: ReturnType<typeof setInterval> | null = null;
   private lastWall = 0;
+  /** Finished work from the replayed story, kept on the review desk. */
+  private leftovers: ReviewItem[] = [];
 
   constructor(opts: DemoOptions = {}) {
     this.clock = opts.startTime ?? Date.now();
@@ -196,6 +201,7 @@ export class DemoSimulator {
         else if (c.type === 'agent.remove') sink.removeAgent(c.key);
         else if (c.type === 'activity') sink.pushActivity(c.entry);
         else if (c.type === 'collisions') sink.setCollisions?.(c.collisions);
+        else if (c.type === 'reviews') sink.setReviews?.([...c.reviews, ...this.leftovers]);
         else if (c.type === 'talk') sink.pushTalk?.(c.talk);
         else sink.pushIdea?.(c.idea);
       });
@@ -233,6 +239,15 @@ export class DemoSimulator {
   stop(): void {
     if (this.interval) clearInterval(this.interval);
     this.interval = null;
+  }
+
+  /** Go on in the present after a replay used the office. */
+  resume(leftovers: ReviewItem[] = []): void {
+    this.leftovers = leftovers;
+    this.pause(Date.now() - this.clock);
+    const now = this.engine.snapshot();
+    this.sink?.applySnapshot({ ...now, reviews: [...(now.reviews ?? []), ...leftovers] });
+    this.start();
   }
 
   /** Stop and detach from the sink for good. */
@@ -435,11 +450,16 @@ export class DemoSimulator {
   }
 
   private runExplore(tl: Timeline, p: DemoProfile, talkative: boolean): void {
+    // Now and then a helper writes code instead of just looking. It says that tests pass, and
+    // only half of the time that is true: shows the handoff check.
+    const builds = !talkative && this.subagentSeq % 4 === 1;
+    const tests = this.subagentSeq % 8 === 1;
+    const agentType = builds ? 'general-purpose' : 'Explore';
     const agentId = `explore-${++this.subagentSeq}`;
-    const detail = this.pick(EXPLORE_TASKS);
+    const detail = builds ? 'Add the missing indexes' : this.pick(EXPLORE_TASKS);
     const toolUseId = `demo-tool-${++this.toolSeq}`;
-    tl.do(() => this.emit(p, 'tool.start', { toolName: 'Agent', toolUseId, subagentType: 'Explore', detail }));
-    tl.wait(this.range(200, 500)).do(() => this.emit(p, 'subagent.start', { agentId, agentType: 'Explore' }));
+    tl.do(() => this.emit(p, 'tool.start', { toolName: 'Agent', toolUseId, subagentType: agentType, detail }));
+    tl.wait(this.range(200, 500)).do(() => this.emit(p, 'subagent.start', { agentId, agentType }));
     const calls = this.int(9, 13);
     for (let i = 0; i < calls; i++) {
       tl.wait(this.range(500, 1300));
@@ -448,8 +468,10 @@ export class DemoSimulator {
         tl.do(() => this.emit(p, 'tool.end', { toolName: 'SendMessage', messageTo: agentId, messageText: 'Check the refund flow too, please' }));
       }
     }
+    if (builds) this.toolCall(tl.wait(600), p, 'Edit', agentId, { fileKeys: ['demo-api/indexes.sql'], detail: 'indexes.sql' });
+    if (builds && tests) this.toolCall(tl.wait(600), p, 'Bash', agentId, { check: { kind: 'test', result: 'passed' } });
     const idea = this.pick(SUBAGENT_IDEAS);
-    tl.wait(this.range(400, 900)).do(() => this.emit(p, 'subagent.stop', { agentId, agentType: 'Explore', ideas: [idea] }));
+    tl.wait(this.range(400, 900)).do(() => this.emit(p, 'subagent.stop', { agentId, agentType, ideas: [idea], claimsTested: builds || undefined }));
     tl.wait(this.range(200, 500)).do(() => this.emit(p, 'tool.end', { toolName: 'Agent', toolUseId }));
   }
 }

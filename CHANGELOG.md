@@ -29,6 +29,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Hermes, Codex and OpenClaw** join the office, with the same proof of done, collisions and stuck
+  detection as Claude Code. Codex and OpenClaw are built from their docs and have not been tried in a
+  real session yet. See `docs/other-agents.md`.
+- **Collision radar across git worktrees**: agents that change the same file in separate worktrees
+  are flagged as a merge risk, also a lead and its own subagent. Tests now only prove work in the
+  worktree they ran in.
+- **Handoff check**: when a subagent reports back, the lead shows whether tests back the work up. The
+  hook reads locally whether the final message says that tests pass and sends only yes or no.
+- **Review desk**: finished work lands in a tray and a sidebar tab, riskiest first.
+- **While you were away**: a 30-second replay of what you missed that stops at failures, clashes and
+  unproven work. The service keeps the last 24 hours of events in memory only.
+- Run `npm run hooks:install` again to update the Claude Code hook for these.
 - **Stuck detector**: flags an agent that makes the same call 5 times without a new edit, fails the
   same check 4 times, has 4 tool failures in a row, or goes quiet for 10 minutes mid-task. The hook
   identifies calls by a keyed hash, never the command; `"stuckDetector": false` sends none. Run

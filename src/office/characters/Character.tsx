@@ -7,6 +7,7 @@ import { createRef, memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { AgentSnapshot, ReceiptStatus } from '../../../shared/protocol.ts';
+import { clock } from '../../data/clock.ts';
 import { useOfficeStore } from '../../state/store.ts';
 import { pingPongPhase } from '../furniture/Animated.tsx';
 import { BRAND } from '../materials.ts';
@@ -570,7 +571,7 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
     }
     const tb = rig.toolBadge.current;
     if (tb) {
-      const on = s.state !== 'error' && agent.toolErrorUntil !== undefined && agent.toolErrorUntil > Date.now();
+      const on = s.state !== 'error' && agent.toolErrorUntil !== undefined && agent.toolErrorUntil > clock.now();
       tb.visible = on;
       if (on) {
         const k = 0.2 * (1 + (animate ? Math.sin(t * 7) * 0.1 : 0));

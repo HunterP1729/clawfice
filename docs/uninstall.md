@@ -91,3 +91,13 @@ Backups are named `<ISO timestamp>-<original path with separators replaced>.json
 `~/.agent-office-3d/backups/`. To restore, copy one back over the original settings file. A
 `*.missing.json` marker means the file did not exist before Clawfice created it — restoring
 means deleting that file.
+
+## Hermes, Codex and OpenClaw
+
+`npm run uninstall` disconnects these too. For one of them only:
+
+```sh
+npm run agents:uninstall -- hermes   # or codex, or openclaw
+```
+
+See [other-agents.md](other-agents.md).

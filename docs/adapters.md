@@ -2,9 +2,8 @@
 
 Clawfice is provider-agnostic: the office only understands `NormalizedEvent`s
 ([`shared/protocol.ts`](../shared/protocol.ts)). An **adapter** converts what a provider's
-integration POSTs to the local service into those events. Claude Code is the first (and, in v0.1,
-the only implemented) adapter; Codex, OpenCode, Gemini CLI and OpenClaw are registered as planned
-stubs.
+integration POSTs to the local service into those events. Claude Code, Hermes, Codex and
+OpenClaw are implemented; OpenCode and Gemini CLI are registered as planned stubs.
 
 ## Contract
 
@@ -12,7 +11,7 @@ stubs.
 
 ```ts
 export interface ProviderAdapter {
-  id: ProviderId;              // 'claude-code' | 'codex' | 'opencode' | 'gemini-cli' | 'openclaw'
+  id: ProviderId;              // 'claude-code' | 'hermes' | 'codex' | 'openclaw' | 'opencode' | 'gemini-cli'
   displayName: string;
   implemented: boolean;        // false = listed but never used for ingestion
   normalize(body: unknown, receivedAt: number): NormalizedEvent[];
@@ -75,7 +74,25 @@ Sanitized payload fields (what the simulator `scripts/simulate-events.mjs` also 
 `source`, `reason`, `notification_type`, `permission_mode`, `is_interrupt`, `model`,
 `session_title`, `error_kind`, `tool_detail { description, subagent_type, file }`.
 
-## Adding a provider (Codex, OpenCode, Gemini CLI, OpenClaw, …)
+## Hermes, Codex and OpenClaw
+
+These three reuse the Claude Code hook and adapter, so proof of done, worktree clashes, handoff
+checks and the stuck detector work the same way:
+
+1. The integration hands the agent's own event to `hook.mjs --provider=<id>`. Codex starts it once
+   per event. The Hermes and OpenClaw plugins keep one `--stream` process open and write one
+   `{"ts", "raw"}` JSON object per line; events are sent in order.
+2. `createTranslator(provider)` in the hook turns it into zero or more events shaped like Claude
+   Code's (`terminal` becomes `Bash`, `apply_patch` becomes `Edit`, a delegated session becomes a
+   subagent). It sends nothing.
+3. `sanitizePayload` applies the usual whitelist, and only then is anything sent.
+4. [`server/adapters/others.ts`](../server/adapters/others.ts) validates it with the same
+   normalizer.
+
+A result a translator can't be sure of is reported as `unclear`, never as `passed`.
+Tests: `tests/providers.test.ts`. Installing and limits: [other-agents.md](other-agents.md).
+
+## Adding a provider (OpenCode, Gemini CLI, …)
 
 1. **Find the event source.** Hooks/plugins/event streams the tool exposes (e.g. a hooks config,
    a plugin API, a JSON event log). Prefer push (hooks) over polling files.
@@ -90,9 +107,10 @@ Sanitized payload fields (what the simulator `scripts/simulate-events.mjs` also 
    `notification`, `turn.stop/error`, `subagent.start/stop`, `compact`, `task.created/completed`.
 4. **Register it** in `server/adapters/index.ts`: import it and replace the stub in
    `server/adapters/stubs.ts` (remove it from `plannedAdapters`), then call `registerAdapter`.
-   `ProviderId` already includes `codex`, `opencode`, `gemini-cli`, `openclaw`; a new id needs a
-   change to `shared/protocol.ts`.
-5. **Installer (optional):** add a `scripts/hooks-<provider>.mjs` or extend `scripts/hooks.mjs`,
+   `ProviderId` already includes `opencode` and `gemini-cli`; a new id needs a change to
+   `shared/protocol.ts`. If the agent has hooks for tool calls, a translator in `hook.mjs` and a
+   line in `others.ts` are enough.
+5. **Installer (optional):** add an entry to `AGENTS` in `scripts/agents.mjs`,
    following the same safety rules (explain, consent, backup, atomic write, marker-based uninstall).
 
 ### Checklist

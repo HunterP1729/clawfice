@@ -47,6 +47,24 @@ describe('Crowd visits', () => {
     expect(near(crowd, 'boss', 2)).toBeLessThan(1.2);
   });
 
+  it('calls a visit off when the talk could not start in time', () => {
+    const { crowd, until } = office(agent('boss', 'working', 0), agent('sub', 'working', 7));
+    crowd.visit('boss', 'sub', 't1', 0.5);
+    expect(crowd.get('boss')!.visit?.id).toBe('t1');
+    until(() => crowd.get('boss')!.visit === null);
+    expect(crowd.get('boss')!.visit).toBeNull();
+    until(() => crowd.get('boss')!.seatedDesk === 0);
+    expect(crowd.get('boss')).toMatchObject({ seatedDesk: 0, activity: 'type' });
+  });
+
+  it('starts over with everybody already at their desk', () => {
+    const { crowd } = office(agent('boss', 'working', 0));
+    crowd.restart();
+    expect(crowd.list()).toHaveLength(0);
+    crowd.sync([agent('next', 'working', 2)]);
+    expect(near(crowd, 'next', 2)).toBeLessThan(0.5);
+  });
+
   it('waits at the desk for a subagent that is still on its way in', () => {
     const { crowd, until } = office(agent('boss', 'working', 0));
     crowd.sync([agent('boss', 'working', 0), agent('new', 'done', 7)]);

@@ -13,8 +13,9 @@
 
 export const PROTOCOL_VERSION = 1;
 
-/** Providers. Only 'claude-code' is implemented in v0.1; the rest are reserved for future adapters. */
-export type ProviderId = 'claude-code' | 'codex' | 'opencode' | 'gemini-cli' | 'openclaw' | 'demo';
+/** Providers. 'opencode' and 'gemini-cli' are reserved for future adapters. */
+export type ProviderId = 'claude-code' | 'hermes' | 'codex' | 'openclaw' | 'opencode' | 'gemini-cli' | 'demo';
+export const PROVIDER_IDS: readonly ProviderId[] = ['claude-code', 'hermes', 'codex', 'openclaw', 'opencode', 'gemini-cli', 'demo'];
 
 /**
  * Visual/semantic state of an agent.
@@ -86,6 +87,11 @@ export interface NormalizedEvent {
    */
   fileKeys?: string[];
   /**
+   * tool.end / tool.error: opaque key of the git working tree the files or the check belong to.
+   * Copies of one file in two worktrees share a file key and differ in this one.
+   */
+  treeKey?: string;
+  /**
    * tool.end / tool.error: opaque key of the call (keyed hash of the tool and its input, never
    * the input). Equal keys mean the same call was made again.
    */
@@ -102,6 +108,8 @@ export interface NormalizedEvent {
   launched?: { agentId: string; name: string };
   /** Ideas the agent explicitly marked for the board (opt-in). */
   ideas?: string[];
+  /** turn.stop / subagent.stop / handback: the final message says that tests pass. */
+  claimsTested?: boolean;
   /** For tool.start of a subagent-launching tool (Claude Code "Agent"/"Task"): requested subagent type. */
   subagentType?: string;
   /** notification: provider notification type (Claude Code: notification_type). */
@@ -149,6 +157,36 @@ export interface Receipt {
   files?: number;
   /** Latest run of each kind of check. `stale`: code changed after it. */
   checks: { kind: CheckKind; result: CheckResult; ts: number; stale: boolean }[];
+  /** The agent's final message said that tests pass. */
+  claimed?: boolean;
+}
+
+/** Work a subagent handed to its lead, and what backs it up (see shared/handoff.ts). */
+export interface Handoff {
+  ts: number;
+  fromKey: string;
+  fromName: string;
+  color: string;
+  receipt: Receipt;
+}
+
+/** Finished work waiting for a human to look at it. Kept after the agent leaves. */
+export interface ReviewItem {
+  id: string;
+  /** Epoch ms when the work was finished. */
+  ts: number;
+  agentKey: string;
+  agentName: string;
+  color: string;
+  provider: ProviderId;
+  sessionId: string;
+  projectName?: string;
+  receipt: Receipt;
+  /** Files that other agents changed too. */
+  clashes: { id: string; fileName?: string; merge?: boolean; others: string[] }[];
+  /** Subagent handoffs that nothing backed up when the work was finished. */
+  unbacked: number;
+  simulated?: boolean;
 }
 
 /**
@@ -162,6 +200,8 @@ export interface Talk {
   fromKey: string;
   toKey: string;
   text?: string;
+  /** report: what backs up the work being handed over. */
+  receipt?: Receipt;
 }
 
 /** An idea an agent put on the board. Kept after the agent leaves. */
@@ -195,6 +235,10 @@ export interface Collision {
   id: string;
   /** Agents involved, in the order they first changed the file. */
   agentKeys: string[];
+  /** Their names, in the same order: with `merge`, some may have left the office already. */
+  agentNames?: string[];
+  /** The changes are in separate git worktrees: nothing is overwritten now, but merging may conflict. */
+  merge?: boolean;
   /** Epoch ms when the file became contested. */
   since: number;
   /** Epoch ms of the latest change by one of these agents. */
@@ -213,8 +257,8 @@ export interface ActivityEntry {
   agentName: string;
   sessionId: string;
   projectName?: string;
-  /** 'collision', 'talk', 'idea' and 'stuck' are derived by the engine, never sent by a provider. */
-  kind: NormalizedEventKind | 'collision' | 'talk' | 'idea' | 'stuck';
+  /** 'collision', 'talk', 'idea', 'stuck' and 'handoff' are derived by the engine, never sent by a provider. */
+  kind: NormalizedEventKind | 'collision' | 'talk' | 'idea' | 'stuck' | 'handoff';
   level: ActivityLevel;
   /** Stable i18n-friendly message key, e.g. "activity.toolStart". */
   messageKey: string;
@@ -264,6 +308,8 @@ export interface AgentSnapshot {
   stuck?: Stuck;
   /** Present from the end of a turn until the agent works again. */
   receipt?: Receipt;
+  /** Main agents: latest work handed over by subagents, newest first. */
+  handoffs?: Handoff[];
   /** Most recent activity for this agent (newest first, capped). */
   recent: ActivityEntry[];
   simulated: boolean;
@@ -276,6 +322,8 @@ export interface OfficeSnapshot {
   collisions?: Collision[];
   /** Newest first. */
   ideas?: Idea[];
+  /** Newest first. */
+  reviews?: ReviewItem[];
   serverTime: number;
 }
 
@@ -295,6 +343,8 @@ export type ServerMessage =
   | { type: 'activity'; entry: ActivityEntry }
   /** Full list of current collisions, sent whenever it changes. */
   | { type: 'collisions'; collisions: Collision[] }
+  /** Full review list, sent whenever it changes. */
+  | { type: 'reviews'; reviews: ReviewItem[] }
   | { type: 'talk'; talk: Talk }
   | { type: 'idea'; idea: Idea }
   | { type: 'pong'; serverTime: number };

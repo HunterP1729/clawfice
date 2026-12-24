@@ -19,9 +19,10 @@ come from the community are credited here with the author's handle.
 
 ### More agents
 
-- [ ] **OpenAI Codex** — show Codex CLI sessions in the office (event adapter + chat adapter).
+- [x] **Hermes, OpenAI Codex, OpenClaw** — sessions show up in the office (event adapters). Codex and
+  OpenClaw still need a try in a real session, and chatting with them is open.
 - [ ] **Google Antigravity** — same, for Antigravity agents.
-- [ ] **Other agents** — OpenCode, Gemini CLI, OpenClaw… The seams already exist:
+- [ ] **Other agents** — OpenCode, Gemini CLI… The seams already exist:
   `server/adapters/` (events) and `server/chat/` (`AgentChatAdapter`, chat). The Codex and
   Antigravity chat adapters are registered as *not implemented* stubs.
 
@@ -42,7 +43,8 @@ come from the community are credited here with the author's handle.
 ### Later
 
 - [ ] Character customization and custom office layouts
-- [ ] Session replay / timeline
+- [x] Session replay (the last 24 hours, in memory)
+- [ ] Saving a replay as a file
 - [ ] Optional desktop notification when an agent is waiting for you
 
 ## Thanks

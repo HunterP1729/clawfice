@@ -94,7 +94,7 @@ describe('DemoSimulator', () => {
         if (a.kind === 'subagent') {
           sawSubagent = true;
           expect(a.parentKey).toBe('demo:demo-backend');
-          expect(a.role).toBe('Explore');
+          expect(['Explore', 'general-purpose']).toContain(a.role);
         }
         if (a.sessionId === 'demo-qa' && a.kind === 'main' && a.errorCount > 0 && a.lastError?.tool === 'Bash') sawQaFailure = true;
         if (a.kind === 'main' && a.state === 'error') {

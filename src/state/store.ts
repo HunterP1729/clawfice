@@ -5,7 +5,9 @@
  *  - the app shell (src/app/*): reads everything, dispatches UI actions
  */
 import { create } from 'zustand';
-import type { ActivityEntry, AgentSnapshot, Collision, Idea, OfficeSnapshot, ProviderId, Talk } from '../../shared/protocol.ts';
+import type { ActivityEntry, AgentSnapshot, Collision, Idea, OfficeSnapshot, ProviderId, ReviewItem, Talk } from '../../shared/protocol.ts';
+
+import type { ReplayMoment, ReplaySummary } from '../data/replayPlan.ts';
 
 export type DataMode = 'live' | 'demo';
 export type ConnectionStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'offline';
@@ -87,6 +89,35 @@ export interface ChatMessage {
   demo?: boolean;
 }
 
+/** A replay on screen (see src/data/replay.ts). Everything shown is the past while this is set. */
+export interface ReplayState {
+  /** Position and length, in seconds. */
+  second: number;
+  duration: number;
+  /** Story time, epoch ms: on screen now, and of the whole replay. */
+  now: number;
+  from: number;
+  to: number;
+  playing: boolean;
+  /** Moment the replay is holding at. */
+  moment: ReplayMoment | null;
+  moments: readonly ReplayMoment[];
+  summary: ReplaySummary;
+  simulated: boolean;
+}
+
+/** The "while you were away" card. */
+export interface AwayInfo {
+  from: number;
+  summary: ReplaySummary;
+  /** Events before this are gone. */
+  missingUntil?: number;
+  simulated: boolean;
+}
+
+/** Why there is nothing to replay. */
+export type ReplayNotice = 'empty' | 'unsupported' | 'offline';
+
 export interface OfficeStore {
   connection: ConnectionInfo;
   agents: Record<string, AgentSnapshot>;
@@ -97,6 +128,8 @@ export interface OfficeStore {
   talks: Talk[];
   /** Idea board, newest first. */
   ideas: Idea[];
+  /** Finished work to look at, newest first (the review desk sorts by risk). */
+  reviews: ReviewItem[];
   selectedKey: string | null;
   followKey: string | null;
   hoveredKey: string | null;
@@ -114,6 +147,9 @@ export interface OfficeStore {
   chats: Record<string, ChatMessage[]>;
   /** Agent whose chat panel is open. */
   chatKey: string | null;
+  replay: ReplayState | null;
+  away: AwayInfo | null;
+  replayNotice: ReplayNotice | null;
 
   // data source actions
   setConnection: (patch: Partial<ConnectionInfo>) => void;
@@ -122,6 +158,7 @@ export interface OfficeStore {
   removeAgent: (key: string) => void;
   pushActivity: (entry: ActivityEntry) => void;
   setCollisions: (collisions: Collision[]) => void;
+  setReviews: (reviews: ReviewItem[]) => void;
   pushTalk: (talk: Talk) => void;
   pushIdea: (idea: Idea) => void;
   clearAll: () => void;
@@ -143,6 +180,9 @@ export interface OfficeStore {
   closeChat: () => void;
   pushChat: (key: string, msg: ChatMessage) => void;
   patchChat: (key: string, id: string, patch: Partial<ChatMessage>) => void;
+  setReplay: (replay: ReplayState | null) => void;
+  setAway: (away: AwayInfo | null) => void;
+  setReplayNotice: (notice: ReplayNotice | null) => void;
 }
 
 const MAX_ACTIVITY = 300;
@@ -227,6 +267,7 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
   collisions: [],
   talks: [],
   ideas: [],
+  reviews: [],
   selectedKey: null,
   followKey: null,
   hoveredKey: null,
@@ -239,6 +280,9 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
   pointerLocked: false,
   chats: {},
   chatKey: null,
+  replay: null,
+  away: null,
+  replayNotice: null,
 
   setConnection: (patch) => set((s) => ({ connection: { ...s.connection, ...patch } })),
 
@@ -254,6 +298,7 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
         collisions: snapshot.collisions ?? [],
         talks: [],
         ideas: snapshot.ideas ?? [],
+        reviews: snapshot.reviews ?? [],
         selectedKey: selectedKey && agents[selectedKey] ? selectedKey : null,
         followKey: followKey && agents[followKey] ? followKey : null,
         nearbyKey: nearbyKey && agents[nearbyKey] ? nearbyKey : null,
@@ -289,6 +334,7 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
     }),
 
   setCollisions: (collisions) => set({ collisions }),
+  setReviews: (reviews) => set({ reviews }),
   pushTalk: (talk) => set((s) => ({ talks: [...s.talks, talk].slice(-MAX_TALKS) })),
   pushIdea: (idea) => set((s) => (s.ideas.some((i) => i.id === idea.id) ? {} : { ideas: [idea, ...s.ideas].slice(0, MAX_IDEAS) })),
 
@@ -300,6 +346,7 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
       collisions: [],
       talks: [],
       ideas: [],
+      reviews: [],
       selectedKey: null,
       followKey: null,
       hoveredKey: null,
@@ -307,6 +354,8 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
       viewAgentKey: null,
       chatKey: null,
       chats: {},
+      away: null,
+      replayNotice: null,
       viewMode: s.viewMode === 'agentView' ? 'firstPerson' : s.viewMode,
       filters: { project: null, session: null },
     })),
@@ -338,6 +387,9 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
   setPointerLocked: (locked) => set((s) => (s.pointerLocked === locked ? {} : { pointerLocked: locked })),
   openChat: (key) => set((s) => (s.agents[key] ? { chatKey: key } : {})),
   closeChat: () => set({ chatKey: null }),
+  setReplay: (replay) => set({ replay }),
+  setAway: (away) => set({ away }),
+  setReplayNotice: (replayNotice) => set({ replayNotice }),
   pushChat: (key, msg) =>
     set((s) => {
       const list = [...(s.chats[key] ?? []), msg];

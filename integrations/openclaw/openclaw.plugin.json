@@ -1,0 +1,8 @@
+{
+  "id": "clawfice",
+  "name": "Clawfice",
+  "description": "Shows your agents in Clawfice, a 3D office on your own computer. Watches only. Sends the project folder and tool names, but no prompts, commands or output.",
+  "activation": { "onStartup": true },
+  "contracts": { "conversationAccess": ["read"] },
+  "configSchema": { "type": "object", "additionalProperties": false }
+}

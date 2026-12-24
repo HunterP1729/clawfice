@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Clawfice — Claude Code hook (standalone, zero dependencies).
+// Clawfice — hook (standalone, zero dependencies). Made for Claude Code; other agents use it too.
 //
 // Claude Code runs this script for each configured hook event and pipes the
 // event JSON to stdin. The script builds a WHITELISTED, privacy-safe payload
@@ -14,7 +14,8 @@
 //     texts NEVER leave this process
 //   - file paths never leave it either: a completed edit sends a hash of the
 //     path, keyed with the local token, so the office can tell "same file"
-//   - commands and their output are only classified here ("tests passed")
+//   - commands and their output are only classified here ("tests passed"), and so is
+//     the final message ("says that tests pass": yes or no)
 //   - with "shareIdeas": true, lines an agent marks "IDEA:" and the short
 //     summary of agent-to-agent messages are sent too (off by default)
 //
@@ -23,13 +24,19 @@
 // Env: AGENT_OFFICE_DISABLED=1 (no-op), AGENT_OFFICE_PORT (port override),
 //      AGENT_OFFICE_DEBUG=1 (diagnostics to stderr, never payload contents).
 //
-// The trailing "--agent-office-3d" argument in the installed command is only an
-// ownership marker for the uninstaller; argv is ignored here.
+// Arguments:
+//   --provider=<id>    who sends the events: claude-code (default), codex, hermes, openclaw.
+//                      Their events are first turned into the shape Claude Code uses, here,
+//                      so the same whitelist decides what leaves this process.
+//   --stream           stay open and read one {"ts", "raw"} JSON object per line until the end
+//                      of stdin (used by in-process plugins: one Node start instead of many)
+//   --agent-office-3d  no effect: marks the command as ours for the uninstaller
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import readline from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const MAX_STDIN_BYTES = 1024 * 1024;
@@ -37,7 +44,11 @@ const STDIN_TIMEOUT_MS = 3000;
 const POST_TIMEOUT_MS = 1500;
 const HARD_EXIT_MS = 5000;
 const TOKEN_HEADER = 'x-agent-office-token';
-const PROVIDER = 'claude-code';
+
+/** Set by the translators below; symbols, so no event read from stdin can carry them. */
+const CHANGED_FILES = Symbol('changed files');
+const RESULT_UNKNOWN = Symbol('result unknown');
+const EXIT_UNKNOWN = Symbol('exit code unknown');
 
 const SUBAGENT_TOOLS = new Set(['Agent', 'Task']);
 const FILE_TOOLS = new Set(['Read', 'Edit', 'Write', 'NotebookEdit', 'MultiEdit']);
@@ -83,20 +94,76 @@ function fileBasename(p) {
   return cleanString(parts[parts.length - 1], 120);
 }
 
+/** Absolute path as the system knows it, however it was written (relative, symlink, /c/... in Git Bash). */
+function canonicalPath(file, cwd) {
+  const native = (p) => (process.platform === 'win32' ? p.replace(/^\/([a-z])(?=\/|$)/i, '$1:/') : p);
+  const full = path.resolve(typeof cwd === 'string' && cwd ? native(cwd) : '.', native(file));
+  // A deleted file has no real path, but the folder it was in may have one.
+  let rest = '';
+  for (let dir = full; ; dir = path.dirname(dir)) {
+    try {
+      return path.join(fs.realpathSync.native(dir), rest);
+    } catch {
+      if (path.dirname(dir) === dir) return full;
+      rest = path.join(path.basename(dir), rest);
+    }
+  }
+}
+
+/** The git working tree around a folder, and the repository its worktrees share. Null outside git. */
+function gitTreeOf(folder) {
+  for (let dir = folder; ; dir = path.dirname(dir)) {
+    const dotGit = path.join(dir, '.git');
+    let stat;
+    try {
+      stat = fs.statSync(dotGit);
+    } catch {
+      if (path.dirname(dir) === dir) return null;
+      continue;
+    }
+    try {
+      if (stat.isDirectory()) return { root: dir, common: dotGit };
+      // A linked worktree has a .git file that points to <repository>/.git/worktrees/<name>.
+      const target = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(dotGit, 'utf8'))?.[1].trim();
+      if (!target) return null;
+      const gitDir = canonicalPath(target, dir);
+      const pointer = path.join(gitDir, 'commondir');
+      // A submodule has no such file: its git folder is not shared.
+      const common = fs.existsSync(pointer) ? canonicalPath(fs.readFileSync(pointer, 'utf8').trim(), gitDir) : gitDir;
+      return { root: dir, common };
+    } catch {
+      return null;
+    }
+  }
+}
+
+function keyOf(text, secret) {
+  const same = process.platform === 'win32' || process.platform === 'darwin' ? text.toLowerCase() : text;
+  return crypto.createHmac('sha256', secret).update(same).digest('hex').slice(0, 32);
+}
+
 /**
- * Opaque key of a file: HMAC of its canonical path. The same file always gives the same
- * key on this machine, however the path was written (relative, symlink, letter case).
+ * Opaque key of a file: a keyed hash of where it is. The same file always gives the same key on
+ * this machine, and so do its copies in other git worktrees of the same repository.
  */
 export function fileKeyOf(file, cwd, secret) {
   if (typeof file !== 'string' || !file || !secret) return undefined;
-  let full = path.resolve(typeof cwd === 'string' && cwd ? cwd : '.', file);
-  try {
-    full = fs.realpathSync.native(full);
-  } catch {
-    // Deleted or unreadable since the edit: the resolved path is good enough.
-  }
-  if (process.platform === 'win32' || process.platform === 'darwin') full = full.toLowerCase();
-  return crypto.createHmac('sha256', secret).update(full).digest('hex').slice(0, 32);
+  const full = canonicalPath(file, cwd);
+  const tree = gitTreeOf(path.dirname(full));
+  return keyOf(tree ? path.join(tree.common, path.relative(tree.root, full)) : full, secret);
+}
+
+/** Opaque key of the git working tree around a folder. Undefined outside git. */
+export function treeKeyOf(folder, cwd, secret) {
+  if (typeof folder !== 'string' || !folder || !secret) return undefined;
+  const tree = gitTreeOf(canonicalPath(folder, cwd));
+  return tree ? keyOf(`tree:${tree.root}`, secret) : undefined;
+}
+
+/** Folder a shell command works in: `cd ../other && npm test` tests the other folder. */
+function commandFolder(command) {
+  const m = /^\s*cd\s+(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))\s*(?:&&|;|\n)/.exec(typeof command === 'string' ? command : '');
+  return m ? (m[1] ?? m[2] ?? m[3]) : '.';
 }
 
 /** Opaque key of a tool call: the same tool with the same input gives the same key. The input is not sent. */
@@ -202,22 +269,44 @@ function classifyCheck(raw, testCommands) {
   if (!cmd || raw.is_interrupt === true) return null;
   const { kind } = cmd;
   const res = isPlainObject(raw.tool_response) ? raw.tool_response : {};
-  if (raw.tool_input.run_in_background === true || res.backgroundTaskId || res.interrupted === true) return { kind, result: 'unclear' };
+  if (raw[RESULT_UNKNOWN] || raw.tool_input.run_in_background === true || res.backgroundTaskId || res.interrupted === true) return { kind, result: 'unclear' };
   if (raw.hook_event_name === 'PostToolUseFailure') {
     const summary = kind === 'test' ? readTestSummary(raw.error) : null;
     return { kind, result: summary ?? (cmd.last ? 'failed' : 'unclear') };
   }
-  if (cmd.trusted) return { kind, result: 'passed' };
+  if (cmd.trusted && !raw[EXIT_UNKNOWN]) return { kind, result: 'passed' };
   const summary = kind === 'test' ? readTestSummary(`${res.stdout ?? ''}\n${res.stderr ?? ''}`) : null;
   return { kind, result: summary ?? 'unclear' };
 }
 
 /** Paths a completed tool call changed, as reported by Claude Code (used here, never sent). */
 function changedFiles(toolName, raw) {
+  if (raw[CHANGED_FILES]) return raw[CHANGED_FILES];
   if (WRITE_TOOLS.has(toolName)) return [raw.tool_input.file_path ?? raw.tool_input.notebook_path];
   const diff = SHELL_TOOLS.has(toolName) && isPlainObject(raw.tool_response) ? raw.tool_response.bashEditDiff : null;
   if (!isPlainObject(diff)) return [];
   return [diff.changedFiles, diff.createdFiles, diff.deletedFiles].flatMap((l) => (Array.isArray(l) ? l : []));
+}
+
+const CLAIM = [
+  /\btests?(?:\s+suites?)?\b[^.!?\n]{0,40}?\b(?:pass(?:es|ed|ing)?|green|succeed(?:s|ed)?)\b/i,
+  /\b(?:pass(?:es|ed|ing)?|green)\b[^.!?\n]{0,20}?\btests?\b/i,
+  /\b[1-9]\d*(?:\s*\/\s*\d+)?\s+pass(?:ed|ing)\b/i,
+  /\btestes?\b[^.!?\n]{0,40}?\b(?:pass(?:a|am|ou|aram|ando)|verdes?)\b/i,
+];
+/** Words that make it a plan, a condition or the opposite. A missed claim is better than a wrong one. */
+const NOT_A_CLAIM =
+  /\b(?:not|never|cannot|without|unable|no (?:tests?|longer|passing)|should|would|could|will|might|may|must|until|once|if|when|whether|before|to make|make sure|ensure|verify that|fail(?:s|ed|ing|ures?)?|except|skipped|unverified|sem|deve(?:m|ria|riam)?|quando|se|falh\w*)\b|n['’]t\b|(?:^|\s)n[ãa]o\s/i;
+
+/** Does a final message say that tests pass? Read here only; just the yes or no is sent. */
+export function claimsTestsPass(text) {
+  if (typeof text !== 'string') return false;
+  return text
+    .slice(-20_000)
+    .replace(/[*_`]/g, '')
+    .replace(/\b(?:0|no|zero)\s+(?:tests?\s+)?(?:failed|failing|failures?|skipped|errors?)\b/gi, '')
+    .split(/(?<=[.!?])\s+|\n+|;\s+/)
+    .some((s) => CLAIM.some((re) => re.test(s)) && !NOT_A_CLAIM.test(s));
 }
 
 /** Lines the agent deliberately marked as ideas: "IDEA: cache the price list". */
@@ -242,6 +331,8 @@ function completedToolDetail(toolName, raw, options) {
     detail.edited = files.every((f) => DOC_FILE.test(f)) ? 'docs' : 'code';
     const keys = files.slice(0, MAX_FILE_KEYS).flatMap((f) => fileKeyOf(f, raw.cwd, options.fileKeySecret) ?? []);
     if (keys.length > 0) detail.file_keys = [...new Set(keys)];
+    const tree = treeKeyOf(path.dirname(files[0]), raw.cwd, options.fileKeySecret);
+    if (tree) detail.tree_key = tree;
   }
   if (SUBAGENT_TOOLS.has(toolName) && isPlainObject(raw.tool_response)) {
     const launched = matching(raw.tool_response.agentId, RE_ID);
@@ -334,7 +425,11 @@ export function sanitizePayload(raw, options = {}) {
     }
     if ((event === 'PostToolUse' || event === 'PostToolUseFailure') && SHELL_TOOLS.has(toolName)) {
       const check = classifyCheck(raw, options.testCommands);
-      if (check) detail.check = check;
+      if (check) {
+        detail.check = check;
+        const tree = treeKeyOf(commandFolder(input.command), raw.cwd, options.fileKeySecret);
+        if (tree) detail.tree_key = tree;
+      }
     }
     if (event === 'PostToolUse' || event === 'PostToolUseFailure') {
       const callKey = callKeyOf(toolName, input, options.callKeySecret);
@@ -343,15 +438,307 @@ export function sanitizePayload(raw, options = {}) {
     if (Object.keys(detail).length > 0) out.tool_detail = detail;
   }
 
+  let text;
+  if (event === 'Stop' || event === 'SubagentStop') text = raw.last_assistant_message;
+  else if (event === 'PostToolUse' && MESSAGE_TOOLS.has(toolName)) text = raw.tool_input?.message;
+  if (claimsTestsPass(text)) out.claims_tested = true;
   if (options.shareIdeas === true) {
-    let text;
-    if (event === 'Stop' || event === 'SubagentStop') text = raw.last_assistant_message;
-    else if (event === 'PostToolUse' && MESSAGE_TOOLS.has(toolName)) text = raw.tool_input?.message;
     const ideas = extractIdeas(text);
     if (ideas.length > 0) out.ideas = ideas;
   }
 
   return out;
+}
+
+/* ------------------------------ other providers ------------------------------ */
+
+// Each translator turns one event of its agent into zero or more events shaped like Claude
+// Code's. Nothing is sent from here: the results still go through sanitizePayload.
+
+const text = (v) => (typeof v === 'string' ? v : '');
+const parseObject = (v) => {
+  if (isPlainObject(v)) return v;
+  try {
+    const parsed = JSON.parse(text(v));
+    return isPlainObject(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+/** Files named in the headers of a "*** Begin Patch" patch. */
+export function filesInPatch(patch) {
+  return [...text(patch).matchAll(/^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+?)\s*$/gm)].map((m) => m[1]);
+}
+
+/** A finished shell command as Claude Code reports it: by its exit code, or failed. */
+function shellResult(base, { exitCode, output, background, failed }) {
+  if (background) return { ...base, hook_event_name: 'PostToolUse', tool_response: {}, [RESULT_UNKNOWN]: true };
+  if (failed || (Number.isInteger(exitCode) && exitCode !== 0)) return { ...base, hook_event_name: 'PostToolUseFailure', error: output };
+  return { ...base, hook_event_name: 'PostToolUse', tool_response: { stdout: output }, [EXIT_UNKNOWN]: exitCode !== 0 };
+}
+
+/** The user stopped the turn. Claude Code reports it on the tool call it cut short. */
+const interrupted = (base) => ({ ...base, hook_event_name: 'PostToolUseFailure', tool_name: 'Turn', is_interrupt: true });
+
+/** Codex hooks (https://developers.openai.com/codex/hooks): almost Claude Code's, with other tools. */
+function codexTranslator() {
+  return (raw) => {
+    const e = raw.hook_event_name;
+    if (e === 'Interrupt') return [interrupted({ session_id: raw.session_id, cwd: raw.cwd })];
+    if (!isPlainObject(raw.tool_input)) return [raw];
+    const input = raw.tool_input;
+    const out = { ...raw };
+    const response = parseObject(raw.tool_response);
+    const output = text(raw.tool_response) || text(response.output) || text(response.stdout);
+    if (raw.tool_name === 'apply_patch') {
+      const files = filesInPatch(input.command ?? input.input);
+      out.tool_name = 'Edit';
+      out.tool_input = { patch: input.command ?? input.input, ...(files.length === 1 ? { file_path: files[0] } : {}) };
+      out[CHANGED_FILES] = files;
+    } else if (raw.tool_name === 'spawn_agent') {
+      out.tool_name = 'Agent';
+      out.tool_input = { subagent_type: input.agent_type };
+      out.tool_response = {};
+    }
+    if (e !== 'PostToolUse') return [out];
+    const code = response.exit_code ?? response.metadata?.exit_code ?? /^\s*(?:process exited with code|exit code:?)\s*(-?\d+)/im.exec(output)?.[1];
+    const exitCode = code === undefined || code === null ? undefined : Number(code);
+    if (raw.tool_name === 'Bash') return [shellResult(out, { exitCode, output })];
+    if (raw.tool_name === 'apply_patch' && (exitCode || /^\s*(?:apply_patch verification failed|error|failed)\b/i.test(output))) {
+      return [{ ...out, hook_event_name: 'PostToolUseFailure', error: output }];
+    }
+    return [out];
+  };
+}
+
+const HERMES_TOOLS = {
+  terminal: 'Bash',
+  patch: 'Edit',
+  write_file: 'Write',
+  read_file: 'Read',
+  search_files: 'Grep',
+  delegate_task: 'Agent',
+  web_search: 'WebSearch',
+  web_extract: 'WebFetch',
+};
+
+/**
+ * Hermes plugin events: { event, session_id, cwd, ...fields picked by integrations/hermes/__init__.py }.
+ * A delegated agent has a session of its own; here it becomes a subagent of the session that asked.
+ */
+function hermesTranslator() {
+  /** Hermes session id -> who that is in the office. */
+  const people = new Map();
+  /** Session -> 'working', or the final message once there is one. Absent after the turn. */
+  const turns = new Map();
+  const whois = (id) => people.get(id) ?? { session_id: id };
+
+  return (raw) => {
+    const id = raw.session_id;
+    const who = whois(id);
+    const base = { ...who, cwd: raw.cwd, model: raw.model };
+    switch (raw.event) {
+      case 'on_session_start':
+        return who.agent_id ? [] : [{ ...base, hook_event_name: 'SessionStart', source: 'startup' }];
+      case 'pre_llm_call':
+        turns.set(id, { message: undefined });
+        return who.agent_id ? [] : [{ ...base, hook_event_name: 'UserPromptSubmit' }];
+      case 'post_llm_call':
+        turns.set(id, { message: text(raw.assistant_response) });
+        return [];
+      case 'on_session_end': {
+        // Despite its name, the end of a turn. Closing Hermes sends another one: nothing is running then.
+        const turn = turns.get(id);
+        turns.delete(id);
+        if (!turn || who.agent_id) return [];
+        if (raw.interrupted === true) return [interrupted(base)];
+        if (raw.failed === true) return [{ ...base, hook_event_name: 'StopFailure', error: 'unknown' }];
+        return [{ ...base, hook_event_name: 'Stop', last_assistant_message: turn.message }];
+      }
+      case 'on_session_finalize':
+        turns.delete(id);
+        if (who.agent_id) return [];
+        people.delete(id);
+        return [{ ...base, hook_event_name: 'SessionEnd', reason: 'other' }];
+      case 'post_compaction': {
+        // The conversation goes on under a new id. It is still the same agent.
+        const before = raw.old_session_id;
+        if (typeof before !== 'string' || before === id) return [{ ...base, hook_event_name: 'PreCompact' }];
+        people.set(id, whois(before));
+        if (turns.has(before)) turns.set(id, turns.get(before));
+        return [{ ...base, ...whois(before), hook_event_name: 'PreCompact' }];
+      }
+      case 'subagent_start': {
+        const lead = whois(raw.parent_session_id);
+        const agent = { session_id: lead.session_id, agent_id: matching(raw.child_subagent_id, RE_ID) ?? raw.child_session_id, agent_type: raw.child_role || undefined };
+        people.set(raw.child_session_id, agent);
+        return [{ ...agent, cwd: raw.cwd, hook_event_name: 'SubagentStart' }];
+      }
+      case 'subagent_stop': {
+        const agent = people.get(raw.child_session_id);
+        people.delete(raw.child_session_id);
+        turns.delete(raw.child_session_id);
+        if (!agent) return [];
+        const claim = raw.child_status === 'completed' ? raw.child_summary : undefined;
+        return [{ ...agent, cwd: raw.cwd, hook_event_name: 'SubagentStop', last_assistant_message: claim }];
+      }
+      case 'on_human_input_request':
+        if (raw.kind === 'clarify') return [{ ...base, hook_event_name: 'Notification', notification_type: 'elicitation_dialog' }];
+        return [{ ...base, hook_event_name: 'PermissionRequest', tool_name: 'Bash' }];
+      case 'pre_tool_call':
+      case 'post_tool_call':
+        return hermesTool(raw, base);
+      default:
+        return [];
+    }
+  };
+}
+
+function hermesTool(raw, base) {
+  const args = isPlainObject(raw.args) ? raw.args : {};
+  const name = Object.hasOwn(HERMES_TOOLS, raw.tool_name) ? HERMES_TOOLS[raw.tool_name] : raw.tool_name;
+  const { path: file, ...rest } = args;
+  const out = { ...base, tool_name: name, tool_use_id: raw.tool_call_id, tool_input: { ...rest, ...(file ? { file_path: file } : {}) } };
+  if (name === 'Agent') out.tool_input = {};
+  if (typeof args.workdir === 'string' && args.workdir) out.cwd = path.resolve(text(raw.cwd) || '.', args.workdir);
+  if (raw.event === 'pre_tool_call') return [{ ...out, hook_event_name: 'PreToolUse' }];
+
+  const result = parseObject(raw.result);
+  const failed = raw.status === 'error';
+  if (name === 'Bash') {
+    const output = `${text(result.output)}\n${text(result.error) || text(raw.error_message)}`;
+    // Moved to the background, refused by a guard or timed out: whatever ran did not get to its end.
+    const ended = Number.isInteger(result.exit_code) && result.exit_code >= 0 && result.exit_code !== 124 && !result.status;
+    if (args.background === true || (!ended && !failed)) return [shellResult(out, { background: true })];
+    return [{ ...shellResult(out, { exitCode: result.exit_code, output, failed }), ...(ended ? {} : { [RESULT_UNKNOWN]: true }) }];
+  }
+  if (failed) return [{ ...out, hook_event_name: 'PostToolUseFailure', error: text(result.error) || text(raw.error_message) }];
+  if (name === 'Edit') {
+    const lists = [result.files_modified, result.files_created, result.files_deleted].flatMap((l) => (Array.isArray(l) ? l : []));
+    out[CHANGED_FILES] = lists.length > 0 ? lists : file ? [file] : filesInPatch(args.patch);
+    if (!file && out[CHANGED_FILES].length === 1) out.tool_input.file_path = out[CHANGED_FILES][0];
+  }
+  return [{ ...out, hook_event_name: 'PostToolUse', tool_response: {} }];
+}
+
+const OPENCLAW_TOOLS = {
+  exec: 'Bash',
+  apply_patch: 'Edit',
+  edit: 'Edit',
+  write: 'Write',
+  read: 'Read',
+  grep: 'Grep',
+  find: 'Glob',
+  sessions_spawn: 'Agent',
+  web_search: 'WebSearch',
+  web_fetch: 'WebFetch',
+};
+
+/**
+ * OpenClaw plugin events: { event, session_key, cwd, ...fields picked by integrations/openclaw/index.js }.
+ * Session keys can hold a phone number or chat name, so only a hash of them is used as an id.
+ */
+function openclawTranslator() {
+  const idOf = (key) => crypto.createHash('sha256').update(`openclaw:${key}`).digest('hex').slice(0, 32);
+  const people = new Map();
+  const folders = new Map();
+  /** Session key -> run it is busy with. */
+  const runs = new Map();
+  const compacting = new Set();
+  const whois = (key) => people.get(key) ?? { session_id: idOf(key) };
+
+  return (raw) => {
+    const key = raw.session_key;
+    if (raw.event === 'subagent_spawned') {
+      if (typeof raw.child_session_key !== 'string' || typeof key !== 'string') return [];
+      const agent = { session_id: whois(key).session_id, agent_id: idOf(raw.child_session_key), agent_type: raw.agent_type };
+      people.set(raw.child_session_key, agent);
+      return [{ ...agent, cwd: folders.get(key), hook_event_name: 'SubagentStart' }];
+    }
+    if (typeof key !== 'string' || !key) return [];
+    if (raw.cwd) folders.set(key, raw.cwd);
+    const who = whois(key);
+    const base = { ...who, cwd: raw.cwd ?? folders.get(key), model: raw.model };
+    const leave = (message) => {
+      runs.delete(key);
+      if (!people.delete(key)) return [];
+      return [{ ...base, hook_event_name: 'SubagentStop', last_assistant_message: message }];
+    };
+    switch (raw.event) {
+      case 'session_start':
+        return who.agent_id ? [] : [{ ...base, hook_event_name: 'SessionStart', source: compacting.delete(key) ? 'compact' : raw.resumed ? 'resume' : 'startup' }];
+      case 'session_end':
+        if (who.agent_id) return leave();
+        if (raw.reason === 'compaction') {
+          // A new session takes over at once, in the middle of the turn.
+          compacting.add(key);
+          return [{ ...base, hook_event_name: 'PreCompact' }];
+        }
+        runs.delete(key);
+        return [{ ...base, hook_event_name: 'SessionEnd', reason: matching(raw.reason, RE_CATEGORY) ?? 'other' }];
+      case 'model_call_started':
+        if (runs.get(key) === raw.run_id) return [];
+        runs.set(key, raw.run_id);
+        return who.agent_id ? [] : [{ ...base, hook_event_name: 'UserPromptSubmit' }];
+      case 'run_stopped':
+        runs.delete(key);
+        return who.agent_id ? [] : [interrupted(base)];
+      case 'agent_end':
+        if (who.agent_id) return leave(raw.success === true ? raw.last_message : undefined);
+        // Stopped by the user a moment ago: already shown.
+        if (!runs.delete(key)) return [];
+        if (raw.success !== true) return [{ ...base, hook_event_name: 'StopFailure', error: 'unknown' }];
+        return [{ ...base, hook_event_name: 'Stop', last_assistant_message: raw.last_message }];
+      case 'subagent_ended':
+        return who.agent_id ? leave() : [];
+      case 'before_tool_call':
+      case 'after_tool_call':
+        return openclawTool(raw, base);
+      default:
+        return [];
+    }
+  };
+}
+
+function openclawTool(raw, base) {
+  const params = isPlainObject(raw.params) ? raw.params : {};
+  const name = Object.hasOwn(OPENCLAW_TOOLS, raw.tool_name) ? OPENCLAW_TOOLS[raw.tool_name] : raw.tool_name;
+  const file = params.path ?? params.file_path;
+  const files = raw.tool_name === 'apply_patch' ? filesInPatch(params.input) : file ? [file] : [];
+  const out = { ...base, tool_name: name, tool_use_id: raw.tool_call_id, tool_input: { ...params, ...(files.length === 1 ? { file_path: files[0] } : {}) } };
+  if (name === 'Agent') out.tool_input = {};
+  if (typeof params.workdir === 'string' && params.workdir) out.cwd = path.resolve(text(out.cwd) || '.', params.workdir);
+  if (raw.event === 'before_tool_call') return [{ ...out, hook_event_name: 'PreToolUse' }];
+  if (name === 'Bash') {
+    const background = params.background === true || raw.status === 'running';
+    const failed = !!raw.error || raw.status === 'failed';
+    return [shellResult(out, { exitCode: raw.exit_code, output: `${text(raw.output)}\n${text(raw.error)}`, background, failed })];
+  }
+  if (raw.error) return [{ ...out, hook_event_name: 'PostToolUseFailure', error: raw.error }];
+  if (name === 'Edit') out[CHANGED_FILES] = files;
+  return [{ ...out, hook_event_name: 'PostToolUse', tool_response: {} }];
+}
+
+const TRANSLATORS = { 'claude-code': () => (raw) => [raw], codex: codexTranslator, hermes: hermesTranslator, openclaw: openclawTranslator };
+
+/**
+ * Turns events of a provider into events shaped like Claude Code's. Never throws.
+ * Keep one per stream: it remembers which session belongs to which lead.
+ * @param {string} provider
+ * @returns {((raw: unknown) => Record<string, unknown>[]) | null} null for an unknown provider
+ */
+export function createTranslator(provider) {
+  if (!Object.hasOwn(TRANSLATORS, provider)) return null;
+  const translate = TRANSLATORS[provider]();
+  return (raw) => {
+    if (!isPlainObject(raw)) return [];
+    try {
+      return translate(raw);
+    } catch {
+      return [];
+    }
+  };
 }
 
 /* --------------------------------- runtime --------------------------------- */
@@ -434,7 +821,7 @@ function readStdin() {
 
 // node:http instead of global fetch: same semantics (AbortController timeout),
 // but avoids loading undici, which costs ~30-40 ms per hook call on Windows.
-function post(port, token, envelope) {
+function post(port, token, provider, envelope) {
   return new Promise((resolve) => {
     const body = Buffer.from(JSON.stringify(envelope), 'utf8');
     const controller = new AbortController();
@@ -449,7 +836,7 @@ function post(port, token, envelope) {
         {
           host: '127.0.0.1',
           port,
-          path: `/api/events/${PROVIDER}`,
+          path: `/api/events/${provider}`,
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -473,8 +860,47 @@ function post(port, token, envelope) {
   });
 }
 
+/** Send one event of the provider, whitelisted. */
+async function forward(provider, translate, raw, ts) {
+  const cfg = loadConfig();
+  if (!cfg) return debug('no valid config.json found (run "npm run setup")');
+  const options = {
+    shareFileNames: cfg.shareFileNames,
+    fileKeySecret: cfg.collisionRadar ? cfg.token : undefined,
+    callKeySecret: cfg.stuckDetector ? cfg.token : undefined,
+    shareIdeas: cfg.shareIdeas,
+    testCommands: cfg.testCommands,
+  };
+  for (const event of translate(raw)) {
+    const payload = sanitizePayload(event, options);
+    if (payload) await post(cfg.port, cfg.token, provider, { v: 1, source: 'hook', ts, payload });
+    else debug('not a recognizable hook event');
+  }
+}
+
+/** One event per line until the other side closes. Reading waits for sending, so order is kept. */
+async function stream(provider, translate) {
+  const lines = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+  // After the end there is little left to send. Don't outlive the agent for long.
+  process.stdin.on('end', () => setTimeout(() => process.exit(0), HARD_EXIT_MS).unref());
+  for await (const line of lines) {
+    if (!line.trim() || line.length > MAX_STDIN_BYTES) continue;
+    try {
+      const { ts, raw } = JSON.parse(line);
+      await forward(provider, translate, raw, Number.isFinite(ts) ? ts : Date.now());
+    } catch (err) {
+      debug(`skipped a line (${err && err.name})`);
+    }
+  }
+}
+
 async function main() {
+  const argv = process.argv.slice(2);
+  const provider = argv.find((a) => a.startsWith('--provider='))?.slice('--provider='.length) ?? 'claude-code';
+  const translate = createTranslator(provider);
+  if (!translate) return debug('unknown provider');
   if (process.env.AGENT_OFFICE_DISABLED === '1') return debug('disabled via AGENT_OFFICE_DISABLED=1');
+  if (argv.includes('--stream')) return stream(provider, translate);
   // Taken first: the order of edits and tests matters, and reading stdin takes time.
   const ts = Date.now();
   const text = await readStdin();
@@ -485,17 +911,7 @@ async function main() {
   } catch {
     return debug('stdin is not valid JSON');
   }
-  const cfg = loadConfig();
-  if (!cfg) return debug('no valid config.json found (run "npm run setup")');
-  const payload = sanitizePayload(raw, {
-    shareFileNames: cfg.shareFileNames,
-    fileKeySecret: cfg.collisionRadar ? cfg.token : undefined,
-    callKeySecret: cfg.stuckDetector ? cfg.token : undefined,
-    shareIdeas: cfg.shareIdeas,
-    testCommands: cfg.testCommands,
-  });
-  if (!payload) return debug('not a recognizable hook event');
-  await post(cfg.port, cfg.token, { v: 1, source: 'hook', ts, payload });
+  await forward(provider, translate, raw, ts);
 }
 
 function isMainModule() {
@@ -513,7 +929,7 @@ function isMainModule() {
 
 if (isMainModule()) {
   // Safety net: never keep Claude Code waiting, whatever happens.
-  setTimeout(() => process.exit(0), HARD_EXIT_MS).unref();
+  if (!process.argv.includes('--stream')) setTimeout(() => process.exit(0), HARD_EXIT_MS).unref();
   process.on('uncaughtException', (err) => {
     debug(`uncaught: ${err && err.name}`);
     process.exit(0);

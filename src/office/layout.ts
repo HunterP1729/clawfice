@@ -324,6 +324,8 @@ export const PLACES = {
   roadmapBoard: { z: 1.6, y: 1.72, w: 1.7, h: 1.17 },
   /** Idea hologram: floor projector (radius r) with a floating panel centered at height y. */
   ideaHologram: { x: -4.4, z: -0.4, r: 0.42, y: 2.55, w: 4.2, h: 2.79, yaw: PI / 4 },
+  /** Review desk, between the meeting room and the desks; `tray` is the local x of its folder tray. */
+  reviewDesk: { x: -3.6, z: -4.2, w: 1.7, d: 0.8, h: 0.95, tray: -0.34 },
   /** Wall clock above the door (left wall). */
   clock: { z: DOOR.z, y: 2.68 },
   /** Kitchen tiles area (visual only). */
@@ -410,6 +412,7 @@ function buildObstacles(): Rect[] {
     rectAt(p.coatRack.x, p.coatRack.z, 0.4, 0.4, 'coat-rack'),
     rotatedRect(p.rollingBoard.x, p.rollingBoard.z, p.rollingBoard.w, p.rollingBoard.d, p.rollingBoard.yaw, 'rolling-board'),
     rectAt(p.ideaHologram.x, p.ideaHologram.z, p.ideaHologram.r * 2, p.ideaHologram.r * 2, 'idea-hologram'),
+    rectAt(p.reviewDesk.x, p.reviewDesk.z, p.reviewDesk.w, p.reviewDesk.d, 'review-desk'),
     ...p.poufs.map((q, i) => rectAt(q.x, q.z, p.poufR * 2, p.poufR * 2, `pouf-${i}`)),
     // Cabinets are rotated by π/2: local depth runs along x.
     ...p.arcades.map((a, i) => rectAt(a.x, a.z, p.arcadeSize.d, p.arcadeSize.w, `arcade-${i}`)),

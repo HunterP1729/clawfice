@@ -7,7 +7,7 @@
 **Your AI agents. Your virtual office.**
 
 Watch your AI coding agents work as characters in a 3D office, in real time —
-driven by real Claude Code hook events, entirely on your own machine.
+driven by real events from Claude Code, Hermes, Codex and OpenClaw, entirely on your own machine.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-77DD77.svg)](LICENSE)
 [![Node >= 20.19](https://img.shields.io/badge/node-%3E%3D20.19-77DD77?logo=node.js&logoColor=white)](https://nodejs.org/)
@@ -50,7 +50,7 @@ driven by real Claude Code hook events, entirely on your own machine.
   Who answers is a **read-only copy of the agent's Claude Code session, with the same memory** —
   nothing you say reaches the agent in the terminal. Off by default, see
   [docs/agent-chat.md](docs/agent-chat.md).
-- **"Next versions" board** on the office wall: Codex and Antigravity support, other agents, more
+- **"Next versions" board** on the office wall: Antigravity support, other agents, more
   maps (futuristic office, house, spaceship) and floors/rooms by project. See [ROADMAP.md](ROADMAP.md).
 
 Every move between the overview, first person and the agent's eyes is a smooth 0.5 s transition.
@@ -77,7 +77,8 @@ isometric office, so you can tell at a glance.
   `unknown`. Errors only come from real failure events; silence becomes `unknown`, never `error`.
 - **Collision radar** — when two agents change the same file, a red line links them in the office
   and the sidebar names them. A parent and its own subagent don't count (that is delegation), and
-  the link clears after 15 minutes or when an agent leaves.
+  the link clears after 15 minutes or when an agent leaves. Agents in **separate git worktrees**
+  are watched too: nothing is overwritten there, so it shows as a *merge risk* for an hour.
 - **A concrete office lit by the sun** — light falls through wells in the roof and follows the time of
   day, and a ticker on the wall shows who is working, waiting or stuck.
 - **Stuck detector** — an agent that repeats the same call, keeps failing the same check, piles up
@@ -86,6 +87,12 @@ isometric office, so you can tell at a glance.
 - **Proof of done** — "done" gets a green tick only when tests passed after the last code change.
   Otherwise a folder on the desk says what is missing: not tested, changed since the last test
   run, tests failed, or result unclear.
+- **Handoff check** — when a subagent reports back, its lead sees whether tests back the work up:
+  tested, not tested, or *says tests pass, but no passing run was seen*.
+- **Review desk** — finished work lands in a tray, riskiest first: failed or missing tests, clashes
+  with other agents, unbacked handoffs, many files. Tick it off once you have looked at it.
+- **While you were away** — come back after a break and replay the office in 30 seconds. It skips
+  the quiet hours and stops at failures, clashes and work nobody tested.
 - **A walking orchestrator** — when a session briefs a subagent, messages it or gets its report,
   its character walks to that desk and the talk appears in a speech bubble.
 - **Idea hologram** (opt-in) — ideas your agents mark with `IDEA:` float over the office floor and
@@ -101,8 +108,9 @@ isometric office, so you can tell at a glance.
 - **Demo mode** — a fully client-side simulator, always labeled
   **“DEMO MODE — SIMULATED DATA”**. The hosted site runs demo mode only.
 - **English and Português (BR)** across the whole interface.
-- **Provider-agnostic core** — a small adapter interface; Codex, OpenCode, Gemini CLI and
-  OpenClaw adapters are on the roadmap.
+- **More than Claude Code** — Hermes, Codex and OpenClaw join the same office, with proof of done,
+  collisions and handoff checks. Codex and OpenClaw have not been tried in a real session yet. See [docs/other-agents.md](docs/other-agents.md) for how to connect
+  them and how far each one has been tested.
 
 ## Quick start
 
@@ -224,9 +232,12 @@ build has no backend and never connects to anything.
   folder name), subagent id/type, tool name and tool-use id, category words (source, reason,
   notification type, permission mode), the interrupt flag, the model name, the session title if
   Claude Code provides one (max 80 chars), the subagent task title (max 100 chars), a coarse
-  error category, and after a completed edit a keyed hash of the file's path (never the path; turn it
-  off with `collisionRadar: false`). Also whether code or docs changed, the kind and result of a
-  check ("tests passed", never the command or its output), and which agent a message was for.
+  error category, and after a completed edit keyed hashes of the file's path and its git worktree
+  (never the path; turn it off with `collisionRadar: false`). Also whether code or docs changed, the
+  kind and result of a check ("tests passed", never the command or its output), whether a final
+  message says that tests pass (yes or no, never the message), and which agent a message was for.
+- **Kept for the replay:** these same events, in the service's memory only, for up to 24 hours. They
+  are never written to disk, and stopping the service forgets them.
 - **Only with `shareIdeas: true`:** lines an agent starts with `IDEA:` and the short summary of
   messages between agents.
 - **Agent chat (opt-in, off by default):** when you turn it on, the messages you type in the
@@ -264,8 +275,8 @@ one). See [docs/agent-chat.md](docs/agent-chat.md) for exactly what runs and the
 
 `collisionRadar: false` turns off the file keys behind the collision radar. Turn on
 `shareFileNames` if you want the alert to name the file. Known limits: files changed by shell
-commands are only seen when Claude Code reports them, and copies in separate git worktrees are
-different files.
+commands are only seen when the agent's tool reports them, and a merge risk between worktrees clears
+after an hour, not when you merge.
 
 `stuckDetector: false` stops the hook from sending the keyed hashes used to notice repeated calls. Run
 `npm run hooks:install` again after updating, so the installed hook can send them. *May be stuck* is a
@@ -274,7 +285,8 @@ hint, not a verdict: a long build can look like silence.
 `testCommands` lists extra commands that count as your tests, e.g. `["npm run check"]`. Common
 runners (`npm test`, `vitest`, `pytest`, `cargo test`, `go test`…) are recognised already. A tick
 means those tests passed after the last change the office saw, not that the work is correct. Tests
-run anywhere in a session count for all its agents, and tests run in the background show as unclear.
+run anywhere in a session count for all its agents, but only for the git worktree they ran in, and
+tests run in the background show as unclear.
 
 `shareIdeas: true` (opt-in) fills the idea hologram and shows message summaries in speech bubbles.
 Tell your agents about it, for example in `CLAUDE.md`:
@@ -343,7 +355,9 @@ Deep dive: [docs/architecture.md](docs/architecture.md) · adapters: [docs/adapt
 
 - [x] Claude Code adapter with subagents, 3D office, demo mode, EN/PT-BR (v0.1)
 - [x] First person, see as the agent, opt-in chat with a read-only copy of the agent (v0.2)
-- [ ] OpenAI Codex and Google Antigravity support, then other agents
+- [x] Hermes, review desk, handoff check, replay (unreleased)
+- [x] Codex and OpenClaw, built from their docs and not yet tried in a real session (unreleased)
+- [ ] Google Antigravity, OpenCode and Gemini CLI
 - [ ] More maps: futuristic office, house, spaceship
 - [ ] Floors per folder, rooms per project — suggested by [@vellosuite](https://github.com/vellosuite) ([#9](https://github.com/vitormenoli/agent-office-3d/issues/9))
 

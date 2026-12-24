@@ -3,7 +3,8 @@
 //
 //   npm run uninstall -- [--yes] [--purge-data]
 //
-// 1. Removes every Clawfice hook (recorded installations + user settings),
+// 1. Disconnects Hermes, Codex and OpenClaw if they were connected.
+//    Then removes every Clawfice hook (recorded installations + user settings),
 //    backing up each settings file first.
 // 2. Removes the copied hook script.
 // 3. Optionally deletes the data folder (~/.agent-office-3d): asks (default No),
@@ -14,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { dataDir } from './lib/paths.mjs';
 import { readInstallations, SettingsError } from './lib/claude-settings.mjs';
+import { connectedAgents, uninstallAgents } from './agents.mjs';
 import { UserAbort, installedHookPath, purgeDataReport, uninstallHooks } from './hooks.mjs';
 import { banner, c, confirm, fail, hint, info, isInteractive, log, ok, step, warn } from './lib/ui.mjs';
 
@@ -43,12 +45,13 @@ async function main(argv) {
     return 0;
   }
 
-  banner('Uninstall', 'Removes the Claude Code hooks and (optionally) local data.');
+  banner('Uninstall', 'Disconnects Claude Code and other agents and (optionally) local data.');
 
-  step(1, 3, 'Removing Claude Code hooks');
+  step(1, 3, 'Disconnecting your agents');
   let result;
   try {
     result = await uninstallHooks({ yes: opts.yes });
+    if (result.status !== 'cancelled' && connectedAgents().length > 0) await uninstallAgents({ yes: opts.yes });
   } catch (err) {
     if (err instanceof UserAbort || err instanceof SettingsError) {
       fail(err.message);
@@ -57,7 +60,7 @@ async function main(argv) {
     throw err;
   }
   if (result.status === 'cancelled') return 0;
-  const hooksLeft = readInstallations().length > 0 || result.errors.length > 0;
+  const hooksLeft = readInstallations().length > 0 || connectedAgents().length > 0 || result.errors.length > 0;
 
   if (!hooksLeft) {
     try {
@@ -94,7 +97,7 @@ async function main(argv) {
   hint(`2. Delete this folder: ${ROOT}`);
   hint(process.platform === 'win32' ? `   PowerShell: Remove-Item -Recurse -Force "${ROOT}"` : `   rm -rf "${ROOT}"`);
   log();
-  ok(c.bold(hooksLeft ? 'Finished with warnings.' : 'Clawfice was removed from Claude Code.'));
+  ok(c.bold(hooksLeft ? 'Finished with warnings.' : 'Clawfice was removed from your agents.'));
   log();
   return hooksLeft ? 1 : 0;
 }

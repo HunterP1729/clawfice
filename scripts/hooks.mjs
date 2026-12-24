@@ -26,6 +26,7 @@ import {
 } from './lib/paths.mjs';
 import {
   AGENT_OFFICE_EVENTS,
+  CODEX_SCOPE,
   HOOK_FILE_NAME,
   SettingsError,
   addAgentOfficeHooks,
@@ -126,7 +127,7 @@ function friendlyWriteError(err, file) {
   return err;
 }
 
-async function getConsent({ yes, question, defaultYes = false }) {
+export async function getConsent({ yes, question, defaultYes = false }) {
   if (yes) return true;
   if (!isInteractive()) {
     throw new UserAbort(
@@ -276,6 +277,11 @@ function uniquePaths(paths) {
   return out;
 }
 
+/** Codex keeps its hooks in a file of its own, handled by scripts/agents.mjs. */
+function claudeInstallations() {
+  return readInstallations().filter((e) => e.scope !== CODEX_SCOPE);
+}
+
 /** Settings files to inspect for uninstall. */
 export function uninstallTargets({ scope, project, shared, settingsFile } = {}) {
   if (settingsFile) return [path.resolve(settingsFile)];
@@ -285,7 +291,7 @@ export function uninstallTargets({ scope, project, shared, settingsFile } = {}) 
     if (!shared) files.unshift(settingsFileFor({ scope, project, shared: false }));
     return files;
   }
-  return uniquePaths([...readInstallations().map((e) => e.settingsFile), userSettingsFile()]);
+  return uniquePaths([...claudeInstallations().map((e) => e.settingsFile), userSettingsFile()]);
 }
 
 /**
@@ -360,7 +366,7 @@ export async function uninstallHooks(opts = {}) {
 
   for (const e of errors) fail(e.message);
 
-  const remaining = readInstallations();
+  const remaining = claudeInstallations();
   if ((purge || purgeData) && remaining.length === 0) {
     try {
       fs.rmSync(installedHookPath(), { force: true });
@@ -399,7 +405,7 @@ export function purgeDataReport() {
 
 /* ---------------------------------- status --------------------------------- */
 
-async function probeService(port) {
+export async function probeService(port) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 1500);
   try {
@@ -429,7 +435,7 @@ export async function showStatus({ checkClaude = true } = {}) {
   else info(`Hook script: not installed (${hookPath})`);
 
   const files = uniquePaths([
-    ...readInstallations().map((e) => e.settingsFile),
+    ...claudeInstallations().map((e) => e.settingsFile),
     userSettingsFile(),
     settingsFileFor({ scope: 'project', shared: false }),
     settingsFileFor({ scope: 'project', shared: true }),

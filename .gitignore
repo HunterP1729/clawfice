@@ -15,3 +15,6 @@ Thumbs.db
 events*.jsonl
 # Claude Code local settings
 .claude/settings.local.json
+
+# Rendered videos, too large for the repo
+/videos/

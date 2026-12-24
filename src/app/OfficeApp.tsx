@@ -5,8 +5,11 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { goToLanding, IS_PAGES_BUILD } from '../Router.tsx';
+import { activeReplay } from '../data/replay.ts';
+import { watchAway } from '../data/replayAway.ts';
 import { useDataSource } from '../data/useDataSource.ts';
 import { useT } from '../i18n/index.ts';
+import { useReviewed } from '../state/reviewed.ts';
 import OfficeCanvas from '../office/OfficeCanvas.tsx';
 import { useOfficeStore, type DataMode } from '../state/store.ts';
 import { CameraControls } from './CameraControls.tsx';
@@ -17,6 +20,8 @@ import { useFullscreen, useMediaQuery, useStaleLive } from './hooks.ts';
 import { IconArrowUpRight } from './icons.tsx';
 import { OfflineOverlay } from './OfflineOverlay.tsx';
 import { Sidebar } from './Sidebar.tsx';
+import { ReplayAwayCard } from './ReplayAwayCard.tsx';
+import { ReplayBar } from './ReplayBar.tsx';
 import { TopBar, type OpenMenu } from './TopBar.tsx';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts.ts';
 import { cx } from './ui.tsx';
@@ -32,7 +37,8 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
   const hasSelection = useOfficeStore((s) => (s.selectedKey ? !!s.agents[s.selectedKey] : false));
   const status = useOfficeStore((s) => s.connection.status);
   const agentCount = useOfficeStore((s) => Object.keys(s.agents).length);
-  const stale = useStaleLive();
+  const replaying = useOfficeStore((s) => s.replay !== null);
+  const stale = useStaleLive() && !replaying;
   const overview = useOfficeStore((s) => s.viewMode === 'overview');
 
   const isDesktop = useMediaQuery('(min-width: 1024px)');
@@ -41,11 +47,16 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
   const [offlineDismissed, setOfflineDismissed] = useState(false);
   const fullscreen = useFullscreen();
 
-  const sidebarOpen = isDesktop ? sidebarSetting : drawerOpen;
+  // The review desk opens the drawer by itself.
+  const deskDrawer = useReviewed((s) => s.drawer);
+  const sidebarOpen = isDesktop ? sidebarSetting : drawerOpen || deskDrawer;
   const toggleSidebar = useCallback(() => {
     if (isDesktop) updateSettings({ sidebarOpen: !useOfficeStore.getState().settings.sidebarOpen });
-    else setDrawerOpen((o) => !o);
-  }, [isDesktop, updateSettings]);
+    else {
+      setDrawerOpen(!sidebarOpen);
+      useReviewed.getState().setDrawer(false);
+    }
+  }, [isDesktop, updateSettings, sidebarOpen]);
 
   const closeDetail = useCallback(() => {
     const s = useOfficeStore.getState();
@@ -61,6 +72,7 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
     if (st.viewMode !== 'overview') return st.setView('overview');
     if (openMenu) return setOpenMenu(null);
     if (!isDesktop && drawerOpen) return setDrawerOpen(false);
+    if (st.replay) return activeReplay()?.close();
     closeDetail();
   }, [openMenu, isDesktop, drawerOpen, closeDetail]);
 
@@ -70,6 +82,8 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
   useEffect(() => {
     if (status === 'open') setOfflineDismissed(false);
   }, [status]);
+
+  useEffect(() => watchAway(), [mode]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -83,7 +97,7 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
     };
   }, [mode, t]);
 
-  const showOffline = mode === 'live' && (status === 'offline' || status === 'reconnecting') && agentCount === 0 && !offlineDismissed;
+  const showOffline = mode === 'live' && (status === 'offline' || status === 'reconnecting') && agentCount === 0 && !offlineDismissed && !replaying;
 
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-ink-950 text-ink-100">
@@ -103,7 +117,7 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
         <main className="relative min-w-0 flex-1 overflow-hidden" aria-label={t('app.office.label')}>
           <OfficeCanvas variant="app" className="absolute inset-0 h-full w-full" />
 
-          {mode === 'demo' && (
+          {mode === 'demo' && !replaying && (
             <span
               className="pointer-events-none absolute top-3 left-3 rounded border border-dashed border-state-waiting/60 bg-ink-950/70 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-state-waiting uppercase"
               aria-hidden="true"
@@ -126,7 +140,7 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
 
           {showOffline && <OfflineOverlay onDismiss={() => setOfflineDismissed(true)} />}
 
-          {overview && (
+          {overview && !replaying && (
             <CameraControls
               className={cx(
                 'absolute right-3 bottom-3 z-10',
@@ -136,8 +150,10 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
             />
           )}
 
-          {overview && <EnterOfficeButton className="absolute bottom-3 left-3 z-10 max-sm:hidden" />}
+          {overview && !replaying && <EnterOfficeButton className="absolute bottom-3 left-3 z-10 max-sm:hidden" />}
           <FirstPersonHud />
+          <ReplayBar />
+          <ReplayAwayCard />
         </main>
 
         {chatOpen ? <ChatPanel onClose={closeChat} /> : selectedKey && <DetailPanel onClose={closeDetail} />}

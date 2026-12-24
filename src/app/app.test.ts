@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AgentSnapshot, NormalizedEventKind } from '../../shared/protocol.ts';
 import { appMessages } from '../i18n/app.ts';
 import { commonMessages } from '../i18n/common.ts';
+import { messages } from '../i18n/index.ts';
 import { activityText, formatAgo, formatClock, formatElapsed, labelFor, reasonLabel, secondsUntil, type Lookup, type TFn } from './format.ts';
 import { activityMatches, filterOptions, groupAgents } from './grouping.ts';
 import { shortcutFor } from './useKeyboardShortcuts.ts';
@@ -41,7 +42,7 @@ describe('i18n (app dictionary)', () => {
   it('defines every key referenced by the app shell', () => {
     const sources = import.meta.glob(['./*.tsx', './*.ts', '!./*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     expect(Object.keys(sources).length).toBeGreaterThan(8);
-    const all = { ...commonMessages.en, ...appMessages.en };
+    const all = messages.en;
     const missing: string[] = [];
     let checked = 0;
     for (const [file, src] of Object.entries(sources)) {
