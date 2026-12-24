@@ -3,6 +3,7 @@ import type { AgentSnapshot } from '../../shared/protocol.ts';
 import { useT } from '../i18n/index.ts';
 import { useOfficeStore, type DataMode } from '../state/store.ts';
 import { CollisionAlerts } from './CollisionAlerts.tsx';
+import { StuckAlerts } from './StuckAlerts.tsx';
 import { activityText, formatAgo, formatClock, shortSession } from './format.ts';
 import { activityMatches, filterOptions, groupAgents } from './grouping.ts';
 import { trapTabKey, useNow, useRestoreFocus, useStaleLive } from './hooks.ts';
@@ -76,6 +77,7 @@ export function Sidebar({ mode, open, docked, onClose }: SidebarProps) {
         )}
       </div>
       {stale && <StaleHint className="border-b border-state-error/30 px-3 py-2" />}
+      <StuckAlerts onPicked={docked ? undefined : onClose} />
       <CollisionAlerts onPicked={docked ? undefined : onClose} />
       <Filters />
       <div

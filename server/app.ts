@@ -1,5 +1,5 @@
 /**
- * Agent Office 3D local service: node:http + ws, no framework.
+ * Clawfice local service: node:http + ws, no framework.
  *
  *   GET  /api/health             liveness + metadata
  *   GET  /api/state              current OfficeSnapshot
@@ -161,7 +161,7 @@ export async function startServer(opts: StartServerOptions): Promise<RunningServ
   const hostCheck = { allowRemote, allowedHosts, devMode };
   if (!allowRemote && !isLoopbackBindHost(host)) {
     throw new Error(
-      `Refusing to listen on "${host}": Agent Office 3D only binds to loopback (127.0.0.1) by default. ` +
+      `Refusing to listen on "${host}": Clawfice only binds to loopback (127.0.0.1) by default. ` +
         'Pass --allow-remote if you really want to expose it on your network.',
     );
   }

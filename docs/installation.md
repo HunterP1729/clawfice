@@ -1,6 +1,6 @@
 # Installation
 
-This guide installs Agent Office 3D and connects it to Claude Code. Windows (PowerShell) comes
+This guide installs Clawfice and connects it to Claude Code. Windows (PowerShell) comes
 first; macOS and Linux follow. The commands are the same everywhere — only prerequisites differ.
 
 > Just want to look? The [hosted demo](https://vitormenoli.github.io/agent-office-3d/) runs

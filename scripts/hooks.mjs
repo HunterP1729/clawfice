@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Agent Office 3D — install / uninstall / inspect the Claude Code hooks.
+// Clawfice — install / uninstall / inspect the Claude Code hooks.
 //
 //   node scripts/hooks.mjs install   [--scope user|project] [--project <dir>] [--shared]
 //                                    [--settings-file <path>] [--yes] [--dry-run]
@@ -101,7 +101,7 @@ export function reportClaude(result = detectClaude()) {
   } else if (!result.version) {
     warn('Claude Code is installed but its version could not be read.');
   } else if (!result.supported) {
-    warn(`Claude Code ${result.version} detected. Agent Office 3D needs >= ${MIN_CLAUDE_VERSION} (async + subagent hooks).`);
+    warn(`Claude Code ${result.version} detected. Clawfice needs >= ${MIN_CLAUDE_VERSION} (async + subagent hooks).`);
     hint(`Update it with ${cmd('claude update')}.`);
   } else {
     ok(`Claude Code ${result.version} detected.`);
@@ -144,7 +144,7 @@ function scopeOf({ scope, settingsFile }) {
 /** Ask the user where to install when no scope was given (interactive only). */
 export async function promptForScope({ project } = {}) {
   const projectDir = path.resolve(project || process.cwd());
-  const idx = await choose('Where should Agent Office 3D listen to Claude Code?', [
+  const idx = await choose('Where should Clawfice listen to Claude Code?', [
     {
       label: `All projects ${c.yellow('(user settings — affects EVERY Claude Code session)')}`,
       hint: userSettingsFile(),
@@ -222,7 +222,7 @@ export async function installHooks(opts) {
   if (shared && kind === 'project') {
     warn('--shared: this file is usually committed to git and shared with your team.');
     warn(`The hook command contains YOUR absolute path (${hookPath}),`);
-    warn('which reveals your username/home folder if committed. Teammates without Agent Office 3D');
+    warn('which reveals your username/home folder if committed. Teammates without Clawfice');
     warn('at that exact path get hook errors; each of them must run setup themselves.');
     hint(`Prefer the default (no --shared): ${path.join('.claude', 'settings.local.json')} is personal and git-ignored.`);
   }
@@ -289,7 +289,7 @@ export function uninstallTargets({ scope, project, shared, settingsFile } = {}) 
 }
 
 /**
- * Remove Agent Office hooks.
+ * Remove Clawfice hooks.
  * @returns {Promise<{ removedFrom: string[], errors: { file: string, message: string }[], status: string }>}
  */
 export async function uninstallHooks(opts = {}) {
@@ -311,11 +311,11 @@ export async function uninstallHooks(opts = {}) {
   }
 
   if (plan.length === 0) {
-    info('No Agent Office 3D hooks found in:');
+    info('No Clawfice hooks found in:');
     for (const f of targets) hint(f);
   } else {
     log();
-    log(c.bold('Removing Agent Office 3D hooks'));
+    log(c.bold('Removing Clawfice hooks'));
     for (const p of plan) info(`${c.bold(p.file)} ${c.dim(`(${p.count} hook entries)`)}`);
     hint('Only entries ending with "--agent-office-3d" are removed; everything else stays as is.');
     hint(`Each file is backed up to ${backupsDir()} first.`);
@@ -331,7 +331,7 @@ export async function uninstallHooks(opts = {}) {
 
   const removedFrom = [];
   if (plan.length > 0) {
-    const accepted = await getConsent({ yes, question: 'Remove the Agent Office 3D hooks from these files?' });
+    const accepted = await getConsent({ yes, question: 'Remove the Clawfice hooks from these files?' });
     if (!accepted) {
       info('Cancelled. Nothing was changed.');
       return { removedFrom, errors, status: 'cancelled' };
@@ -383,7 +383,7 @@ export async function uninstallHooks(opts = {}) {
 }
 
 /**
- * Delete only the files Agent Office 3D created in the data folder, then the folder if
+ * Delete only the files Clawfice created in the data folder, then the folder if
  * empty (never a blind recursive delete: AGENT_OFFICE_HOME may be a shared folder).
  */
 export function purgeDataReport() {
@@ -391,7 +391,7 @@ export function purgeDataReport() {
   if (r.removedDir) {
     ok(`Deleted ${r.dir}`);
   } else if (r.kept.length > 0) {
-    ok(`Deleted the Agent Office 3D files in ${r.dir}`);
+    ok(`Deleted the Clawfice files in ${r.dir}`);
     warn(`Kept the folder itself: it also holds other files (${r.kept.slice(0, 5).join(', ')}${r.kept.length > 5 ? ', ...' : ''}).`);
   }
   return r;
@@ -420,7 +420,7 @@ export async function showStatus({ checkClaude = true } = {}) {
   const cfg = readConfig();
   const port = effectivePort(cfg);
   log();
-  log(c.bold('Agent Office 3D — status'));
+  log(c.bold('Clawfice — status'));
   info(`Data folder: ${dataDir()}`);
   if (cfg) ok(`Config: ${configPath()} ${c.dim(`(port ${port}; token present, not shown)`)}`);
   else warn(`Config: ${configPath()} not found — run ${cmd('npm run setup')}`);
@@ -462,7 +462,7 @@ export async function showStatus({ checkClaude = true } = {}) {
     const version = probe.body && typeof probe.body.version === 'string' ? ` v${probe.body.version}` : '';
     ok(`Running${version} at http://127.0.0.1:${port}`);
   } else if (probe.status) {
-    warn(`Something answered on port ${port} with HTTP ${probe.status} — is it Agent Office 3D?`);
+    warn(`Something answered on port ${port} with HTTP ${probe.status} — is it Clawfice?`);
   } else {
     info(`Not running on port ${port}. Start it with ${cmd('npm start')}`);
   }
@@ -493,7 +493,7 @@ Options:
   --yes, -y               do not ask for confirmation
   --dry-run               show the resulting hooks block, write nothing
   --purge                 (uninstall) also delete the copied hook script
-  --purge-data            (uninstall) also delete Agent Office files in the data folder
+  --purge-data            (uninstall) also delete Clawfice files in the data folder
                           (config, token, backups); other files there are kept
   --help, -h              show this help`;
 
@@ -549,7 +549,7 @@ async function main(argv) {
   try {
     switch (args.command) {
       case 'install': {
-        banner('Claude Code hooks', 'Connects Claude Code to your local Agent Office.');
+        banner('Claude Code hooks', 'Connects Claude Code to your local Clawfice.');
         let target = { scope: args.scope, project: args.project };
         if (!args.settingsFile && !args.scope) {
           if (!isInteractive()) {

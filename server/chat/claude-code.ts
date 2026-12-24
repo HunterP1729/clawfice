@@ -40,7 +40,7 @@ export interface ClaudeChatOptions {
 export function systemPrompt(locale: 'en' | 'pt-BR'): string {
   const lang = locale === 'pt-BR' ? 'Brazilian Portuguese' : 'English';
   return [
-    'You are answering a side chat opened from Agent Office 3D, a 3D view of the user\'s coding agents.',
+    'You are answering a side chat opened from Clawfice, a 3D view of the user\'s coding agents.',
     'This is a temporary copy of your session: you remember the work so far, but nothing said or done here reaches your main session.',
     'You can only read (Read, Grep, Glob). Do not try to edit files or run commands.',
     `Answer conversationally and briefly (at most about 120 words), in ${lang} unless the user writes in another language.`,

@@ -1,4 +1,4 @@
-// Safe, testable helpers to add/remove the Agent Office 3D hooks in Claude Code
+// Safe, testable helpers to add/remove the Clawfice hooks in Claude Code
 // settings files (zero dependencies).
 //
 // Rules:
@@ -13,7 +13,7 @@ import { backupsDir, binDir, claudeConfigDir, configPath, dataDir, toPosixPath }
 /** Argument appended to our hook command; identifies handlers we own. */
 export const MARKER_FLAG = '--agent-office-3d';
 
-/** Hook events Agent Office 3D listens to (Claude Code >= 2.1). */
+/** Hook events Clawfice listens to (Claude Code >= 2.1). */
 export const AGENT_OFFICE_EVENTS = Object.freeze([
   'SessionStart',
   'SessionEnd',
@@ -117,7 +117,7 @@ export function readSettings(file) {
 const MARKER_FLAG_AT_END = new RegExp(`(^|\\s)${MARKER_FLAG}\\s*$`);
 
 /**
- * True when a hook handler was installed by Agent Office 3D.
+ * True when a hook handler was installed by Clawfice.
  * Only the exact shape we generate counts (command ending with " --agent-office-3d"):
  * a user's own hook that merely mentions "agent-office-3d" (e.g. a script inside a
  * clone of this repo, or a path under ~/.agent-office-3d) is never touched.
@@ -147,7 +147,7 @@ export function buildHookCommand(hookScriptPath) {
   return `node "${p}" ${MARKER_FLAG}`;
 }
 
-/** Number of Agent Office handlers in a settings object. */
+/** Number of Clawfice handlers in a settings object. */
 export function countAgentOfficeHooks(settings) {
   if (!isPlainObject(settings) || !isPlainObject(settings.hooks)) return 0;
   let n = 0;
@@ -165,7 +165,7 @@ export function hasAgentOfficeHooks(settings) {
 }
 
 /**
- * Return a copy of `settings` without any Agent Office handler.
+ * Return a copy of `settings` without any Clawfice handler.
  * - matcher groups are dropped only if they contained our handler and became empty
  * - event arrays are dropped only if we emptied them
  * - "hooks" is dropped only if we emptied it
@@ -204,12 +204,12 @@ export function agentOfficeHookGroup(command) {
 }
 
 /**
- * Return a copy of `settings` with exactly one Agent Office handler group per event
- * (idempotent: existing Agent Office handlers are removed first).
+ * Return a copy of `settings` with exactly one Clawfice handler group per event
+ * (idempotent: existing Clawfice handlers are removed first).
  */
 export function addAgentOfficeHooks(settings, command) {
   if (typeof command !== 'string' || !MARKER_FLAG_AT_END.test(command)) {
-    throw new SettingsError('Internal error: hook command must contain the Agent Office marker.', { code: 'BAD_COMMAND' });
+    throw new SettingsError('Internal error: hook command must contain the Clawfice marker.', { code: 'BAD_COMMAND' });
   }
   const out = removeAgentOfficeHooks(settings);
   if (out.hooks !== undefined && !isPlainObject(out.hooks)) {
@@ -230,7 +230,7 @@ export function addAgentOfficeHooks(settings, command) {
   return out;
 }
 
-/** Just the "hooks" entries Agent Office 3D adds (for --dry-run / docs). */
+/** Just the "hooks" entries Clawfice adds (for --dry-run / docs). */
 export function agentOfficeHooksBlock(command) {
   const hooks = {};
   for (const event of AGENT_OFFICE_EVENTS) hooks[event] = [agentOfficeHookGroup(command)];
@@ -268,7 +268,7 @@ export function backupFile(file) {
       agentOffice3dBackup: true,
       originalPath: path.resolve(file),
       existed: false,
-      note: 'The settings file did not exist before Agent Office 3D modified it. To restore, delete it.',
+      note: 'The settings file did not exist before Clawfice modified it. To restore, delete it.',
       createdAt: new Date().toISOString(),
     };
     fs.writeFileSync(target, JSON.stringify(marker, null, 2) + '\n');
@@ -391,7 +391,7 @@ function isEmptyDir(dir) {
 }
 
 /**
- * Delete what Agent Office 3D keeps in dataDir() (config.json, installations.json,
+ * Delete what Clawfice keeps in dataDir() (config.json, installations.json,
  * bin/<hook script>, backups/ and our leftover tmp files), then the folder itself
  * ONLY if it ended up empty. Never deletes the folder recursively: AGENT_OFFICE_HOME
  * may point to a folder that also holds the user's own files.

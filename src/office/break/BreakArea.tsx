@@ -1,7 +1,7 @@
 /**
  * Break area (front-left corner): the parts that move or carry text. A neon sign on the wall, its name on the floor and
  * a person-sized hamster wheel that turns while an agent runs in it. The couches, ping-pong
- * table, arcades and snack bar are static furniture; placements come from layout.ts.
+ * table and arcades are static furniture; placements come from layout.ts.
  */
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -12,11 +12,14 @@ import { LEFT_WALL, PLACES } from '../layout.ts';
 import { PALETTE } from '../materials.ts';
 import { animationsOn, animSpeed, useScene } from '../runtime.ts';
 import { canvasTexture, SANS } from '../textures.ts';
+import { OnWall } from '../walls.tsx';
 
 export function BreakArea() {
   return (
     <group name="break-area">
-      <Sign />
+      <OnWall side="left">
+        <Sign />
+      </OnWall>
       <FloorName />
       <HamsterWheel />
     </group>

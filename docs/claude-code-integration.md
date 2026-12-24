@@ -1,9 +1,9 @@
 # Claude Code integration
 
-Agent Office 3D shows your real Claude Code sessions as characters in a 3D office. It does this with
+Clawfice shows your real Claude Code sessions as characters in a 3D office. It does this with
 **Claude Code hooks**: small commands that Claude Code runs on lifecycle events (session start, tool
 use, subagent start, …). Our hook turns each event into a tiny, privacy-safe message and sends it to
-the Agent Office service running on your own computer.
+the Clawfice service running on your own computer.
 
 - Works with **Claude Code 2.1.0 or newer** (async hooks, `SubagentStart`/`SubagentStop` and
   `agent_id` in hook payloads). Verified against Claude Code 2.1.336.
@@ -21,7 +21,7 @@ Claude Code ──(hook event JSON on stdin)──► node claude-code-hook.mjs 
                       body { v: 1, source: "hook", ts, payload }
                                                   │
                                                   ▼
-                 Agent Office service ── adapter (re-validates) ── OfficeEngine
+                 Clawfice service ── adapter (re-validates) ── OfficeEngine
                                                   │
                                                   ▼ WebSocket /ws
                                          3D office in your browser
@@ -88,7 +88,7 @@ service):
 | `notification_type` | e.g. `permission_prompt` |
 | `permission_mode`, `is_interrupt`, `model`, `session_title` | Short metadata (title cut at 80 chars) |
 | `error_kind` | `StopFailure`: Claude Code's error category. `PostToolUseFailure`: a coarse **local** classification (`not_found`, `permission`, `timeout`, `interrupted`, `invalid_input`, `other`) — the raw error text never leaves the hook process |
-| `tool_detail` | Only for the `Agent`/`Task` tool: `description` (max 100 chars) and `subagent_type`. Optionally a file **basename** (see below). After a completed file change, also `file_keys`: keyed hashes of the paths, never the paths themselves ([details](privacy.md#collision-radar-file-keys)), and `edited` (`code` or `docs`). After tests, a type check, a linter or a build, `check` (kind and result). For messages between agents, `to`; for named subagents, `launched_id` and `agent_name` |
+| `tool_detail` | Only for the `Agent`/`Task` tool: `description` (max 100 chars) and `subagent_type`. Optionally a file **basename** (see below). After a completed file change, also `file_keys`: keyed hashes of the paths, never the paths themselves ([details](privacy.md#collision-radar-file-keys)), and `edited` (`code` or `docs`). After tests, a type check, a linter or a build, `check` (kind and result). For messages between agents, `to`; for named subagents, `launched_id` and `agent_name`. After shell, file, search and web calls, `call_key`: a keyed hash of the call, never the call itself ([details](privacy.md#stuck-detector-call-keys)) |
 | `ideas`, `tool_detail.summary` | Only with `shareIdeas`: lines starting with `IDEA:` and short message summaries ([details](privacy.md#opt-in-ideas)) |
 
 **Never sent:** prompts, tool inputs (commands, file contents, edits, search patterns, URLs…), tool
@@ -134,7 +134,7 @@ npm run hooks:uninstall -- --scope project --project ../my-app
 npm run hooks:uninstall -- --purge          # also delete the copied hook script
 npm run hooks:uninstall -- --purge-data     # also delete ~/.agent-office-3d
 
-# Remove everything Agent Office 3D installed (hooks, hook script, optionally data)
+# Remove everything Clawfice installed (hooks, hook script, optionally data)
 npm run uninstall
 ```
 
@@ -184,7 +184,7 @@ backup back over the settings file.
 
 `~/.agent-office-3d/config.json` (see [`examples/config.example.json`](../examples/config.example.json)):
 `port` (default 4317), `token` (generated), optional `shareFileNames`, optional
-`collisionRadar` (default `true`), `shareIdeas` (default `false`) and `testCommands` (extra commands
+`collisionRadar` and `stuckDetector` (default `true`), `shareIdeas` (default `false`) and `testCommands` (extra commands
 that count as tests, default none).
 
 | Variable | Effect |
@@ -233,7 +233,7 @@ echo '{"session_id":"test","hook_event_name":"SessionStart","source":"startup","
 
 - `npm run hooks:status` — shows where hooks are installed and whether the service answers.
 - Nothing appears: make sure `npm start` is running, start a **new** Claude Code session, and run
-  `/hooks` inside Claude Code to see that the Agent Office entries are listed.
+  `/hooks` inside Claude Code to see that the Clawfice entries are listed.
 - Wrong port: the hook, the service and the `npm run dev` proxy all read `config.json`;
   `AGENT_OFFICE_PORT` overrides it (set it where Claude Code is launched too, or the hook keeps
   using the config port).

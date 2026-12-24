@@ -1,6 +1,6 @@
 # Release checklist
 
-Maintainer checklist for publishing Agent Office 3D to GitHub and releasing a version.
+Maintainer checklist for publishing Clawfice to GitHub and releasing a version.
 
 ## 0. First publication of the repository
 
@@ -11,7 +11,7 @@ Maintainer checklist for publishing Agent Office 3D to GitHub and releasing a ve
    ```bash
    git init
    git add .
-   git commit -m "feat: Agent Office 3D v0.1.0"
+   git commit -m "feat: Clawfice v0.1.0"
    git branch -M main
    git remote add origin https://github.com/vitormenoli/agent-office-3d.git
    git push -u origin main
@@ -57,7 +57,7 @@ Maintainer checklist for publishing Agent Office 3D to GitHub and releasing a ve
   - [ ] a new Claude Code session appears; prompts → working; a permission prompt → waiting;
         subagents appear and leave; `Stop` → done → available; closing the session → disconnected;
   - [ ] `npm run hooks:status` is accurate;
-  - [ ] `npm run uninstall` removes only Agent Office entries; other hooks untouched.
+  - [ ] `npm run uninstall` removes only Clawfice entries; other hooks untouched.
 - [ ] Demo mode and the landing page at 390 px, 768 px, 1280 px and 1920 px widths.
 - [ ] Keyboard navigation and visible focus on the landing page and the office UI.
 - [ ] No runtime requests to external hosts (DevTools Network) in live and demo mode.
@@ -82,7 +82,7 @@ Maintainer checklist for publishing Agent Office 3D to GitHub and releasing a ve
 ```bash
 git checkout main
 git pull
-git tag -a vX.Y.Z -m "Agent Office 3D vX.Y.Z"
+git tag -a vX.Y.Z -m "Clawfice vX.Y.Z"
 git push origin vX.Y.Z
 ```
 

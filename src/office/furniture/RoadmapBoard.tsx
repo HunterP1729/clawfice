@@ -70,7 +70,7 @@ function roadmapTexture(locale: Locale): THREE.CanvasTexture {
       ctx.font = `500 24px ${MONO}`;
       ctx.fillStyle = '#7d857d';
       ctx.textAlign = 'right';
-      ctx.fillText('github.com/vitormenoli/agent-office-3d', w - 48, h - 34);
+      ctx.fillText('clawfice', w - 48, h - 34);
     },
     { text: true, anisotropy: 8 },
   );

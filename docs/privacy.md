@@ -1,6 +1,6 @@
 # Privacy
 
-**Short version:** Agent Office 3D has no telemetry, no analytics, no accounts and no cloud. Data
+**Short version:** Clawfice has no telemetry, no analytics, no accounts and no cloud. Data
 from Claude Code goes from a hook process on your machine to a service on your machine
 (`127.0.0.1`) and to a browser tab on your machine. Nothing is sent to the internet — not to the
 author, not to Anthropic, not to anyone.
@@ -68,6 +68,16 @@ private. Keys stay in the service's memory and are never sent to the browser.
 This is **on** by default. Set `"collisionRadar": false` in `~/.agent-office-3d/config.json` to
 send no keys at all.
 
+### Stuck detector: call keys
+
+To notice an agent repeating itself, the hook sends an HMAC-SHA256 of each shell, file, search and
+web call (tool and input), keyed with your local token, 32 hex characters long. The command, path
+or query is not sent. As with file keys, someone who has your token and guesses the exact input
+could confirm the guess. Keys stay in the service's memory and never reach the browser.
+
+This is **on** by default. Set `"stuckDetector": false` in `~/.agent-office-3d/config.json` to send
+no call keys; repeated calls are then no longer noticed, while the other signs still are.
+
 ## What the service keeps
 
 - Agent state and a short activity list **in memory only**. Nothing is written to disk; stopping
@@ -95,8 +105,8 @@ send no keys at all.
 
 ## Costs
 
-Agent Office 3D is free and never calls an AI model, so it uses no AI tokens. Your Claude Code
-usage is billed by Anthropic exactly as it would be without Agent Office.
+Clawfice is free and never calls an AI model, so it uses no AI tokens. Your Claude Code
+usage is billed by Anthropic exactly as it would be without Clawfice.
 
 ## Verifying
 

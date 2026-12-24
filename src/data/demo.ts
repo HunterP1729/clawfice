@@ -177,6 +177,7 @@ export class DemoSimulator {
   private toolSeq = 0;
   private subagentSeq = 0;
   private fileSeq = new Map<string, number>();
+  private qaTurns = 0;
   private lastTask = new Map<string, string>();
   private unsubscribe: (() => void) | null = null;
   private interval: ReturnType<typeof setInterval> | null = null;
@@ -392,6 +393,12 @@ export class DemoSimulator {
       } else {
         this.toolCall(tl, p, this.pick(p.tools));
       }
+    }
+
+    // Now and then the tester repeats itself: shows the stuck detector.
+    if (p.id === 'qa' && ++this.qaTurns % 3 === 2) {
+      for (let i = 0; i < 8; i++) this.toolCall(tl.wait(900), p, 'Bash', undefined, { callKey: 'demo-same-command' });
+      this.toolCall(tl.wait(900), p, 'Read', undefined, { callKey: 'demo-something-new' });
     }
 
     // Most turns end with a test run; the rest show what unproven work looks like.

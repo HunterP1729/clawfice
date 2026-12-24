@@ -26,7 +26,7 @@ const SID = 'robustness-session';
 let tmp: string;
 
 beforeEach(() => {
-  // A parent folder with spaces and parentheses, like "C:\Users\Some One\Agent Office 3D".
+  // A parent folder with spaces and parentheses, like "C:\Users\Some One\Clawfice".
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ao3d robust ('));
 });
 
@@ -55,7 +55,7 @@ function close(server: http.Server | net.Server): Promise<void> {
   return new Promise((resolve) => server.close(() => resolve()));
 }
 
-/** A program that is NOT Agent Office: answers every request with a 404 page. */
+/** A program that is NOT Clawfice: answers every request with a 404 page. */
 function foreignHttpServer(): http.Server {
   return http.createServer((_req, res) => {
     res.writeHead(404, { 'content-type': 'text/html' });
@@ -99,7 +99,7 @@ describe('scripts/lib/preflight.mjs', () => {
     expect(await checkPort(port, '127.0.0.1')).toBe('free');
   });
 
-  it('probeAgentOffice tells Agent Office, another program and nothing apart', async () => {
+  it('probeAgentOffice tells Clawfice, another program and nothing apart', async () => {
     const { startServer } = await import('../server/app.ts');
     const running = await startServer({ port: 0, token: TOKEN, staticDir: null, quiet: true });
     const foreign = foreignHttpServer();
@@ -139,13 +139,13 @@ describe('scripts/start.mjs port handling (spawned)', () => {
       expect(r.stderr).toContain(`Port ${port} is already in use by another program`);
       expect(r.stderr).toContain(path.join(home, 'config.json'));
       expect(r.stdout).not.toContain('building');
-      expect(r.stdout + r.stderr).not.toContain('Agent Office 3D v');
+      expect(r.stdout + r.stderr).not.toContain('Clawfice v');
     } finally {
       await close(foreign);
     }
   });
 
-  it('a port busy with Agent Office itself -> "already running", exit 0', async () => {
+  it('a port busy with Clawfice itself -> "already running", exit 0', async () => {
     const { startServer } = await import('../server/app.ts');
     const running = await startServer({ port: 0, token: TOKEN, staticDir: null, quiet: true });
     try {
@@ -192,13 +192,13 @@ describe('service CLI (bundled) on a busy port', () => {
     }
   });
 
-  it('says Agent Office is already running when it is', async () => {
+  it('says Clawfice is already running when it is', async () => {
     const { startServer } = await import('../server/app.ts');
     const running = await startServer({ port: 0, token: TOKEN, staticDir: null, quiet: true });
     try {
       const r = await runNode([outfile, '--port', String(running.port), '--quiet'], cleanEnv({ AGENT_OFFICE_HOME: path.join(tmp, 'h o m e') }));
       expect(r.code).toBe(1);
-      expect(r.stderr).toContain(`Agent Office 3D is already running on port ${running.port}`);
+      expect(r.stderr).toContain(`Clawfice is already running on port ${running.port}`);
     } finally {
       await running.close();
     }
@@ -233,7 +233,7 @@ describe('installed hook command in folders with spaces', () => {
   });
 
   function install() {
-    const home = path.join(tmp, 'Agent Office Home');
+    const home = path.join(tmp, 'Clawfice Home');
     const claudeDir = path.join(tmp, 'claude config');
     const projectDir = path.join(tmp, 'My Project (2)');
     fs.mkdirSync(projectDir, { recursive: true });
@@ -268,7 +268,7 @@ describe('installed hook command in folders with spaces', () => {
 
   async function expectDelivered(shell: string | true) {
     const { command, env, projectDir } = install();
-    expect(command).toContain('Agent Office Home/bin/claude-code-hook.mjs');
+    expect(command).toContain('Clawfice Home/bin/claude-code-hook.mjs');
     received.length = 0;
     const r = await runThroughShell(command, shell, env, projectDir);
     expect(r.code).toBe(0);

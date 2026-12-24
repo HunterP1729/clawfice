@@ -1,6 +1,6 @@
 # Roadmap
 
-Ideas for the next versions of Agent Office 3D. **Nothing here has a date or a promise** —
+Ideas for the next versions of Clawfice. **Nothing here has a date or a promise** —
 it is the list we work from, and it changes as people use the project. The same list hangs on
 the **“Próximas versões / Next versions”** board inside the office (left wall, next to the door).
 

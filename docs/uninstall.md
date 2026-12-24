@@ -1,6 +1,6 @@
 # Uninstall
 
-Agent Office 3D only touches three things on your machine:
+Clawfice only touches three things on your machine:
 
 1. **Hook entries** in the Claude Code settings files you chose (user and/or project scope).
 2. **Its data folder**, `~/.agent-office-3d/` (or `$AGENT_OFFICE_HOME`): `config.json` (port and
@@ -17,7 +17,7 @@ npm run uninstall
 
 It:
 
-- finds every settings file where Agent Office hooks were installed (tracked in
+- finds every settings file where Clawfice hooks were installed (tracked in
   `~/.agent-office-3d/installations.json`, plus your user settings);
 - **backs up** each file to `~/.agent-office-3d/backups/` before changing it;
 - removes **only** hook handlers whose command contains `agent-office-3d`, and drops a matcher
@@ -89,5 +89,5 @@ rm -rf ~/.agent-office-3d
 
 Backups are named `<ISO timestamp>-<original path with separators replaced>.json` in
 `~/.agent-office-3d/backups/`. To restore, copy one back over the original settings file. A
-`*.missing.json` marker means the file did not exist before Agent Office created it — restoring
+`*.missing.json` marker means the file did not exist before Clawfice created it — restoring
 means deleting that file.

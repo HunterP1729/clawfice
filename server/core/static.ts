@@ -119,7 +119,7 @@ export const NOT_BUILT_HTML = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent Office 3D — UI not built</title>
+<title>Clawfice — UI not built</title>
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b0d0c; color: #e6ebe7;
@@ -134,7 +134,7 @@ export const NOT_BUILT_HTML = `<!DOCTYPE html>
 </head>
 <body>
 <main>
-  <h1><span>Agent Office 3D</span> is running</h1>
+  <h1><span>Clawfice</span> is running</h1>
   <p>The local service is up, but the web interface has not been built yet.</p>
   <p>In the project folder, run <code>npm run build</code> and reload this page.</p>
   <p>Or simply use <code>npm start</code>, which builds automatically when needed.</p>

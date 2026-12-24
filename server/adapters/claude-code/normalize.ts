@@ -188,6 +188,10 @@ export function normalizeClaudeCode(body: unknown, receivedAt: number): Normaliz
         const result = CHECK_RESULTS.find((r) => r === raw.result);
         if (checkKind && result) ev.check = { kind: checkKind, result };
       }
+      if (kind === 'tool.end' || kind === 'tool.error') {
+        const callKey = matching(d.call_key, RE_FILE_KEY);
+        if (callKey) ev.callKey = callKey;
+      }
     }
 
     if (Array.isArray(p.ideas)) {

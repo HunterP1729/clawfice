@@ -1,4 +1,4 @@
-// Shared runtime paths + local config for Agent Office 3D (plain Node ESM, zero deps).
+// Shared runtime paths + local config for Clawfice (plain Node ESM, zero deps).
 // Used by the local service, setup/installer scripts and tests.
 //
 // Data directory: $AGENT_OFFICE_HOME or ~/.agent-office-3d

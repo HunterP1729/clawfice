@@ -7,11 +7,12 @@
  *   kit.push(x, 0, z, yaw);           // enter a local frame
  *   kit.box('satin', '#d8b58a', w, h, d, 0, h / 2, 0);
  *   kit.pop();
- *   const meshes = kit.build();
+ *   const parts = kit.build();
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { finishMaterial, type Finish } from '../materials.ts';
+import { wallAt } from '../walls.tsx';
 
 export interface PartOpts {
   rx?: number;
@@ -29,6 +30,7 @@ interface Batch {
   finish: Finish;
   cast: boolean;
   receive: boolean;
+  wall: 'back' | 'left' | null;
   matrices: number[];
   colors: number[];
 }
@@ -97,17 +99,19 @@ export class Kit {
     if (o.detail && !this.detail) return this;
     const cast = o.cast ?? finish !== 'glow';
     const receive = o.receive ?? finish !== 'glow';
-    const key = `${geoKey}|${finish}|${cast ? 1 : 0}${receive ? 1 : 0}`;
-    let b = this.batches.get(key);
-    if (!b) {
-      b = { geometry, finish, cast, receive, matrices: [], colors: [] };
-      this.batches.set(key, b);
-    }
     _e.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0);
     _q.setFromEuler(_e);
     _p.set(x, y, z);
     _s.set(sx, sy, sz);
     _m.compose(_p, _q, _s).premultiply(this.stack[this.stack.length - 1]);
+    // Parts on a wall are batched apart, so the wall can be cut away.
+    const wall = wallAt(_m.elements[12], _m.elements[14]);
+    const key = `${geoKey}|${finish}|${cast ? 1 : 0}${receive ? 1 : 0}|${wall}`;
+    let b = this.batches.get(key);
+    if (!b) {
+      b = { geometry, finish, cast, receive, wall, matrices: [], colors: [] };
+      this.batches.set(key, b);
+    }
     for (let i = 0; i < 16; i++) b.matrices.push(_m.elements[i]);
     _c.set(color);
     if (finish === 'glow') _c.multiplyScalar(this.glow);
@@ -150,8 +154,8 @@ export class Kit {
   }
 
   /** Create the InstancedMeshes. Caller owns them (dispose() on unmount). */
-  build(): THREE.InstancedMesh[] {
-    const out: THREE.InstancedMesh[] = [];
+  build(): { mesh: THREE.InstancedMesh; wall: 'back' | 'left' | null }[] {
+    const out: ReturnType<Kit['build']> = [];
     for (const b of this.batches.values()) {
       const count = b.colors.length / 3;
       const mesh = new THREE.InstancedMesh(b.geometry, finishMaterial(b.finish), count);
@@ -164,7 +168,7 @@ export class Kit {
       mesh.computeBoundingBox();
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();
-      out.push(mesh);
+      out.push({ mesh, wall: b.wall });
     }
     return out;
   }

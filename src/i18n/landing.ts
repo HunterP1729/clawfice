@@ -14,7 +14,7 @@ export const landingMessages: Messages = {
     'landing.copy.failedHint': 'Your browser blocked clipboard access. Select the text and press Ctrl+C (Cmd+C on macOS).',
 
     'landing.nav.label': 'Main',
-    'landing.nav.home': 'Agent Office 3D — back to top',
+    'landing.nav.home': 'Clawfice — back to top',
     'landing.nav.skip': 'Skip to content',
     'landing.nav.features': 'Features',
     'landing.nav.how': 'How it works',
@@ -22,14 +22,14 @@ export const landingMessages: Messages = {
     'landing.nav.claude': 'Claude Code',
     'landing.nav.faq': 'FAQ',
     'landing.nav.roadmap': 'Roadmap',
-    'landing.nav.github': 'Agent Office 3D on GitHub',
+    'landing.nav.github': 'Clawfice on GitHub',
     'landing.nav.openOffice': 'Open office',
     'landing.nav.openMenu': 'Open menu',
     'landing.nav.closeMenu': 'Close menu',
     'landing.nav.language': 'Language',
 
     'landing.hero.description':
-      'Watch your AI coding agents work as characters in a 3D office, in real time. Agent Office 3D listens to Claude Code hooks on your own machine and turns every session, subagent and tool call into something you can see at a glance.',
+      'Watch your AI coding agents work as characters in a 3D office, in real time. Clawfice listens to Claude Code hooks on your own machine and turns every session, subagent and tool call into something you can see at a glance.',
     'landing.hero.cta.demo': 'Try Live Demo',
     'landing.hero.cta.start': 'Get Started',
     'landing.hero.cta.github': 'View on GitHub',
@@ -38,7 +38,7 @@ export const landingMessages: Messages = {
     'landing.hero.terminal.label': 'Example: Claude Code hook events and the office state they produce',
     'landing.hero.terminal.caption':
       'Illustration: SessionStart makes an agent available; prompts and tools make it work; permission requests make it wait; Stop marks it done.',
-    'landing.hero.terminal.listening': 'agent office listening on',
+    'landing.hero.terminal.listening': 'clawfice listening on',
     'landing.hero.terminal.subagents': '3 new characters',
 
     'landing.preview.title': 'Interactive preview of the 3D office (simulated data)',
@@ -149,15 +149,15 @@ export const landingMessages: Messages = {
     'landing.install.more.title': 'Useful commands',
     'landing.install.cmd.status': 'Where hooks are installed and whether the service is running.',
     'landing.install.cmd.install': 'Install hooks for one project only — replace the path (add --dry-run to preview).',
-    'landing.install.cmd.uninstallHooks': 'Remove only the Agent Office hooks, with backups.',
-    'landing.install.cmd.uninstall': 'Remove everything Agent Office installed (optional --purge-data).',
+    'landing.install.cmd.uninstallHooks': 'Remove only the Clawfice hooks, with backups.',
+    'landing.install.cmd.uninstall': 'Remove everything Clawfice installed (optional --purge-data).',
     'landing.install.cmd.simulate': 'Send clearly simulated events to a running service.',
     'landing.install.cmd.dev': 'Development mode with hot reload.',
 
     'landing.claude.kicker': 'claude code integration',
     'landing.claude.title': 'Built on official Claude Code hooks',
     'landing.claude.lead':
-      'No patching, no wrappers, no log scraping. Agent Office registers one async hook per lifecycle event and only reads what those events already expose.',
+      'No patching, no wrappers, no log scraping. Clawfice registers one async hook per lifecycle event and only reads what those events already expose.',
     'landing.claude.installed.title': 'What gets installed',
     'landing.claude.installed.script': 'A single dependency-free hook script, copied to',
     'landing.claude.installed.entries':
@@ -173,7 +173,7 @@ export const landingMessages: Messages = {
     'landing.claude.scopes.skipFile': 'nothing is written',
     'landing.claude.uninstall.title': 'Uninstall',
     'landing.claude.uninstall.body':
-      'Removes only the hook entries that contain the Agent Office marker, backing up each file first. Add --purge-data to also delete ~/.agent-office-3d.',
+      'Removes only the hook entries that contain the Clawfice marker, backing up each file first. Add --purge-data to also delete ~/.agent-office-3d.',
     'landing.claude.map.title': 'Event → state mapping',
     'landing.claude.map.caption': 'How Claude Code hook events map to character states',
     'landing.claude.map.event': 'Hook event',
@@ -217,7 +217,7 @@ export const landingMessages: Messages = {
     'landing.faq.title': 'Questions, answered',
     'landing.faq.cost.q': 'Does it cost anything or use AI tokens?',
     'landing.faq.cost.a':
-      'No. Agent Office 3D is free and open source, and it never calls any AI model — it only reads hook events. Your Claude Code usage is billed by Anthropic as usual, exactly the same with or without Agent Office.',
+      'No. Clawfice is free and open source, and it never calls any AI model — it only reads hook events. Your Claude Code usage is billed by Anthropic as usual, exactly the same with or without Clawfice.',
     'landing.faq.privacy.q': 'Is my code or are my prompts sent anywhere?',
     'landing.faq.privacy.a':
       'No. The hook drops prompts, commands, tool arguments, file contents and responses before anything leaves the process, and the only destination is the service on 127.0.0.1. There is no telemetry, analytics or external request at runtime.',
@@ -238,7 +238,7 @@ export const landingMessages: Messages = {
       'Claude Code is supported today. The office is provider-agnostic: adapters for Codex, OpenCode, Gemini CLI and OpenClaw are on the roadmap, and contributions are welcome.',
     'landing.faq.uninstall.q': 'How do I uninstall it?',
     'landing.faq.uninstall.a':
-      'Run npm run uninstall. It removes only the Agent Office hook entries (backing up each settings file first) and the copied hook script; add --purge-data to also delete ~/.agent-office-3d. Then delete the cloned folder.',
+      'Run npm run uninstall. It removes only the Clawfice hook entries (backing up each settings file first) and the copied hook script; add --purge-data to also delete ~/.agent-office-3d. Then delete the cloned folder.',
 
     'landing.roadmap.kicker': 'roadmap',
     'landing.roadmap.title': 'Where the office goes next',
@@ -268,9 +268,9 @@ export const landingMessages: Messages = {
     'landing.roadmap.suggest': 'Suggest a feature',
 
     'landing.credits.kicker': 'credits',
-    'landing.credits.title': 'Created by Vitor Menoli',
+    'landing.credits.title': 'Built on Agent Office 3D',
     'landing.credits.body':
-      'Agent Office 3D started as a simple wish: to see at a glance what every AI agent is doing, without reading ten terminals. Thanks for trying it out.',
+      'Clawfice is a fork of Agent Office 3D, the open source project created by Vitor Menoli, with the same wish: to see at a glance what every AI agent is doing, without reading ten terminals.',
     'landing.credits.contribute':
       'Contributions of every size are welcome — bug reports, adapters for other agents, translations, office props, docs. Come say hi in the community Discord.',
     'landing.credits.star': 'Star on GitHub',
@@ -284,11 +284,11 @@ export const landingMessages: Messages = {
     'landing.footer.security': 'Security',
     'landing.footer.attributions': 'Attributions',
     'landing.footer.changelog': 'Changelog',
-    'landing.footer.madeBy': 'Made by',
+    'landing.footer.madeBy': 'Based on Agent Office 3D by',
     'landing.footer.mit': 'Released under the MIT License.',
     'landing.footer.pagesBuild': 'Hosted demo build — no backend, simulated data only.',
     'landing.footer.disclaimer':
-      'Agent Office 3D is an independent open source project. It is not affiliated with, endorsed by or sponsored by Anthropic. “Claude” and “Claude Code” are trademarks of Anthropic, PBC. All other trademarks belong to their respective owners.',
+      'Clawfice is an independent open source project. It is not affiliated with, endorsed by or sponsored by Anthropic. “Claude” and “Claude Code” are trademarks of Anthropic, PBC. All other trademarks belong to their respective owners.',
   },
 
   'pt-BR': {
@@ -300,7 +300,7 @@ export const landingMessages: Messages = {
     'landing.copy.failedHint': 'O navegador bloqueou a área de transferência. Selecione o texto e pressione Ctrl+C (Cmd+C no macOS).',
 
     'landing.nav.label': 'Principal',
-    'landing.nav.home': 'Agent Office 3D — voltar ao topo',
+    'landing.nav.home': 'Clawfice — voltar ao topo',
     'landing.nav.skip': 'Pular para o conteúdo',
     'landing.nav.features': 'Recursos',
     'landing.nav.how': 'Como funciona',
@@ -308,14 +308,14 @@ export const landingMessages: Messages = {
     'landing.nav.claude': 'Claude Code',
     'landing.nav.faq': 'Perguntas',
     'landing.nav.roadmap': 'Roadmap',
-    'landing.nav.github': 'Agent Office 3D no GitHub',
+    'landing.nav.github': 'Clawfice no GitHub',
     'landing.nav.openOffice': 'Abrir escritório',
     'landing.nav.openMenu': 'Abrir menu',
     'landing.nav.closeMenu': 'Fechar menu',
     'landing.nav.language': 'Idioma',
 
     'landing.hero.description':
-      'Veja seus agentes de IA de programação trabalhando como personagens em um escritório 3D, em tempo real. O Agent Office 3D escuta os hooks do Claude Code na sua própria máquina e transforma cada sessão, subagente e chamada de ferramenta em algo que você entende com um olhar.',
+      'Veja seus agentes de IA de programação trabalhando como personagens em um escritório 3D, em tempo real. O Clawfice escuta os hooks do Claude Code na sua própria máquina e transforma cada sessão, subagente e chamada de ferramenta em algo que você entende com um olhar.',
     'landing.hero.cta.demo': 'Experimentar a demo',
     'landing.hero.cta.start': 'Começar',
     'landing.hero.cta.github': 'Ver no GitHub',
@@ -435,15 +435,15 @@ export const landingMessages: Messages = {
     'landing.install.more.title': 'Comandos úteis',
     'landing.install.cmd.status': 'Onde os hooks estão instalados e se o serviço está rodando.',
     'landing.install.cmd.install': 'Instala os hooks em um único projeto — troque o caminho (adicione --dry-run para pré-visualizar).',
-    'landing.install.cmd.uninstallHooks': 'Remove apenas os hooks do Agent Office, com backups.',
-    'landing.install.cmd.uninstall': 'Remove tudo o que o Agent Office instalou (opcional --purge-data).',
+    'landing.install.cmd.uninstallHooks': 'Remove apenas os hooks do Clawfice, com backups.',
+    'landing.install.cmd.uninstall': 'Remove tudo o que o Clawfice instalou (opcional --purge-data).',
     'landing.install.cmd.simulate': 'Envia eventos claramente simulados para um serviço em execução.',
     'landing.install.cmd.dev': 'Modo de desenvolvimento com hot reload.',
 
     'landing.claude.kicker': 'integração com claude code',
     'landing.claude.title': 'Construído sobre os hooks oficiais do Claude Code',
     'landing.claude.lead':
-      'Sem patches, sem wrappers, sem ler logs. O Agent Office registra um hook assíncrono por evento do ciclo de vida e só lê o que esses eventos já expõem.',
+      'Sem patches, sem wrappers, sem ler logs. O Clawfice registra um hook assíncrono por evento do ciclo de vida e só lê o que esses eventos já expõem.',
     'landing.claude.installed.title': 'O que é instalado',
     'landing.claude.installed.script': 'Um único script de hook, sem dependências, copiado para',
     'landing.claude.installed.entries':
@@ -459,7 +459,7 @@ export const landingMessages: Messages = {
     'landing.claude.scopes.skipFile': 'nada é gravado',
     'landing.claude.uninstall.title': 'Desinstalar',
     'landing.claude.uninstall.body':
-      'Remove apenas as entradas de hook que contêm a marca do Agent Office, fazendo backup de cada arquivo antes. Adicione --purge-data para apagar também ~/.agent-office-3d.',
+      'Remove apenas as entradas de hook que contêm a marca do Clawfice, fazendo backup de cada arquivo antes. Adicione --purge-data para apagar também ~/.agent-office-3d.',
     'landing.claude.map.title': 'Evento → estado',
     'landing.claude.map.caption': 'Como os eventos de hook do Claude Code viram estados dos personagens',
     'landing.claude.map.event': 'Evento de hook',
@@ -503,7 +503,7 @@ export const landingMessages: Messages = {
     'landing.faq.title': 'Perguntas respondidas',
     'landing.faq.cost.q': 'Custa alguma coisa ou consome tokens de IA?',
     'landing.faq.cost.a':
-      'Não. O Agent Office 3D é gratuito e de código aberto, e nunca chama nenhum modelo de IA — ele só lê eventos de hooks. O uso do Claude Code é cobrado pela Anthropic normalmente, exatamente igual com ou sem o Agent Office.',
+      'Não. O Clawfice é gratuito e de código aberto, e nunca chama nenhum modelo de IA — ele só lê eventos de hooks. O uso do Claude Code é cobrado pela Anthropic normalmente, exatamente igual com ou sem o Clawfice.',
     'landing.faq.privacy.q': 'Meu código ou meus prompts são enviados para algum lugar?',
     'landing.faq.privacy.a':
       'Não. O hook descarta prompts, comandos, argumentos de ferramentas, conteúdo de arquivos e respostas antes de qualquer coisa sair do processo, e o único destino é o serviço em 127.0.0.1. Não há telemetria, analytics nem requisições externas em tempo de execução.',
@@ -524,7 +524,7 @@ export const landingMessages: Messages = {
       'Hoje o Claude Code é suportado. O escritório não depende de provedor: adaptadores para Codex, OpenCode, Gemini CLI e OpenClaw estão no roadmap, e contribuições são bem-vindas.',
     'landing.faq.uninstall.q': 'Como desinstalo?',
     'landing.faq.uninstall.a':
-      'Rode npm run uninstall. Ele remove apenas as entradas de hook do Agent Office (fazendo backup de cada arquivo de configurações antes) e o script de hook copiado; adicione --purge-data para apagar também ~/.agent-office-3d. Depois, apague a pasta clonada.',
+      'Rode npm run uninstall. Ele remove apenas as entradas de hook do Clawfice (fazendo backup de cada arquivo de configurações antes) e o script de hook copiado; adicione --purge-data para apagar também ~/.agent-office-3d. Depois, apague a pasta clonada.',
 
     'landing.roadmap.kicker': 'roadmap',
     'landing.roadmap.title': 'Os próximos passos do escritório',
@@ -555,9 +555,9 @@ export const landingMessages: Messages = {
     'landing.roadmap.suggest': 'Sugerir um recurso',
 
     'landing.credits.kicker': 'créditos',
-    'landing.credits.title': 'Criado por Vitor Menoli',
+    'landing.credits.title': 'Feito sobre o Agent Office 3D',
     'landing.credits.body':
-      'O Agent Office 3D nasceu de uma vontade simples: ver num relance o que cada agente de IA está fazendo, sem ler dez terminais. Obrigado por experimentar.',
+      'O Clawfice é um fork do Agent Office 3D, projeto de código aberto criado por Vitor Menoli, com a mesma vontade: ver num relance o que cada agente de IA está fazendo, sem ler dez terminais.',
     'landing.credits.contribute':
       'Contribuições de qualquer tamanho são bem-vindas — relatos de bugs, adaptadores para outros agentes, traduções, objetos para o escritório, documentação. Venha dar um oi no Discord da comunidade.',
     'landing.credits.star': 'Dar uma estrela no GitHub',
@@ -571,10 +571,10 @@ export const landingMessages: Messages = {
     'landing.footer.security': 'Segurança',
     'landing.footer.attributions': 'Atribuições',
     'landing.footer.changelog': 'Histórico de versões',
-    'landing.footer.madeBy': 'Feito por',
+    'landing.footer.madeBy': 'Baseado no Agent Office 3D de',
     'landing.footer.mit': 'Distribuído sob a Licença MIT.',
     'landing.footer.pagesBuild': 'Versão hospedada de demonstração — sem backend, apenas dados simulados.',
     'landing.footer.disclaimer':
-      'O Agent Office 3D é um projeto independente de código aberto. Não é afiliado, endossado nem patrocinado pela Anthropic. “Claude” e “Claude Code” são marcas registradas da Anthropic, PBC. As demais marcas pertencem aos seus respectivos donos.',
+      'O Clawfice é um projeto independente de código aberto. Não é afiliado, endossado nem patrocinado pela Anthropic. “Claude” e “Claude Code” são marcas registradas da Anthropic, PBC. As demais marcas pertencem aos seus respectivos donos.',
   },
 };

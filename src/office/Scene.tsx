@@ -9,6 +9,7 @@ import { Screens } from './furniture/Screens.tsx';
 import { StaticFurniture } from './furniture/StaticFurniture.tsx';
 import { RoadmapBoard } from './furniture/RoadmapBoard.tsx';
 import { WallDecor } from './furniture/WallDecor.tsx';
+import { WallLogo } from './furniture/WallLogo.tsx';
 import { Windows } from './furniture/Windows.tsx';
 import { AgentMonitor } from './fp/AgentMonitor.tsx';
 import { FirstPersonRig } from './fp/FirstPersonRig.tsx';
@@ -25,6 +26,7 @@ import { PerfOverlay, perfEnabled } from './PerfOverlay.tsx';
 import { Receipts } from './receipts/Receipts.tsx';
 import { useScene } from './runtime.ts';
 import { Talks } from './talk/Talks.tsx';
+import { OnWall } from './walls.tsx';
 
 /** The whole office diorama. Must be rendered inside <Canvas> with a SceneContext provider. */
 export function Scene() {
@@ -36,7 +38,7 @@ export function Scene() {
       <color attach="background" args={[MOODS[mood].background]} />
       <Lights config={config} mood={mood} />
       <Atmosphere mood={mood} />
-      {variant === 'app' && <RoomShell mood={mood} glow={config.glow} />}
+      <RoomShell mood={mood} glow={config.glow} />
       <AdaptiveResolution />
       {config.shadows && <ShadowThrottle key={mood} />}
       <CameraRig />
@@ -44,12 +46,17 @@ export function Scene() {
       <Floor onEmptyClick={deselect} />
       <Windows glow={config.glow} mood={mood} />
       <WallDecor glow={config.glow} />
-      <RoadmapBoard />
+      <OnWall side="back">
+        <WallLogo mood={mood} glow={config.glow} />
+      </OnWall>
       <Screens glow={config.glow} />
       <ServerLeds glow={config.glow} />
       <Steam />
       {perfEnabled() && <PerfOverlay />}
-      <Door />
+      <OnWall side="left">
+        <RoadmapBoard />
+        <Door />
+      </OnWall>
       <PingPongBall />
       <BreakArea />
       <Characters />

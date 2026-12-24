@@ -36,7 +36,7 @@ export function checkPort(port, host = '127.0.0.1') {
 }
 
 /**
- * Ask whatever listens at `baseUrl` whether it is Agent Office 3D.
+ * Ask whatever listens at `baseUrl` whether it is Clawfice.
  * @returns {Promise<{ kind: 'agent-office', body: Record<string, unknown> } | { kind: 'other', status?: number } | { kind: 'none' }>}
  *   'none' = nothing answered (connection refused / timeout);
  *   'other' = something answered, but not our /api/health.
@@ -62,8 +62,8 @@ export async function probeAgentOffice(baseUrl, timeoutMs = 1000) {
 /** Friendly multi-line explanation for a port taken by another program. */
 export function portBusyMessage(port, { configFile } = {}) {
   return [
-    `Port ${port} is already in use by another program (it is not Agent Office 3D).`,
-    'Close that program, or move Agent Office 3D to a free port:',
+    `Port ${port} is already in use by another program (it is not Clawfice).`,
+    'Close that program, or move Clawfice to a free port:',
     configFile
       ? `  - permanently: edit "port" in ${configFile} (the service, the hooks and "npm run dev" all read it)`
       : '  - permanently: edit "port" in ~/.agent-office-3d/config.json',

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { BACK_WALL, BACK_WALL_OPENINGS, GLASS_WALLS, LEFT_WALL, LEFT_WALL_OPENINGS, WALL } from '../layout.ts';
 import type { Mood } from '../atmosphere/mood.ts';
 import { skyTexture } from '../textures.ts';
+import { OnWall } from '../walls.tsx';
 
 /**
  * Window glass + bright daylight panels behind each window, and the meeting room glass panes.
@@ -55,17 +56,21 @@ export function Windows({ glow, mood }: { glow: number; mood: Mood }) {
         const mid = (o.from + o.to) / 2;
         const y = (o.top + o.bottom) / 2;
         const glassPos: [number, number, number] = wall === 'back' ? [mid, y, BACK_WALL.z - T / 2] : [LEFT_WALL.x - T / 2, y, mid];
-        const skyPos: [number, number, number] = wall === 'back' ? [mid, y - 0.3, BACK_WALL.z - T - 0.4] : [LEFT_WALL.x - T - 0.4, y - 0.3, mid];
+        // The sky ends well below the top of the wall, or it would show above it from outside.
+        const skyTop = Math.min(y + h / 2 + 0.4, WALL.height - 0.5);
+        const skyH = skyTop - (o.bottom - 1);
+        const skyY = skyTop - skyH / 2;
+        const skyPos: [number, number, number] = wall === 'back' ? [mid, skyY, BACK_WALL.z - T - 0.4] : [LEFT_WALL.x - T - 0.4, skyY, mid];
         const rotY = wall === 'back' ? 0 : Math.PI / 2;
         return (
-          <group key={i}>
+          <OnWall key={i} side={wall}>
             <mesh position={glassPos} rotation={[0, rotY, 0]} material={mats.glass} renderOrder={2}>
               <planeGeometry args={[w, h]} />
             </mesh>
             <mesh position={skyPos} rotation={[0, rotY, 0]} material={mats.sky}>
-              <planeGeometry args={[w + 1.2, h + 1.4]} />
+              <planeGeometry args={[w + 1.2, skyH]} />
             </mesh>
-          </group>
+          </OnWall>
         );
       })}
       {GLASS_WALLS.map((g, i) => {

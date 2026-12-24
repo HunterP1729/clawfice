@@ -1,4 +1,4 @@
-# Contributing to Agent Office 3D
+# Contributing to Clawfice
 
 Thanks for wanting to help! Contributions of every size are welcome: bug reports, fixes, new
 provider adapters, translations, office props, documentation and ideas.

@@ -100,7 +100,7 @@ export function ClaudeCode() {
           <CodeBlock
             className="mt-4"
             title="agent-office-3d"
-            lines={['npm run hooks:uninstall', '# or remove everything Agent Office 3D installed:', 'npm run uninstall']}
+            lines={['npm run hooks:uninstall', '# or remove everything Clawfice installed:', 'npm run uninstall']}
           />
         </Reveal>
 

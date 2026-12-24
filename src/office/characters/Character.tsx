@@ -121,7 +121,8 @@ function easeOutBack(t: number): number {
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
-function badgeFor(state: AgentSnapshot['state'], proof?: ReceiptStatus): BadgeKind | null {
+function badgeFor(state: AgentSnapshot['state'], proof?: ReceiptStatus, stuck?: boolean): BadgeKind | null {
+  if (stuck && (state === 'working' || state === 'unknown')) return 'stuck';
   switch (state) {
     case 'waiting':
       return 'waiting';
@@ -539,7 +540,7 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
     }
 
     // ---- emblems ----------------------------------------------------------------
-    const kind = badgeFor(s.state, agent.receipt?.status);
+    const kind = badgeFor(s.state, agent.receipt?.status, !!agent.stuck);
     const badge = rig.badge.current;
     if (badge) {
       if (kind !== st.badge) {
@@ -554,7 +555,7 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
         let y = 1.68;
         let sc = 0.34;
         let op = 1;
-        if (kind === 'waiting') y += Math.sin(t * 3) * 0.05;
+        if (kind === 'waiting' || kind === 'stuck') y += Math.sin(t * 3) * 0.05;
         else if (kind === 'error') sc *= 1 + (animate ? Math.sin(t * 6) * 0.12 : 0);
         else if (kind === 'unknown') {
           y += Math.sin(t * 1.6) * 0.03;

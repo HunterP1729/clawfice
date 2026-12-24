@@ -85,16 +85,6 @@ export function wrapText(ctx: CanvasRenderingContext2D, text: string, maxW: numb
   return lines;
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
 function shade(hex: string, amount: number): string {
   const c = new THREE.Color(hex);
   const hsl = { h: 0, s: 0, l: 0 };
@@ -377,7 +367,7 @@ export function skyTexture(mood: keyof typeof SKY = 'day'): THREE.CanvasTexture 
 
 /* --------------------------------- Badges --------------------------------- */
 
-export type BadgeKind = 'waiting' | 'error' | 'unknown' | 'done' | 'toolError' | 'unproven';
+export type BadgeKind = 'waiting' | 'error' | 'unknown' | 'done' | 'toolError' | 'unproven' | 'stuck';
 
 const BADGE_STYLE: Record<BadgeKind, { bg: string; fg: string }> = {
   waiting: { bg: '#ffc84a', fg: '#3a2a00' },
@@ -386,6 +376,7 @@ const BADGE_STYLE: Record<BadgeKind, { bg: string; fg: string }> = {
   done: { bg: '#77dd77', fg: '#0d2a0d' },
   unproven: { bg: '#ffb020', fg: '#3a2400' },
   toolError: { bg: '#ff7a59', fg: '#ffffff' },
+  stuck: { bg: '#ffb020', fg: '#3a2400' },
 };
 
 /** Round status badge (sprite) with a symbol. */
@@ -425,6 +416,18 @@ export function badgeTexture(kind: BadgeKind): THREE.CanvasTexture {
         ctx.lineTo(cx - 6, cy + 22);
         ctx.lineTo(cx + 28, cy - 20);
         ctx.stroke();
+      } else if (kind === 'stuck') {
+        // arrow going round in circles
+        ctx.lineWidth = 11;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 27, -Math.PI * 0.25, Math.PI * 1.4);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx - 14, cy - 44);
+        ctx.lineTo(cx + 18, cy - 28);
+        ctx.lineTo(cx - 12, cy - 8);
+        ctx.closePath();
+        ctx.fill();
       } else if (kind === 'waiting') {
         // hourglass
         ctx.lineWidth = 7;
@@ -481,42 +484,6 @@ export function glyphTexture(glyph: string): THREE.CanvasTexture {
 }
 
 /* ------------------------------- Wall decor ------------------------------- */
-
-/** "Agent Office 3D" logo panel: brand green on a dark panel. */
-export function logoTexture(): THREE.CanvasTexture {
-  return canvasTexture(
-    'logo',
-    1280,
-    392,
-    (ctx, w, h) => {
-      ctx.clearRect(0, 0, w, h);
-      roundRect(ctx, 6, 6, w - 12, h - 12, 46);
-      ctx.fillStyle = '#111311';
-      ctx.fill();
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = 'rgba(119,221,119,0.35)';
-      ctx.stroke();
-      // prompt glyph
-      ctx.textBaseline = 'middle';
-      ctx.font = `700 128px ${MONO}`;
-      ctx.fillStyle = BRAND;
-      ctx.fillText('>', 70, h / 2 - 34);
-      ctx.font = `700 120px ${SANS}`;
-      ctx.fillStyle = BRAND;
-      ctx.fillText('Agent Office', 180, h / 2 - 34);
-      const tw = ctx.measureText('Agent Office').width;
-      ctx.fillStyle = '#e7eae7';
-      ctx.fillText(' 3D', 180 + tw, h / 2 - 34);
-      ctx.font = `500 40px ${MONO}`;
-      ctx.fillStyle = '#9aa29a';
-      ctx.fillText('your ai agents · your virtual office', 184, h / 2 + 82);
-      // blinking-cursor block (static)
-      ctx.fillStyle = BRAND;
-      ctx.fillRect(w - 140, h / 2 + 64, 42, 40);
-    },
-    { text: true },
-  );
-}
 
 export function posterTexture(variant: number): THREE.CanvasTexture {
   return canvasTexture(

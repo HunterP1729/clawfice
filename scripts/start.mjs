@@ -25,7 +25,7 @@ function nodeTooOld() {
 
 if (nodeTooOld()) {
   console.error(
-    `\n  Agent Office 3D needs Node.js ${MIN_NODE.join('.')} or newer (you have ${process.versions.node}).\n` +
+    `\n  Clawfice needs Node.js ${MIN_NODE.join('.')} or newer (you have ${process.versions.node}).\n` +
       '  Install the current LTS from https://nodejs.org/ and run "npm start" again.\n',
   );
   process.exit(1);
@@ -114,7 +114,7 @@ function openBrowser(url) {
 // Already running? Just open it.
 const existing = await health();
 if (existing) {
-  console.log(`\n  Agent Office 3D v${existing.version} is already running at ${baseUrl}`);
+  console.log(`\n  Clawfice v${existing.version} is already running at ${baseUrl}`);
   console.log(`  Office: ${officeUrl}\n`);
   openBrowser(officeUrl);
   process.exit(0);
@@ -123,9 +123,9 @@ if (existing) {
 // Something else on our port? Say so clearly instead of building and failing later.
 const portState = await checkPort(port, bindHost);
 if (portState === 'in-use') {
-  // Re-check once: an Agent Office service may have just finished starting.
+  // Re-check once: an Clawfice service may have just finished starting.
   if (await health(1500)) {
-    console.log(`\n  Agent Office 3D is already running at ${baseUrl}\n  Office: ${officeUrl}\n`);
+    console.log(`\n  Clawfice is already running at ${baseUrl}\n  Office: ${officeUrl}\n`);
     openBrowser(officeUrl);
     process.exit(0);
   }
@@ -149,7 +149,7 @@ if (missing.length > 0) {
 }
 
 if (needsBuild) {
-  console.log('\n  First run (or missing build): building Agent Office 3D. This takes a moment...\n');
+  console.log('\n  First run (or missing build): building Clawfice. This takes a moment...\n');
   const code = await run('npm run build');
   if (code !== 0) {
     console.error('\n  Build failed. Fix the errors above, then run "npm start" again.\n');

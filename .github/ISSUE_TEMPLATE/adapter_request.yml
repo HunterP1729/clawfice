@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Adapters turn a provider's events into Agent Office `NormalizedEvent`s.
+        Adapters turn a provider's events into Clawfice `NormalizedEvent`s.
         Read [docs/adapters.md](https://github.com/vitormenoli/agent-office-3d/blob/main/docs/adapters.md) first.
         Planned: Codex, OpenCode, Gemini CLI, OpenClaw.
   - type: input

@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="public/favicon.svg" alt="Logo do Agent Office 3D" width="88" height="88" />
+<img src="public/favicon.svg" alt="Logo do Clawfice" width="88" height="88" />
 
-# Agent Office 3D
+# Clawfice
 
 **Your AI agents. Your virtual office.**
 
@@ -26,12 +26,12 @@ real — movidos por eventos reais de hooks do Claude Code, inteiramente na sua 
 
 ---
 
-![O escritório do Agent Office 3D no modo demonstração com vários agentes do Claude Code e um subagente](docs/screenshots/office.png)
+![O escritório do Clawfice no modo demonstração com vários agentes do Claude Code e um subagente](docs/screenshots/office.png)
 
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/agent-panel.png" alt="Painel de detalhes do agente com estado, ferramenta atual e atividade recente" /></td>
-    <td width="50%"><img src="docs/screenshots/landing.png" alt="Página inicial do Agent Office 3D" /></td>
+    <td width="50%"><img src="docs/screenshots/landing.png" alt="Página inicial do Clawfice" /></td>
   </tr>
 </table>
 
@@ -63,7 +63,7 @@ Toda troca entre a visão geral, a primeira pessoa e os olhos do agente é uma t
 
 O terminal funciona bem para um agente. Quando você roda várias sessões do Claude Code, cada uma
 criando subagentes, fica difícil saber quem está trabalhando, quem terminou e — principalmente —
-quem está **esperando por você**. O Agent Office 3D transforma cada sessão e subagente em um
+quem está **esperando por você**. O Clawfice transforma cada sessão e subagente em um
 personagem num escritório isométrico, para você entender tudo num relance.
 
 - **Gratuito e de código aberto** (MIT). **Não consome tokens de IA** — só lê eventos de hooks (a
@@ -150,8 +150,8 @@ Sem interação: `npm run setup -- --yes --scope project --project ../meu-app`.
 | `npm run dev` | Desenvolvimento: serviço com reinício automático + Vite com hot reload em `http://127.0.0.1:5173` |
 | `npm run hooks:status` | Onde os hooks estão instalados, caminho da config, se o serviço responde |
 | `npm run hooks:install` | Instala os hooks (`--scope user\|project`, `--project <pasta>`, `--yes`, `--dry-run`) |
-| `npm run hooks:uninstall` | Remove apenas os hooks do Agent Office, com backups |
-| `npm run uninstall` | Remove tudo o que o Agent Office instalou (`--purge-data` apaga também `~/.agent-office-3d`) |
+| `npm run hooks:uninstall` | Remove apenas os hooks do Clawfice, com backups |
+| `npm run uninstall` | Remove tudo o que o Clawfice instalou (`--purge-data` apaga também `~/.agent-office-3d`) |
 | `npm run simulate` | Envia eventos claramente **simulados** para um serviço em execução |
 | `npm test` · `npm run lint` · `npm run typecheck` | Verificações de qualidade |
 | `npm run build` · `npm run build:pages` | Build local (`dist/`) · build de demonstração para GitHub Pages (`dist-pages/`) |
@@ -179,7 +179,7 @@ rótulos, idioma).
 
 ## Integração com Claude Code
 
-O Agent Office registra um **hook de comando assíncrono** para cada evento do ciclo de vida
+O Clawfice registra um **hook de comando assíncrono** para cada evento do ciclo de vida
 (14 eventos), que executa `~/.agent-office-3d/bin/claude-code-hook.mjs`. O hook mantém apenas campos
 permitidos e os envia para `http://127.0.0.1:4317/api/events/claude-code` com o seu token local.
 
@@ -262,7 +262,7 @@ e quais são as travas de segurança.
 ## Desinstalar
 
 ```bash
-npm run uninstall                  # remove os hooks do Agent Office (com backups) e o script do hook
+npm run uninstall                  # remove os hooks do Clawfice (com backups) e o script do hook
 npm run uninstall -- --purge-data  # apaga também ~/.agent-office-3d (config, token, backups)
 ```
 
@@ -324,6 +324,10 @@ escritório, documentação. Leia o [CONTRIBUTING.md](CONTRIBUTING.md) e o
 
 ## Agradecimentos
 
+O Clawfice é um fork do [Agent Office 3D](https://github.com/vitormenoli/agent-office-3d), de Vitor
+Menoli. A pasta de dados (`~/.agent-office-3d`), o marcador do hook e as variáveis `AGENT_OFFICE_*`
+mantêm os nomes originais, para que instalações existentes continuem funcionando.
+
 Inspirado conceitualmente no Claw3D e em jogos de simulação de escritório — com identidade própria;
 nenhum código ou asset de terceiros foi copiado. Feito com React, three.js, React Three Fiber, drei,
 zustand, Tailwind CSS, Vite e ws. Fontes: Space Grotesk e JetBrains Mono (SIL OFL 1.1). Veja
@@ -331,15 +335,15 @@ zustand, Tailwind CSS, Vite e ws. Fontes: Space Grotesk e JetBrains Mono (SIL OF
 
 ## Autor e comunidade
 
-Criado por **Vitor Menoli** — [vitormenoli.com](https://vitormenoli.com/) ·
+O Agent Office 3D foi criado por **Vitor Menoli** — [vitormenoli.com](https://vitormenoli.com/) ·
 [GitHub @vitormenoli](https://github.com/vitormenoli) ·
 [Discord da comunidade](https://discord.gg/bMq8GC7dJV)
 
-Se o Agent Office 3D for útil para você, uma estrela no GitHub ajuda muito.
+Se o Clawfice for útil para você, uma estrela no GitHub ajuda muito.
 
 ## Licença
 
 [MIT](LICENSE) © 2026 Vitor Menoli
 
-O Agent Office 3D é um projeto independente de código aberto, não afiliado, endossado nem
+O Clawfice é um projeto independente de código aberto, não afiliado, endossado nem
 patrocinado pela Anthropic. "Claude" e "Claude Code" são marcas registradas da Anthropic, PBC.

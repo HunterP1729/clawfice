@@ -1,6 +1,6 @@
 # Architecture
 
-Agent Office 3D is a small pipeline that runs entirely on your machine:
+Clawfice is a small pipeline that runs entirely on your machine:
 
 ```
 ┌──────────────┐  hook event JSON   ┌────────────────────────┐  POST /api/events/claude-code
@@ -29,7 +29,7 @@ Demo mode replaces the hook + service half with an in-browser simulator that fee
 | Installer | `scripts/hooks.mjs`, `scripts/lib/claude-settings.mjs` | Adds/removes one async hook entry per event in the chosen settings file, with backups, atomic writes and an ownership marker. |
 | Setup / start / dev | `scripts/setup.mjs`, `scripts/start.mjs`, `scripts/dev.mjs` | Guided setup; start the bundled service and open the browser; dev mode with Vite + service auto-restart. |
 | Paths & config | `scripts/lib/paths.mjs` | Data dir (`$AGENT_OFFICE_HOME` or `~/.agent-office-3d`), `config.json` with port + random token, port override. Also read (never created) by `vite.config.ts` so the dev proxy targets the same port. |
-| Pre-flight checks | `scripts/lib/preflight.mjs` | Missing dependencies, "is the port free?", "is it Agent Office answering?" — used by setup/start/dev and the service CLI for clear messages. |
+| Pre-flight checks | `scripts/lib/preflight.mjs` | Missing dependencies, "is the port free?", "is it Clawfice answering?" — used by setup/start/dev and the service CLI for clear messages. |
 | Local service | `server/app.ts`, `server/index.ts`, `server/core/*` | `node:http` + `ws`. Ingest endpoint, health/state endpoints, static file server for `dist/`, WebSocket hub, security checks, body limits, rate limiting. Bundled to `dist-server/server.mjs` with esbuild. |
 | Adapters | `server/adapters/*` | Convert provider payloads to `NormalizedEvent`s. Claude Code is implemented; Codex, OpenCode, Gemini CLI and OpenClaw are registered stubs. See [adapters.md](adapters.md). |
 | Protocol | `shared/protocol.ts` | `NormalizedEvent`, `AgentSnapshot`, `ActivityEntry`, WebSocket `ServerMessage` / `ClientMessage`, constants. No Node or DOM APIs. |

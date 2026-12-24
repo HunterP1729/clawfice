@@ -14,6 +14,7 @@
  */
 import { CollisionTracker } from './collisions.ts';
 import { ProofLedger } from './proof.ts';
+import { StuckTracker } from './stuck.ts';
 import {
   AGENT_COLORS,
   DESK_COUNT,
@@ -25,6 +26,7 @@ import {
   type Idea,
   type NormalizedEvent,
   type OfficeSnapshot,
+  type Stuck,
   type Talk,
 } from './protocol.ts';
 
@@ -39,6 +41,8 @@ export interface EngineOptions {
   sessionRemoveMs: number;
   /** "working" with no events for this long becomes "unknown" (not error!). */
   staleWorkingMs: number;
+  /** A turn with no events for this long looks stuck. */
+  silentStuckMs: number;
   /**
    * Any agent (main or subagent, whatever its state) with no events for this long
    * is removed from the office, together with its subagents. Cleans up sessions
@@ -61,6 +65,7 @@ export const DEFAULT_ENGINE_OPTIONS: EngineOptions = {
   subagentRemoveMs: 8_000,
   sessionRemoveMs: 10 * 60_000,
   staleWorkingMs: 5 * 60_000,
+  silentStuckMs: 10 * 60_000,
   inactiveRemoveMs: 3 * 60 * 60_000,
   toolErrorBadgeMs: 6_000,
   collisionWindowMs: 15 * 60_000,
@@ -167,6 +172,7 @@ export class OfficeEngine {
   /** Last list sent to listeners (serialized), to emit only real changes. */
   private sentCollisions = '[]';
   private proof = new ProofLedger();
+  private stuck = new StuckTracker();
   private ideas: Idea[] = [];
   private seq = 0;
   private now: () => number;
@@ -209,6 +215,7 @@ export class OfficeEngine {
     this.waitingForChild.clear();
     this.collisions.clear();
     this.proof.clear();
+    this.stuck.clear();
     this.ideas = [];
     this.emitCollisions();
   }
@@ -489,6 +496,10 @@ export class OfficeEngine {
       this.waitingForChild.delete(main.key);
     }
 
+    this.setStuck(target, this.stuck.record(target.key, e), e);
+    // A subagent at work is a sign of life of its parent.
+    if (target !== main && main.stuck?.reason === 'silent') main.stuck = undefined;
+
     // Async hooks: an edit or test that arrives after the turn ended still belongs on the receipt.
     for (const a of changed) if (a.receipt) a.receipt = this.proof.receipt(a.key, a.receipt.ts);
 
@@ -530,6 +541,9 @@ export class OfficeEngine {
         }
       } else if (a.state === 'working' && now - a.lastEventAt >= o.staleWorkingMs) {
         this.setState(a, 'unknown', 'inactivity', now);
+        changed = true;
+      } else if (a.state === 'unknown' && a.stateReason === 'inactivity' && !a.stuck && now - a.lastEventAt >= o.silentStuckMs) {
+        this.setStuck(a, { reason: 'silent', since: a.lastEventAt }, { provider: a.provider, kind: 'notification', ts: now, sessionId: a.sessionId });
         changed = true;
       } else if (a.state === 'disconnected') {
         const limit = a.kind === 'subagent' ? o.subagentRemoveMs : o.sessionRemoveMs;
@@ -615,6 +629,16 @@ export class OfficeEngine {
     this.pushActivity(from, { ...this.makeActivity(from, e, 'info', params), kind: 'talk', messageKey: 'activity.talk' });
   }
 
+  private setStuck(a: AgentSnapshot, stuck: Stuck | undefined, e: NormalizedEvent): void {
+    const before = a.stuck?.reason;
+    a.stuck = isMidTurn(a) ? stuck : undefined;
+    if (!a.stuck || a.stuck.reason === before) return;
+    const params: Record<string, string | number> = {};
+    if (a.stuck.count) params.count = a.stuck.count;
+    if (a.stuck.tool) params.tool = a.stuck.tool;
+    this.pushActivity(a, { ...this.makeActivity(a, e, 'warning', params), kind: 'stuck', messageKey: `activity.stuck.${a.stuck.reason}` });
+  }
+
   private addIdea(a: AgentSnapshot, e: NormalizedEvent, text: string): void {
     // The orchestrator often repeats a subagent's idea in its own summary.
     const norm = normalizeIdea(text);
@@ -661,6 +685,7 @@ export class OfficeEngine {
     this.agents.delete(key);
     this.collisions.release(key);
     this.proof.forget(key);
+    this.stuck.forget(key);
     this.pendingSubagents.delete(key);
     this.subagentMeta.delete(key);
     this.waitingForChild.delete(key);
@@ -671,6 +696,7 @@ export class OfficeEngine {
           this.agents.delete(child.key);
           this.collisions.release(child.key);
           this.proof.forget(child.key);
+          this.stuck.forget(child.key);
           this.subagentMeta.delete(child.key);
           this.emit({ type: 'agent.remove', key: child.key });
         }
@@ -740,6 +766,10 @@ export class OfficeEngine {
     a.stateReason = reason;
     if (hasLeft(a)) this.collisions.release(a.key);
     if (state === 'working') a.receipt = undefined;
+    if (!isMidTurn(a)) {
+      a.stuck = undefined;
+      this.stuck.forget(a.key);
+    }
   }
 
   private ensureMain(e: NormalizedEvent): AgentSnapshot {
@@ -887,6 +917,11 @@ export class OfficeEngine {
 /** Two wordings of one idea compare equal regardless of case and punctuation. */
 function normalizeIdea(s: string): string {
   return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+/** Only an agent in the middle of a turn can be stuck. */
+function isMidTurn(a: AgentSnapshot): boolean {
+  return a.state === 'working' || a.state === 'waiting' || a.state === 'unknown';
 }
 
 /** Finished subagents and ended sessions will not touch their files again. */

@@ -6,6 +6,7 @@ import { activityText, formatAgo, formatClock, formatElapsed, labelFor, reasonLa
 import { useNow, useRestoreFocus, useStaleLive } from './hooks.ts';
 import { lookupMessage } from './messages.ts';
 import { IconClose, IconFocus, IconFollow } from './icons.tsx';
+import { StuckReasonText } from './StuckAlerts.tsx';
 import { ReceiptDetails } from './ReceiptTag.tsx';
 import { Avatar, CopyButton, cx, StaleHint, StateBadge, StateDot, Tag } from './ui.tsx';
 
@@ -138,6 +139,14 @@ export function DetailPanel({ onClose }: { onClose: () => void }) {
               {agent.stateSince ? t('app.detail.since', { time: formatElapsed(now - agent.stateSince) }) : '—'}
             </span>
           </Field>
+
+          {agent.stuck && (
+            <Field label={t('app.stuck.short')}>
+              <span className="text-state-waiting">
+                <StuckReasonText stuck={agent.stuck} now={now} />
+              </span>
+            </Field>
+          )}
 
           <Field label={t('app.detail.id')}>
             <span className="flex items-center gap-2">

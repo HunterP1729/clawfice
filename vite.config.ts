@@ -5,7 +5,7 @@ import { DEFAULT_PORT, effectivePort, readConfig } from './scripts/lib/paths.mjs
 
 /**
  * Port of the local service the dev server proxies /api and /ws to:
- * $AGENT_OFFICE_PORT, else the port in the Agent Office config.json, else 4317.
+ * $AGENT_OFFICE_PORT, else the port in the Clawfice config.json, else 4317.
  * Read-only: never creates the config (works on a fresh clone).
  */
 export function servicePortForDev(): number {
@@ -17,7 +17,7 @@ export function servicePortForDev(): number {
 }
 
 // Two build targets:
-//  - default ("local"): served by the local Agent Office service at http://127.0.0.1:4317/
+//  - default ("local"): served by the local Clawfice service at http://127.0.0.1:4317/
 //  - "pages": static demo-only build for GitHub Pages at /agent-office-3d/
 export default defineConfig(({ command, mode }) => {
   const isPages = mode === 'pages';

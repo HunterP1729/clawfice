@@ -1,6 +1,7 @@
 # Attributions
 
-Agent Office 3D is released under the [MIT License](LICENSE) © 2026 Vitor Menoli.
+Clawfice is a fork of [Agent Office 3D](https://github.com/vitormenoli/agent-office-3d) by Vitor Menoli,
+released under the [MIT License](LICENSE) © 2026 Vitor Menoli.
 This file lists third-party software, fonts and trademarks used by the project, and credits its
 inspirations.
 
@@ -57,7 +58,7 @@ Used to build, lint and test; not shipped to users.
 
 ## Trademarks
 
-- "Claude" and "Claude Code" are trademarks of **Anthropic, PBC**. Agent Office 3D is an
+- "Claude" and "Claude Code" are trademarks of **Anthropic, PBC**. Clawfice is an
   independent project and is **not affiliated with, endorsed by or sponsored by Anthropic**. The
   names are used only to describe compatibility.
 - "Codex", "OpenCode", "Gemini CLI", "OpenClaw", "GitHub", "Node.js", "Windows", "macOS" and other
@@ -65,7 +66,7 @@ Used to build, lint and test; not shipped to users.
 
 ## Inspirations
 
-Agent Office 3D was **conceptually** inspired by **Claw3D** and by office-simulation games — the
+Clawfice was **conceptually** inspired by **Claw3D** and by office-simulation games — the
 idea of watching workers move around a cozy office. It has its own visual identity, code and
 assets; nothing was copied from those works.
 

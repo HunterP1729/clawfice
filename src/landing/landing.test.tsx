@@ -91,7 +91,7 @@ describe('<Landing />', () => {
     for (const id of ['preview', 'features', 'how-it-works', 'install', 'claude-code', 'faq', 'roadmap', 'credits']) {
       expect(document.getElementById(id), id).not.toBeNull();
     }
-    expect(container.querySelector('h1')?.textContent).toContain('Agent Office');
+    expect(container.querySelector('h1')?.textContent).toContain('Clawfice');
     // Nav anchors point at real sections.
     const hrefs = [...container.querySelectorAll('nav a[href^="#"]')].map((a) => a.getAttribute('href')!);
     for (const href of hrefs.filter((h) => h !== '#/' && h !== '#main')) {
@@ -113,9 +113,11 @@ describe('<Landing />', () => {
   });
 
   it('switches language from the nav toggle', async () => {
-    const pt = container.querySelector<HTMLButtonElement>('button[lang="pt-BR"]');
-    expect(pt).not.toBeNull();
-    await act(async () => pt!.click());
+    const select = container.querySelector<HTMLSelectElement>('nav select')!;
+    await act(async () => {
+      select.value = 'pt-BR';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
     expect(useOfficeStore.getState().settings.locale).toBe('pt-BR');
     expect(container.textContent).toContain('Experimentar a demo');
   });

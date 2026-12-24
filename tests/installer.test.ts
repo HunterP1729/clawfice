@@ -238,7 +238,7 @@ describe('scripts/hooks.mjs (spawned, temp dirs)', () => {
     expect(readJson(installations)).toEqual([]);
   });
 
-  it('--purge-data deletes only Agent Office files when AGENT_OFFICE_HOME holds other files', () => {
+  it('--purge-data deletes only Clawfice files when AGENT_OFFICE_HOME holds other files', () => {
     fs.mkdirSync(home, { recursive: true });
     fs.writeFileSync(path.join(home, 'my-notes.txt'), 'keep me');
     fs.mkdirSync(path.join(home, 'projects'));
@@ -254,7 +254,7 @@ describe('scripts/hooks.mjs (spawned, temp dirs)', () => {
     }
   });
 
-  it('--purge-data removes the data folder when it only held Agent Office files', () => {
+  it('--purge-data removes the data folder when it only held Clawfice files', () => {
     expect(run(['install', '--settings-file', settingsFile, '--yes']).status).toBe(0);
     expect(run(['uninstall', '--yes', '--purge-data']).status).toBe(0);
     expect(fs.existsSync(home)).toBe(false);

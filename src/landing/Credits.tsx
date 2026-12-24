@@ -69,7 +69,7 @@ export function Footer() {
           <div className="max-w-md">
             <div className="flex items-center gap-2.5">
               <Logo size={22} />
-              <span className="font-semibold tracking-tight text-ink-100">Agent Office 3D</span>
+              <span className="font-semibold tracking-tight text-ink-100">Clawfice</span>
               <span className="font-mono text-xs text-ink-400">v{__APP_VERSION__}</span>
             </div>
             <p className="mt-3 text-sm text-ink-400">

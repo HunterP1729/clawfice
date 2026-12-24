@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Agent Office 3D — Claude Code hook (standalone, zero dependencies).
+// Clawfice — Claude Code hook (standalone, zero dependencies).
 //
 // Claude Code runs this script for each configured hook event and pipes the
 // event JSON to stdin. The script builds a WHITELISTED, privacy-safe payload
-// and POSTs it to the local Agent Office service on 127.0.0.1.
+// and POSTs it to the local Clawfice service on 127.0.0.1.
 //
 // Guarantees (this script must never interfere with Claude Code):
 //   - always exits with code 0 and never writes to stdout
@@ -44,6 +44,8 @@ const FILE_TOOLS = new Set(['Read', 'Edit', 'Write', 'NotebookEdit', 'MultiEdit'
 const WRITE_TOOLS = new Set(['Edit', 'Write', 'NotebookEdit', 'MultiEdit']);
 
 const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
+/** Tools whose identical calls mean "trying the same thing again". Waiting and polling tools are left out. */
+const LOOP_TOOLS = new Set([...FILE_TOOLS, ...SHELL_TOOLS, 'Grep', 'Glob', 'WebFetch', 'WebSearch']);
 const MESSAGE_TOOLS = new Set(['SendMessage', 'SubagentHandback']);
 const DOC_FILE = /\.(md|mdx|markdown|txt|rst|adoc)$/i;
 const MAX_FILE_KEYS = 50;
@@ -95,6 +97,14 @@ export function fileKeyOf(file, cwd, secret) {
   }
   if (process.platform === 'win32' || process.platform === 'darwin') full = full.toLowerCase();
   return crypto.createHmac('sha256', secret).update(full).digest('hex').slice(0, 32);
+}
+
+/** Opaque key of a tool call: the same tool with the same input gives the same key. The input is not sent. */
+export function callKeyOf(toolName, input, secret) {
+  if (!secret || !LOOP_TOOLS.has(toolName) || !isPlainObject(input)) return undefined;
+  // Claude words the description of the same command differently each time.
+  const { description: _description, ...rest } = input;
+  return crypto.createHmac('sha256', secret).update(`call:${toolName}:${JSON.stringify(rest)}`).digest('hex').slice(0, 32);
 }
 
 /* ------------------------- checks (tests, build...) ------------------------- */
@@ -273,7 +283,7 @@ export function classifyToolError(error, isInterrupt) {
  * Anything not explicitly listed here is dropped.
  *
  * @param {unknown} raw  hook event JSON from Claude Code
- * @param {{ shareFileNames?: boolean, fileKeySecret?: string, shareIdeas?: boolean, testCommands?: string[] }} [options]
+ * @param {{ shareFileNames?: boolean, fileKeySecret?: string, callKeySecret?: string, shareIdeas?: boolean, testCommands?: string[] }} [options]
  * @returns {Record<string, unknown> | null} null when the input is not a usable hook event
  */
 export function sanitizePayload(raw, options = {}) {
@@ -325,6 +335,10 @@ export function sanitizePayload(raw, options = {}) {
     if ((event === 'PostToolUse' || event === 'PostToolUseFailure') && SHELL_TOOLS.has(toolName)) {
       const check = classifyCheck(raw, options.testCommands);
       if (check) detail.check = check;
+    }
+    if (event === 'PostToolUse' || event === 'PostToolUseFailure') {
+      const callKey = callKeyOf(toolName, input, options.callKeySecret);
+      if (callKey) detail.call_key = callKey;
     }
     if (Object.keys(detail).length > 0) out.tool_detail = detail;
   }
@@ -379,6 +393,7 @@ function loadConfig() {
       token: cfg.token,
       shareFileNames: cfg.shareFileNames === true,
       collisionRadar: cfg.collisionRadar !== false,
+      stuckDetector: cfg.stuckDetector !== false,
       shareIdeas: cfg.shareIdeas === true,
       testCommands: Array.isArray(cfg.testCommands) ? cfg.testCommands : [],
     };
@@ -475,6 +490,7 @@ async function main() {
   const payload = sanitizePayload(raw, {
     shareFileNames: cfg.shareFileNames,
     fileKeySecret: cfg.collisionRadar ? cfg.token : undefined,
+    callKeySecret: cfg.stuckDetector ? cfg.token : undefined,
     shareIdeas: cfg.shareIdeas,
     testCommands: cfg.testCommands,
   });

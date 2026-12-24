@@ -1,3 +1,4 @@
+import { Wordmark } from '../brand/Logo.tsx';
 import { useEffect, useState } from 'react';
 import type { AgentState } from '../../shared/protocol.ts';
 import { goToOffice } from '../Router.tsx';
@@ -98,7 +99,8 @@ export function Hero() {
             <Tag tone="muted">claude code</Tag>
           </div>
           <h1 id="hero-title" className="mt-6 text-5xl leading-[1.02] font-semibold tracking-tight text-ink-100 sm:text-6xl lg:text-7xl">
-            Agent Office <span className="text-brand">3D</span>
+            <span className="sr-only">Clawfice</span>
+            <Wordmark className="h-auto w-full max-w-xl" />
           </h1>
           <p lang="en" className="mt-5 font-mono text-lg text-ink-200 sm:text-xl">
             {t('brand.slogan')}

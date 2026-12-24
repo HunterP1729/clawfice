@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Agent Office 3D — guided setup (npm run setup).
+// Clawfice — guided setup (npm run setup).
 //
 //   npm run setup -- [--yes] [--scope user|project] [--project <dir>] [--skip-hooks] [--rebuild]
 //
@@ -88,7 +88,7 @@ async function installStep(opts) {
       hint(`or ${cmd('npm run hooks:install -- --scope user --yes')} (ALL projects).`);
       return 'skipped';
     }
-    const idx = await choose('Connect Claude Code to Agent Office 3D now?', [
+    const idx = await choose('Connect Claude Code to Clawfice now?', [
       {
         label: `All projects ${c.yellow('(user settings — runs for EVERY Claude Code session)')}`,
         hint: userSettingsFile(),
@@ -132,7 +132,7 @@ async function main(argv) {
   // [1] Node + npm
   step(1, TOTAL, 'Checking Node.js and npm');
   if (!nodeIsSupported()) {
-    fail(`Node.js ${process.versions.node} is too old. Agent Office 3D needs Node.js 20.19 or newer.`);
+    fail(`Node.js ${process.versions.node} is too old. Clawfice needs Node.js 20.19 or newer.`);
     hint('Download the LTS version from https://nodejs.org and run "npm run setup" again.');
     return 1;
   }

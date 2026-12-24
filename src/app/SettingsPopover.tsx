@@ -1,6 +1,7 @@
+import { LanguageSelect } from './LanguageSelect.tsx';
 import { useEffect, useRef } from 'react';
 import { useT } from '../i18n/index.ts';
-import { DEFAULT_SETTINGS, useOfficeStore, type Lighting, type Locale, type Quality } from '../state/store.ts';
+import { DEFAULT_SETTINGS, useOfficeStore, type Lighting, type Quality } from '../state/store.ts';
 import { useRestoreFocus } from './hooks.ts';
 import { IconClose } from './icons.tsx';
 import { Kbd, Segmented, Switch } from './ui.tsx';
@@ -128,16 +129,7 @@ export function SettingsPopover({ onClose }: { onClose: () => void }) {
 
         <div className={row}>
           <span className={label}>{t('app.language')}</span>
-          <Segmented<Locale>
-            size="sm"
-            label={t('app.language')}
-            value={settings.locale}
-            onChange={(locale) => update({ locale })}
-            options={[
-              { value: 'en', label: 'EN', title: 'English' },
-              { value: 'pt-BR', label: 'PT-BR', title: 'Português (BR)' },
-            ]}
-          />
+          <LanguageSelect />
         </div>
 
         <div className="py-2">

@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The project is now called Clawfice**, a fork of Agent Office 3D, with its own logo. The data folder,
+  hook marker, environment variables and settings keep their names, so nothing needs reinstalling.
+- The office has walls on all four sides. Seen from above, the ones in front are cut low so they
+  hide nobody; the roof is only there in first person and in the agent's view.
+- The language switch is a dropdown.
 - **Much smoother 3D**: desk monitors no longer stall the graphics chip, characters are drawn with a
   third of the objects, shadows refresh only when needed, and the render resolution adapts to what
   the machine can keep up with. `?perf=1` in the address shows frame rate and graphics chip.
@@ -17,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Stuck detector**: flags an agent that makes the same call 5 times without a new edit, fails the
+  same check 4 times, has 4 tool failures in a row, or goes quiet for 10 minutes mid-task. The hook
+  identifies calls by a keyed hash, never the command; `"stuckDetector": false` sends none. Run
+  `npm run hooks:install` again to update the hook.
 - **Lighting** setting: Auto (follows your clock), Day, Sunset and Night, with lamp glow, window
   beams, drifting dust and contact shadows. First person now has a ceiling and four walls.
 
@@ -26,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Walking orchestrator**: briefings, messages and reports between a session and its subagents are
   acted out at the subagent's desk, with a speech bubble.
 - **Idea hologram** and *Ideas* tab for lines agents mark with `IDEA:` (opt-in, `shareIdeas`).
-- **Break area**: agents without work gather in the front-left corner, with couches, a snack bar,
+- **Break area**: agents without work gather in the front-left corner, with couches,
   ping-pong, arcades and a hamster wheel. They use the rest of the office only when it is full.
 - **Collision radar**: a red link between agents that changed the same file in the last 15 minutes,
   a sidebar alert and an activity entry. The hook identifies files by a keyed hash, never a path;

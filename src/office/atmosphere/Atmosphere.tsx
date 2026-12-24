@@ -46,6 +46,8 @@ function contactTexture(): THREE.CanvasTexture {
     ctx.shadowBlur = 0.6 * PX;
     ctx.fillRect(-off, -0.2 * PX, w, 0.3 * PX);
     ctx.fillRect(-off - 0.2 * PX, 0, 0.3 * PX, h);
+    ctx.fillRect(-off, h - 0.1 * PX, w, 0.3 * PX);
+    ctx.fillRect(w - off - 0.1 * PX, 0, 0.3 * PX, h);
   });
 }
 
@@ -78,11 +80,10 @@ const POOLS: Pool[] = [
     return [{ x: l.x, y: 0.014, z: l.z, r, color: WARM, power: 0.3 }, ...under];
   }),
   { x: PLACES.floorLamp.x, y: 0.014, z: PLACES.floorLamp.z, r: 2.2, color: WARM, power: 0.5 },
-  { x: PLACES.snackBar.x, y: 0.014, z: PLACES.snackBar.z, r: 2.4, color: WARM, power: 0.35 },
   { x: PLACES.ideaHologram.x, y: 0.014, z: PLACES.ideaHologram.z, r: 1.9, color: '#3fc8ff', power: 0.4 },
   { x: LEFT_WALL.x + 0.7, y: 0.014, z: PLACES.breakSign.z, r: 1.7, color: '#ff5c9d', power: 0.4 },
   { x: PLACES.arcades[0].x + 0.9, y: 0.014, z: 7.8, r: 1.3, color: '#7a6bff', power: 0.4 },
-  { x: PLACES.logo.x, y: 0.014, z: -7.9, r: 2.2, color: '#4fd05f', power: 0.25 },
+  { x: PLACES.logo.x, y: 0.014, z: -7.7, r: 2.4, color: WARM, power: 0.4 },
 ];
 
 function LampGlow({ strength, cones }: { strength: number; cones: boolean }) {

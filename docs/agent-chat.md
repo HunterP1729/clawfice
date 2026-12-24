@@ -4,7 +4,7 @@ Walk up to an agent in first person and press **E** (or click **Talk** in its de
 ask it something: what it is doing, why, what comes next. The answer appears typing in a balloon
 over the agent's head and in the chat panel.
 
-**Chat is off by default.** Everything else in Agent Office 3D only reads hook events and uses
+**Chat is off by default.** Everything else in Clawfice only reads hook events and uses
 no AI tokens; chat is the one feature that runs Claude Code, so you turn it on yourself.
 
 ## Who answers

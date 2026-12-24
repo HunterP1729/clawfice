@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { goToLanding, goToOffice, IS_PAGES_BUILD } from '../Router.tsx';
 import { useT } from '../i18n/index.ts';
-import { useOfficeStore, type Locale } from '../state/store.ts';
 import { IconClose, IconGitHub, IconMenu, Logo } from './icons.tsx';
+import { LanguageSelect } from '../app/LanguageSelect.tsx';
+import { Wordmark } from '../brand/Logo.tsx';
 import { REPO_URL } from './links.ts';
 import { buttonClass, cx, ExternalLink } from './ui.tsx';
 
@@ -25,37 +26,6 @@ export function onAnchorClick(e: MouseEvent<HTMLAnchorElement>, id: string, afte
     e.preventDefault();
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-}
-
-export function LanguageToggle({ className }: { className?: string }) {
-  const t = useT();
-  const locale = useOfficeStore((s) => s.settings.locale);
-  const updateSettings = useOfficeStore((s) => s.updateSettings);
-  const options: { id: Locale; label: string; name: string }[] = [
-    { id: 'en', label: 'EN', name: 'English' },
-    { id: 'pt-BR', label: 'PT-BR', name: 'Português (Brasil)' },
-  ];
-  return (
-    <div role="group" aria-label={t('landing.nav.language')} className={cx('flex rounded-md border border-ink-700 p-0.5', className)}>
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          lang={o.id}
-          aria-pressed={locale === o.id}
-          aria-label={o.name}
-          title={o.name}
-          onClick={() => updateSettings({ locale: o.id })}
-          className={cx(
-            'rounded px-2 py-1 font-mono text-[11px] tracking-wide transition-colors',
-            locale === o.id ? 'bg-ink-700 text-brand' : 'text-ink-400 hover:text-ink-100',
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 export function Nav() {
@@ -128,7 +98,7 @@ export function Nav() {
           aria-label={t('landing.nav.home')}
         >
           <Logo size={26} />
-          <span className="font-semibold tracking-tight text-ink-100">Agent Office 3D</span>
+          <Wordmark className="h-4 text-ink-100" />
         </a>
 
         <ul className="ml-6 hidden items-center gap-1 lg:flex">
@@ -147,7 +117,7 @@ export function Nav() {
 
         <div className="ml-auto flex items-center gap-2">
           <div className="hidden sm:block">
-            <LanguageToggle />
+            <LanguageSelect />
           </div>
           {!IS_PAGES_BUILD && (
             <div className="hidden md:block">
@@ -199,7 +169,7 @@ export function Nav() {
           ))}
           <li className={cx('mt-2 flex flex-wrap items-center gap-3 border-t border-ink-800 px-2 pt-4 pb-2', IS_PAGES_BUILD && 'sm:hidden')}>
             <div className="sm:hidden">
-              <LanguageToggle />
+              <LanguageSelect />
             </div>
             {!IS_PAGES_BUILD && (
               <button

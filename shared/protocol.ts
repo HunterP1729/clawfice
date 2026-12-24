@@ -1,5 +1,5 @@
 /**
- * Agent Office 3D — shared protocol.
+ * Clawfice — shared protocol.
  *
  * This file is the single contract between:
  *   - provider adapters (server/adapters/*) that turn raw provider events
@@ -85,6 +85,11 @@ export interface NormalizedEvent {
    * the same file. With a single file, `detail` holds its name when the user shares names.
    */
   fileKeys?: string[];
+  /**
+   * tool.end / tool.error: opaque key of the call (keyed hash of the tool and its input, never
+   * the input). Equal keys mean the same call was made again.
+   */
+  callKey?: string;
   /** tool.end that changed files: 'docs' when every changed file is documentation. */
   edited?: 'code' | 'docs';
   /** tool.end / tool.error of a command that checks the work (tests, build...). */
@@ -171,6 +176,20 @@ export interface Idea {
   simulated?: boolean;
 }
 
+export type StuckReason = 'failing' | 'checks' | 'repeating' | 'silent';
+export const STUCK_REASONS: readonly StuckReason[] = ['failing', 'checks', 'repeating', 'silent'];
+
+/** Signs that an agent is going round in circles. A hint to look, not an error. */
+export interface Stuck {
+  reason: StuckReason;
+  /** Epoch ms when it was noticed; for 'silent', of the last sign of life. */
+  since: number;
+  /** Failures or identical calls so far. */
+  count?: number;
+  tool?: string;
+  check?: CheckKind;
+}
+
 /** Two or more agents changed the same file recently. */
 export interface Collision {
   id: string;
@@ -194,8 +213,8 @@ export interface ActivityEntry {
   agentName: string;
   sessionId: string;
   projectName?: string;
-  /** 'collision', 'talk' and 'idea' are derived by the engine, never sent by a provider. */
-  kind: NormalizedEventKind | 'collision' | 'talk' | 'idea';
+  /** 'collision', 'talk', 'idea' and 'stuck' are derived by the engine, never sent by a provider. */
+  kind: NormalizedEventKind | 'collision' | 'talk' | 'idea' | 'stuck';
   level: ActivityLevel;
   /** Stable i18n-friendly message key, e.g. "activity.toolStart". */
   messageKey: string;
@@ -241,6 +260,8 @@ export interface AgentSnapshot {
   /** Epoch ms until which the UI should show a transient red "tool failed" badge. */
   toolErrorUntil?: number;
   lastError?: { ts: number; tool?: string; kind?: string };
+  /** Present while the agent looks stuck. */
+  stuck?: Stuck;
   /** Present from the end of a turn until the agent works again. */
   receipt?: Receipt;
   /** Most recent activity for this agent (newest first, capped). */

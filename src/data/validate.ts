@@ -16,6 +16,8 @@ import {
   type ProviderId,
   type Receipt,
   type ServerMessage,
+  type Stuck,
+  STUCK_REASONS,
   type Talk,
 } from '../../shared/protocol.ts';
 
@@ -81,6 +83,17 @@ function sanitizeReceipt(raw: unknown): Receipt | undefined {
     ts: num(raw.ts) ?? 0,
     files: num(raw.files),
     checks: checks.map((c) => ({ kind: c.kind, result: c.result, ts: c.ts, stale: c.stale === true })),
+  };
+}
+
+function sanitizeStuck(raw: unknown): Stuck | undefined {
+  if (!isObj(raw) || !STUCK_REASONS.includes(raw.reason as Stuck['reason'])) return undefined;
+  return {
+    reason: raw.reason as Stuck['reason'],
+    since: num(raw.since) ?? 0,
+    count: num(raw.count),
+    tool: str(raw.tool),
+    check: CHECK_KINDS.includes(raw.check) ? (raw.check as Stuck['check']) : undefined,
   };
 }
 
@@ -154,6 +167,7 @@ export function sanitizeAgent(raw: unknown): AgentSnapshot | null {
     errorCount: num(raw.errorCount) ?? 0,
     toolErrorUntil: num(raw.toolErrorUntil),
     lastError,
+    stuck: sanitizeStuck(raw.stuck),
     receipt: sanitizeReceipt(raw.receipt),
     recent,
     simulated: raw.simulated === true,

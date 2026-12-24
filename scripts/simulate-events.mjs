@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SIMULATED test traffic for the local Agent Office 3D service (npm run simulate).
+// SIMULATED test traffic for the local Clawfice service (npm run simulate).
 //
 // Posts IngestEnvelopes with source:'simulator' to POST /api/events/claude-code,
 // shaped exactly like the sanitized payloads integrations/claude-code/hook.mjs
@@ -12,7 +12,7 @@ import { readConfig, effectivePort, DEFAULT_HOST } from './lib/paths.mjs';
 const TOKEN_HEADER = 'x-agent-office-token';
 const PROJECT_CWD = '/simulated/simulated-project';
 
-const HELP = `Agent Office 3D — event simulator (SIMULATED DATA, not a real agent)
+const HELP = `Clawfice — event simulator (SIMULATED DATA, not a real agent)
 
 Usage: npm run simulate -- [options]
 
@@ -164,7 +164,7 @@ async function main() {
 
   const cfg = readConfig();
   if (!cfg) {
-    console.error('  No Agent Office 3D config found (token missing).');
+    console.error('  No Clawfice config found (token missing).');
     console.error('  Run "npm run setup" or "npm start" once first, then try again.');
     process.exit(1);
   }
@@ -176,7 +176,7 @@ async function main() {
     const body = await res.json();
     if (!res.ok || body?.name !== 'agent-office-3d') throw new Error('unexpected response');
   } catch {
-    console.error(`  The Agent Office 3D service is not reachable at ${base}.`);
+    console.error(`  The Clawfice service is not reachable at ${base}.`);
     console.error('  Start it with "npm start" (or "npm run dev") and run this again.');
     process.exit(1);
   }

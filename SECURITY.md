@@ -27,7 +27,7 @@ until the issue is resolved. Fixes are released as a patch version and credited 
 
 ## Threat model (summary)
 
-Agent Office 3D is a **single-user, local-only** tool. It receives events from Claude Code hooks on
+Clawfice is a **single-user, local-only** tool. It receives events from Claude Code hooks on
 the same machine and renders them in a browser tab.
 
 **Assets we protect**

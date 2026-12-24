@@ -1,4 +1,4 @@
-// Terminal helpers for Agent Office 3D scripts (zero dependencies).
+// Terminal helpers for Clawfice scripts (zero dependencies).
 // Colors are disabled when NO_COLOR is set, when TERM=dumb, or when stdout is
 // not a TTY (unless FORCE_COLOR is set to something other than 0).
 import readline from 'node:readline';
@@ -41,7 +41,7 @@ export function log(msg = '') {
 
 export function banner(title, subtitle) {
   log();
-  log(`${c.brand(c.bold('■ Agent Office 3D'))} ${c.dim('—')} ${c.bold(title)}`);
+  log(`${c.brand(c.bold('■ Clawfice'))} ${c.dim('—')} ${c.bold(title)}`);
   if (subtitle) log(c.dim(subtitle));
   log();
 }

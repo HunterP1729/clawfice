@@ -72,7 +72,7 @@ describe('office layout', () => {
 
   it('keeps the break area away from the desks, with room for ten idle agents', () => {
     const spots = POIS.filter((p) => p.break);
-    expect(spots.map((p) => p.id)).toEqual(expect.arrayContaining(['sofa-1', 'pingpong-1', 'pingpong-2', 'hamster-wheel', 'snack-stool-1', 'snack-coffee']));
+    expect(spots.map((p) => p.id)).toEqual(expect.arrayContaining(['sofa-1', 'pingpong-1', 'pingpong-2', 'hamster-wheel']));
     expect(spots.length).toBeGreaterThan(DESK_COUNT);
     const b = PLACES.breakFloor;
     for (const d of DESKS) expect(d.seat.x > b.maxX || d.seat.z < b.minZ, `desk ${d.index}`).toBe(true);

@@ -56,24 +56,22 @@ export function AgentLabel({ agent, sim, selected, hovered, y }: Props) {
   const anchor = useRef<THREE.Group>(null);
   const inner = useRef<HTMLDivElement>(null);
   const entry = useRef<LabelEntry | null>(null);
-  const dirty = useRef(true);
+  const resize = useRef<ResizeObserver | null>(null);
 
   const expanded = selected || hovered;
   const orchestrating = useOfficeStore((s) => agent.kind === 'main' && Object.values(s.agents).some((a) => a.parentKey === agent.key));
-  const showState = expanded || LOUD_STATES.has(agent.state);
+  const showState = expanded || !!agent.stuck || LOUD_STATES.has(agent.state);
   const showTool = expanded && agent.state === 'working' && !!agent.currentTool;
   const name = agent.name.length > 22 ? `${agent.name.slice(0, 21)}…` : agent.name;
-  const stateText = t(`state.${agent.state}`);
-
-  // Content changed → re-measure on the next frame.
-  useEffect(() => {
-    dirty.current = true;
-  }, [name, orchestrating, stateText, showState, showTool, agent.currentTool, selected]);
+  // "waiting" already says what to do; otherwise a stuck agent asks for a look.
+  const stuck = !!agent.stuck && agent.state !== 'waiting';
+  const stateText = stuck ? t('app.stuck.short') : t(`state.${agent.state}`);
 
   useEffect(
     () => () => {
       if (entry.current && layout) layout.unregister(entry.current);
       entry.current = null;
+      resize.current?.disconnect();
     },
     [layout],
   );
@@ -90,14 +88,16 @@ export function AgentLabel({ agent, sim, selected, hovered, y }: Props) {
         el,
         w: el.offsetWidth,
         h: el.offsetHeight,
-        loud: () => LOUD_STATES.has(sim.state),
+        loud: () => LOUD_STATES.has(sim.state) || !!sim.data.stuck,
         opacity: () => sim.fade * (sim.state === 'disconnected' || sim.leaving ? 1.3 : 1),
       });
-      dirty.current = false;
-    } else if (dirty.current) {
-      entry.current.w = el.offsetWidth;
-      entry.current.h = el.offsetHeight;
-      dirty.current = false;
+      // The tag renders in a root of its own, later than this one: measure when it really changes.
+      const e = entry.current;
+      resize.current = new ResizeObserver(() => {
+        e.w = el.offsetWidth;
+        e.h = el.offsetHeight;
+      });
+      resize.current.observe(el);
     }
   });
 
@@ -128,7 +128,7 @@ export function AgentLabel({ agent, sim, selected, hovered, y }: Props) {
               <span className="font-medium">{name}</span>
               {orchestrating && <span className="font-mono text-[9px] tracking-wide text-brand uppercase">{t('app.agents.orchestrator')}</span>}
               {showState ? (
-                <span className={`font-medium ${STATE_TEXT[agent.state]}`}>· {stateText}</span>
+                <span className={`font-medium ${stuck ? 'text-state-waiting' : STATE_TEXT[agent.state]}`}>· {stateText}</span>
               ) : (
                 <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATE_DOT[agent.state]}`} title={stateText} />
               )}

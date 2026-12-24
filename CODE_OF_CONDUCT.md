@@ -1,6 +1,6 @@
 # Code of Conduct
 
-Agent Office 3D adopts the **[Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/)**.
+Clawfice adopts the **[Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/)**.
 This page summarizes it; the full text at the link is the authoritative version and applies in full.
 
 ## Our pledge

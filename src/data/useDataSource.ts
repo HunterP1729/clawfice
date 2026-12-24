@@ -1,6 +1,6 @@
 /**
  * Connects the global store to a data source:
- *  - 'live': WebSocket to the local Agent Office service (see live.ts)
+ *  - 'live': WebSocket to the local Clawfice service (see live.ts)
  *  - 'demo': in-browser simulator (see demo.ts). Never touches the network.
  * Switching mode clears all agents/activity first so the two never mix.
  */

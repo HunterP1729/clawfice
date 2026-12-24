@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { goToLanding, goToOffice, IS_PAGES_BUILD } from '../Router.tsx';
 import { useT } from '../i18n/index.ts';
-import { useOfficeStore, type DataMode, type Locale } from '../state/store.ts';
+import { useOfficeStore, type DataMode } from '../state/store.ts';
 import { isActive, secondsUntil } from './format.ts';
 import { useNow, useOutsideClick, useRestoreFocus } from './hooks.ts';
-import { IconArrowUpRight, IconClose, IconCollapse, IconExpand, IconSettings, IconSidebar, LogoMark } from './icons.tsx';
+import { IconArrowUpRight, IconClose, IconCollapse, IconExpand, IconSettings, IconSidebar, } from './icons.tsx';
+import { LanguageSelect } from './LanguageSelect.tsx';
+import { LogoMark, Wordmark } from '../brand/Logo.tsx';
 import { SettingsPopover } from './SettingsPopover.tsx';
 import { cx, IconButton, Segmented } from './ui.tsx';
 
@@ -21,8 +23,6 @@ interface TopBarProps {
 
 export function TopBar({ mode, sidebarOpen, onToggleSidebar, openMenu, setOpenMenu, fullscreen }: TopBarProps) {
   const t = useT();
-  const locale = useOfficeStore((s) => s.settings.locale);
-  const updateSettings = useOfficeStore((s) => s.updateSettings);
   const settingsBtn = useRef<HTMLDivElement>(null);
   const settingsPanel = useRef<HTMLDivElement>(null);
   const modeWrap = useRef<HTMLDivElement>(null);
@@ -63,8 +63,8 @@ export function TopBar({ mode, sidebarOpen, onToggleSidebar, openMenu, setOpenMe
         aria-label={t('app.backToSite')}
         title={t('app.backToSite')}
       >
-        <LogoMark />
-        <span className="hidden truncate font-semibold tracking-tight text-ink-100 md:inline">{t('brand.name')}</span>
+        <LogoMark size={24} className="text-ink-100" />
+        <Wordmark className="hidden h-4 text-ink-100 md:block" />
       </a>
 
       <ConnectionIndicator mode={mode} />
@@ -100,15 +100,7 @@ export function TopBar({ mode, sidebarOpen, onToggleSidebar, openMenu, setOpenMe
       )}
 
       <div className="hidden sm:block">
-        <Segmented<Locale>
-          label={t('app.language')}
-          value={locale}
-          onChange={(l) => updateSettings({ locale: l })}
-          options={[
-            { value: 'en', label: 'EN', title: 'English' },
-            { value: 'pt-BR', label: 'PT-BR', title: 'Português (BR)' },
-          ]}
-        />
+        <LanguageSelect />
       </div>
 
       {fullscreen.supported && (

@@ -6,7 +6,8 @@
  *  - The walkable floor is the rectangle x ∈ [-13, 13], z ∈ [-9, 9] (26 × 18 m).
  *  - The two "back" walls (the ones the default isometric camera looks at) are the
  *    wall along z = -9 (BACK wall, spans x) and the wall along x = -13 (LEFT wall, spans z).
- *    The front sides (x = +13 and z = +9) are open so the camera sees inside (diorama cut-away).
+ *    The front walls (x = +13 and z = +9) are cut to knee height while the camera looks over
+ *    them (diorama cut-away) and are full height otherwise; see atmosphere/RoomShell.tsx.
  *  - yaw is a rotation around +Y. yaw = 0 means "facing +Z"; the facing direction of a yaw is
  *    (sin(yaw), cos(yaw)) in (x, z). yaw = π faces -Z (towards the back wall), π/2 faces +X.
  *
@@ -19,7 +20,7 @@
  *        │                                                    DESK CLUSTER B (6-9)   │
  *        │ LOUNGE: sofa, armchairs, rug, beanbag   PING-PONG          cafe table     │
  *        │          COLLAB CORNER (rolling whiteboard, poufs)  ARCADE · beanbags     │
- *   z=+9 └──────────────────────────────── open front ──────────────────────────────┘
+ *   z=+9 └──────────────────────── front wall (cut away) ──────────────────────────────┘
  *
  * Everything that blocks walking is listed in OBSTACLES (axis-aligned footprints). The nav
  * grid (./nav) is built from those footprints + walls, so renderers and navigation can't drift
@@ -260,8 +261,8 @@ export const PLACES = {
   serverRack: { x: -4.9, z: -8.55, w: 0.7, d: 0.8, h: 2.0 },
   bookshelf: { x: -2.4, z: -8.73, w: 2.2, d: 0.45, h: 2.2 },
   credenza: { x: 1.2, z: -8.75, w: 2.6, d: 0.45, h: 0.62 },
-  /** Logo panel on the back wall (flat, not an obstacle). */
-  logo: { x: 1.2, y: 1.95, w: 3.6, h: 1.1 },
+  /** Concrete sign on the back wall (not an obstacle); `letters` is the width of the lettering. */
+  logo: { x: 1.2, y: 1.88, w: 3.3, h: 1.84, letters: 2.75 },
   waterCooler: { x: 6.4, z: -8.6, w: 0.5, d: 0.5 },
   counter: { x: 9.6, z: -8.675, w: 4.8, d: 0.65, h: 0.92 },
   coffeeMachineX: 8.0,
@@ -292,13 +293,6 @@ export const PLACES = {
   breakSign: { z: 7.9, y: 1.95, w: 2.1, h: 0.656 },
   /** Hamster wheel: axis along z, open towards +z; the runner faces +x. */
   hamsterWheel: { x: -3.0, z: 2.0, r: 1.25, hub: 1.36, d: 0.9 },
-  /** Coffee/snack bar: stools on the lounge side, coffee machine served from the front. */
-  snackBar: { x: -9.4, z: 7.7, w: 3.4, d: 0.62, h: 1.0 },
-  snackStools: [
-    { x: -10.4, z: 6.98 },
-    { x: -9.4, z: 6.98 },
-    { x: -8.4, z: 6.98 },
-  ] as Vec2[],
   pingPong: { x: -2.6, z: 5.2, w: 2.74, d: 1.525 },
   cafeTable: { x: 11.6, z: 6.0, r: 0.45 },
   coatRack: { x: -12.5, z: -2.85 },
@@ -412,7 +406,6 @@ function buildObstacles(): Rect[] {
     rectAt(p.floorLamp.x, p.floorLamp.z, 0.4, 0.4, 'floor-lamp'),
     rectAt(p.pingPong.x, p.pingPong.z, p.pingPong.w, p.pingPong.d, 'ping-pong'),
     rectAt(p.hamsterWheel.x, p.hamsterWheel.z, p.hamsterWheel.r * 2 + 0.1, p.hamsterWheel.d + 0.2, 'hamster-wheel'),
-    rectAt(p.snackBar.x, p.snackBar.z, p.snackBar.w, p.snackBar.d, 'snack-bar'),
     rectAt(p.cafeTable.x, p.cafeTable.z, p.cafeTable.r * 2, p.cafeTable.r * 2, 'cafe-table'),
     rectAt(p.coatRack.x, p.coatRack.z, 0.4, 0.4, 'coat-rack'),
     rotatedRect(p.rollingBoard.x, p.rollingBoard.z, p.rollingBoard.w, p.rollingBoard.d, p.rollingBoard.yaw, 'rolling-board'),
@@ -485,10 +478,7 @@ function buildPois(): Poi[] {
     sitPoi('armchair-2', { x: p.armchairs[1].x + 0.05, z: p.armchairs[1].z }, 0.42, -PI / 2, { x: -6.95, z: p.armchairs[1].z }, 'relax', [8, 14]),
     sitPoi('beanbag', { x: p.beanbag.x, z: p.beanbag.z }, 0.3, yawTowards(p.beanbag, p.loungeRug), { x: -7.05, z: 6.4 }, 'relax', [8, 14]),
     standPoi('window-lounge', { x: -12.3, z: 5.7 }, -PI / 2, 'look', [5, 9]),
-    // Snack bar + hamster wheel
-    ...p.snackStools.map((s, i) => sitPoi(`snack-stool-${i + 1}`, s, 0.66, 0, null, 'mug', [8, 13])),
-    standPoi('snack-coffee', { x: p.snackBar.x - 0.9, z: 8.5 }, PI, 'mug', [5, 9]),
-    standPoi('snack-treats', { x: p.snackBar.x + 0.9, z: 8.5 }, PI, 'drink', [5, 9]),
+    // Hamster wheel
     {
       ...sitPoi('hamster-wheel', p.hamsterWheel, p.hamsterWheel.hub - p.hamsterWheel.r + 0.02, PI / 2, { x: p.hamsterWheel.x, z: p.hamsterWheel.z + 1.05 }, 'wheel', [9, 15]),
       seat: { x: p.hamsterWheel.x, z: p.hamsterWheel.z, y: p.hamsterWheel.hub - p.hamsterWheel.r + 0.02, stand: true },

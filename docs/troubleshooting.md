@@ -6,7 +6,7 @@ Start here:
 npm run hooks:status
 ```
 
-It shows where the Agent Office hooks are installed, which config file is used and whether the
+It shows where the Clawfice hooks are installed, which config file is used and whether the
 service answers. Most problems are one of the cases below.
 
 ## Nothing appears in the office
@@ -25,12 +25,12 @@ service answers. Most problems are one of the cases below.
 
 `npm start` checks the port before building or starting anything:
 
-- If Agent Office 3D is already running there, it just opens it
-  (`Agent Office 3D ... is already running at http://127.0.0.1:4317`).
+- If Clawfice is already running there, it just opens it
+  (`Clawfice ... is already running at http://127.0.0.1:4317`).
 - If another program holds the port, it stops with:
 
   ```
-  Port 4317 is already in use by another program (it is not Agent Office 3D).
+  Port 4317 is already in use by another program (it is not Clawfice).
   ```
 
 - Find what uses the port:
@@ -169,7 +169,7 @@ it names, fix the JSON (a trailing comma or a missing quote is typical), then ru
 `npm run hooks:install` again. Backups of every file we modified are in
 `~/.agent-office-3d/backups/`.
 
-## Temporarily disable Agent Office
+## Temporarily disable Clawfice
 
 Set `AGENT_OFFICE_DISABLED=1` in the environment that launches Claude Code. The hook then exits
 immediately without doing anything. Unset it to re-enable. To remove the hooks completely, see

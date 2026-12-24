@@ -1,6 +1,6 @@
 # Provider adapters
 
-Agent Office 3D is provider-agnostic: the office only understands `NormalizedEvent`s
+Clawfice is provider-agnostic: the office only understands `NormalizedEvent`s
 ([`shared/protocol.ts`](../shared/protocol.ts)). An **adapter** converts what a provider's
 integration POSTs to the local service into those events. Claude Code is the first (and, in v0.1,
 the only implemented) adapter; Codex, OpenCode, Gemini CLI and OpenClaw are registered as planned

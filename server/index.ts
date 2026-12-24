@@ -26,7 +26,7 @@ interface CliOptions {
   version: boolean;
 }
 
-const HELP = `Agent Office 3D — local monitoring service
+const HELP = `Clawfice — local monitoring service
 
 Usage: node dist-server/server.mjs [options]
 
@@ -120,7 +120,7 @@ export function parseArgs(argv: string[]): CliOptions {
 function banner(running: RunningServer, opts: CliOptions, uiBuilt: boolean): string {
   const lines = [
     '',
-    `  Agent Office 3D v${SERVER_VERSION} — local service running`,
+    `  Clawfice v${SERVER_VERSION} — local service running`,
     '',
     `  Office:  ${running.url}/#/office`,
     `  Health:  ${running.url}/api/health`,
@@ -162,7 +162,7 @@ async function main(): Promise<void> {
   try {
     cfg = ensureConfig();
   } catch (err) {
-    console.error(`Could not read or create the Agent Office 3D config: ${(err as Error).message}`);
+    console.error(`Could not read or create the Clawfice config: ${(err as Error).message}`);
     process.exit(1);
   }
 
@@ -190,7 +190,7 @@ async function main(): Promise<void> {
     if (e.code === 'EADDRINUSE') {
       const probe = await probeAgentOffice(`http://127.0.0.1:${port}`, 1500);
       if (probe.kind === 'agent-office') {
-        console.error(`\n  Agent Office 3D is already running on port ${port}. Open http://127.0.0.1:${port}/#/office\n`);
+        console.error(`\n  Clawfice is already running on port ${port}. Open http://127.0.0.1:${port}/#/office\n`);
       } else {
         const lines = portBusyMessage(port, { configFile: configPath() }).split('\n');
         console.error(`\n${lines.map((l) => `  ${l}`).join('\n')}\n`);
@@ -198,7 +198,7 @@ async function main(): Promise<void> {
     } else if (e.code === 'EACCES') {
       console.error(`\n  Permission denied while binding to ${host}:${port}. Try another port with --port <n>.\n`);
     } else {
-      console.error(`\n  Could not start Agent Office 3D: ${e.message}\n`);
+      console.error(`\n  Could not start Clawfice: ${e.message}\n`);
     }
     process.exit(1);
   }
@@ -211,7 +211,7 @@ async function main(): Promise<void> {
       process.exit(130);
     }
     stopping = true;
-    if (!opts.quiet) console.log(`\n  ${signal} received — stopping Agent Office 3D...`);
+    if (!opts.quiet) console.log(`\n  ${signal} received — stopping Clawfice...`);
     const force = setTimeout(() => process.exit(0), 3000);
     force.unref();
     running.close().then(

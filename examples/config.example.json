@@ -5,6 +5,7 @@
   "token": "<generated-by-npm-run-setup-48-hex-chars>",
   "shareFileNames": false,
   "collisionRadar": true,
+  "stuckDetector": true,
   "shareIdeas": false,
   "testCommands": []
 }

@@ -166,7 +166,7 @@ describe('integrations/claude-code/hook.mjs (spawned)', () => {
     await waitFor(() => received.length === 1);
     const p = received[0].body.payload as Record<string, unknown>;
     expect(p.error_kind).toBe('not_found');
-    expect(p.tool_detail).toEqual({ file: 'zzz_missing.txt' });
+    expect(p.tool_detail).toEqual({ file: 'zzz_missing.txt', call_key: expect.stringMatching(/^[a-f0-9]{32}$/) });
     expect(JSON.stringify(p)).not.toContain('private');
     expect(JSON.stringify(p)).not.toContain('does not exist');
   });
