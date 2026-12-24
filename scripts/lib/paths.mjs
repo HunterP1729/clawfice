@@ -1,7 +1,7 @@
 // Shared runtime paths + local config for Clawfice (plain Node ESM, zero deps).
 // Used by the local service, setup/installer scripts and tests.
 //
-// Data directory: $AGENT_OFFICE_HOME or ~/.agent-office-3d
+// Data directory: $CLAWFICE_HOME or ~/.clawfice
 //   config.json   { version, host, port, token }   (token authenticates hook -> service)
 //   bin/          copied hook scripts referenced by Claude Code settings
 //   backups/      timestamped backups of every settings file we modify
@@ -10,17 +10,17 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-export const DEFAULT_PORT = 4317;
+export const DEFAULT_PORT = 4327;
 export const DEFAULT_HOST = '127.0.0.1';
 /**
  * Product slug (data folder name, log prefix). NOT used to detect our hooks: ownership is
  * decided by MARKER_FLAG at the end of the command (see claude-settings.mjs).
  */
-export const HOOK_MARKER = 'agent-office-3d';
+export const HOOK_MARKER = 'clawfice';
 
 export function dataDir() {
-  const override = process.env.AGENT_OFFICE_HOME;
-  return override && override.trim() ? path.resolve(override) : path.join(os.homedir(), '.agent-office-3d');
+  const override = process.env.CLAWFICE_HOME;
+  return override && override.trim() ? path.resolve(override) : path.join(os.homedir(), '.clawfice');
 }
 
 export function configPath() {
@@ -78,9 +78,9 @@ export function ensureConfig() {
   return cfg;
 }
 
-/** Effective port: $AGENT_OFFICE_PORT overrides config. */
+/** Effective port: $CLAWFICE_PORT overrides config. */
 export function effectivePort(cfg) {
-  const env = Number(process.env.AGENT_OFFICE_PORT);
+  const env = Number(process.env.CLAWFICE_PORT);
   if (Number.isInteger(env) && env > 0 && env < 65536) return env;
   return cfg?.port ?? DEFAULT_PORT;
 }

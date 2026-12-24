@@ -55,14 +55,14 @@ function HeroTerminal() {
         <span className="size-2.5 rounded-full bg-ink-600" aria-hidden="true" />
         <span className="size-2.5 rounded-full bg-ink-600" aria-hidden="true" />
         <span className="size-2.5 rounded-full bg-brand/80" aria-hidden="true" />
-        <span className="ml-2 truncate font-mono text-[11px] text-ink-400">~/agent-office-3d</span>
+        <span className="ml-2 truncate font-mono text-[11px] text-ink-400">~/clawfice</span>
       </div>
       <div className="min-h-[17.5rem] overflow-hidden px-4 py-4 font-mono text-[12.5px] leading-6 sm:text-[13px]" aria-hidden="true">
         <p>
           <span className="text-brand">&gt;</span> <span className="text-ink-100">npm start</span>
         </p>
         <p className="text-ink-400">
-          {t('landing.hero.terminal.listening')} <span className="text-ink-200">http://127.0.0.1:4317</span>
+          {t('landing.hero.terminal.listening')} <span className="text-ink-200">http://127.0.0.1:4327</span>
         </p>
         {TERMINAL_LINES.slice(0, visible).map((line, i) => (
           <p key={`${i}-${line.hook}`} className={cx('flex gap-2 whitespace-nowrap', !reduced && 'ao-line-in')}>
@@ -96,7 +96,7 @@ export function Hero() {
           <div className="flex flex-wrap gap-x-3 gap-y-1">
             <Tag>{t('landing.hero.tagOss')}</Tag>
             <Tag tone="muted">v{__APP_VERSION__}</Tag>
-            <Tag tone="muted">claude code</Tag>
+            <Tag tone="muted">Claude Code · Hermes · Codex · OpenClaw</Tag>
           </div>
           <h1 id="hero-title" className="mt-6 text-5xl leading-[1.02] font-semibold tracking-tight text-ink-100 sm:text-6xl lg:text-7xl">
             <span className="sr-only">Clawfice</span>

@@ -17,7 +17,7 @@
 - [ ] New UI strings exist in **both** `en` and `pt-BR`
 - [ ] **Privacy:** no prompts, tool inputs/outputs, file contents, commands or raw errors are forwarded or logged
 - [ ] **No runtime network requests** (no CDN, remote fonts, models or HDRs); no telemetry
-- [ ] Tests use temp dirs (`AGENT_OFFICE_HOME`, `CLAUDE_CONFIG_DIR`) and never touch real settings
+- [ ] Tests use temp dirs (`CLAWFICE_HOME`, `CLAUDE_CONFIG_DIR`) and never touch real settings
 - [ ] Any new third-party asset or code is license-compatible and listed in `ATTRIBUTIONS.md`
 
 ## Screenshots / recordings

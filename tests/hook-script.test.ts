@@ -34,17 +34,17 @@ function writeConfig(cfgPort: number, extra: Record<string, unknown> = {}) {
 }
 
 function hookEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
-  const e: NodeJS.ProcessEnv = { ...process.env, AGENT_OFFICE_HOME: home, ...extra };
-  delete e.AGENT_OFFICE_PORT;
-  delete e.AGENT_OFFICE_DISABLED;
-  delete e.AGENT_OFFICE_DEBUG;
+  const e: NodeJS.ProcessEnv = { ...process.env, CLAWFICE_HOME: home, ...extra };
+  delete e.CLAWFICE_PORT;
+  delete e.CLAWFICE_DISABLED;
+  delete e.CLAWFICE_DEBUG;
   return { ...e, ...extra };
 }
 
 function runHook(stdin: string | null, extraEnv: Record<string, string> = {}) {
   return new Promise<{ code: number | null; stdout: string; stderr: string; ms: number }>((resolve) => {
     const started = Date.now();
-    const child = spawn(process.execPath, [HOOK, '--agent-office-3d'], {
+    const child = spawn(process.execPath, [HOOK, '--clawfice'], {
       env: hookEnv(extraEnv),
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
@@ -130,7 +130,7 @@ describe('integrations/claude-code/hook.mjs (spawned)', () => {
     const req = received[0];
     expect(req.method).toBe('POST');
     expect(req.url).toBe('/api/events/claude-code');
-    expect(req.headers['x-agent-office-token']).toBe(TOKEN);
+    expect(req.headers['x-clawfice-token']).toBe(TOKEN);
     expect(req.headers['content-type']).toContain('application/json');
     expect(req.body.v).toBe(1);
     expect(req.body.source).toBe('hook');
@@ -148,7 +148,7 @@ describe('integrations/claude-code/hook.mjs (spawned)', () => {
     expect(JSON.stringify(req.body)).not.toContain('transcript');
   });
 
-  it('honours AGENT_OFFICE_PORT and shareFileNames', async () => {
+  it('honours CLAWFICE_PORT and shareFileNames', async () => {
     writeConfig(1, { shareFileNames: true });
     received.length = 0;
     const r = await runHook(
@@ -160,7 +160,7 @@ describe('integrations/claude-code/hook.mjs (spawned)', () => {
         error: 'File does not exist. Note: your current working directory is C:\\private.',
         is_interrupt: false,
       }),
-      { AGENT_OFFICE_PORT: String(port) },
+      { CLAWFICE_PORT: String(port) },
     );
     expect(r.code).toBe(0);
     await waitFor(() => received.length === 1);
@@ -171,10 +171,10 @@ describe('integrations/claude-code/hook.mjs (spawned)', () => {
     expect(JSON.stringify(p)).not.toContain('does not exist');
   });
 
-  it('does nothing when AGENT_OFFICE_DISABLED=1', async () => {
+  it('does nothing when CLAWFICE_DISABLED=1', async () => {
     writeConfig(port);
     received.length = 0;
-    const r = await runHook(JSON.stringify({ session_id: SID, hook_event_name: 'Stop' }), { AGENT_OFFICE_DISABLED: '1' });
+    const r = await runHook(JSON.stringify({ session_id: SID, hook_event_name: 'Stop' }), { CLAWFICE_DISABLED: '1' });
     expect(r.code).toBe(0);
     expect(r.stdout).toBe('');
     await new Promise((res) => setTimeout(res, 200));
@@ -237,7 +237,7 @@ describe('integrations/claude-code/hook.mjs (spawned)', () => {
   ])('is a silent no-op with %s', async (_name, makeHome) => {
     received.length = 0;
     const r = await runHook(JSON.stringify({ session_id: SID, hook_event_name: 'SessionStart', source: 'startup' }), {
-      AGENT_OFFICE_HOME: makeHome(home),
+      CLAWFICE_HOME: makeHome(home),
     });
     expect(r.code).toBe(0);
     expect(r.stdout).toBe('');
@@ -276,12 +276,12 @@ describe('integrations/claude-code/hook.mjs (spawned)', () => {
     }
   });
 
-  it('writes diagnostics only to stderr with AGENT_OFFICE_DEBUG=1', async () => {
+  it('writes diagnostics only to stderr with CLAWFICE_DEBUG=1', async () => {
     writeConfig(await closedPort());
-    const r = await runHook('{not json', { AGENT_OFFICE_DEBUG: '1' });
+    const r = await runHook('{not json', { CLAWFICE_DEBUG: '1' });
     expect(r.code).toBe(0);
     expect(r.stdout).toBe('');
-    expect(r.stderr).toContain('agent-office-3d');
+    expect(r.stderr).toContain('clawfice');
   });
 
   it('can be imported without reading stdin or exiting', async () => {

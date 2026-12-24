@@ -7,13 +7,13 @@ body:
     attributes:
       value: |
         Adapters turn a provider's events into Clawfice `NormalizedEvent`s.
-        Read [docs/adapters.md](https://github.com/vitormenoli/agent-office-3d/blob/main/docs/adapters.md) first.
-        Planned: Codex, OpenCode, Gemini CLI, OpenClaw.
+        Read [docs/adapters.md](https://github.com/HunterP1729/clawfice/blob/main/docs/adapters.md) first.
+        Already there: Claude Code, Hermes, Codex, OpenClaw. Planned: OpenCode, Gemini CLI.
   - type: input
     id: provider
     attributes:
       label: Agent / provider
-      placeholder: e.g. Codex CLI, OpenCode, Gemini CLI, OpenClaw, Aider...
+      placeholder: e.g. OpenCode, Gemini CLI, Aider...
     validations:
       required: true
   - type: input

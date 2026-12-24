@@ -41,8 +41,8 @@ describe('clipboard helpers', () => {
   });
 
   it('strips prompts and comment lines from snippets', () => {
-    expect(commandsFromLines(['# comment', '> npm install', '$ npm start', 'cd agent-office-3d', ''])).toBe(
-      'npm install\nnpm start\ncd agent-office-3d',
+    expect(commandsFromLines(['# comment', '> npm install', '$ npm start', 'cd clawfice', ''])).toBe(
+      'npm install\nnpm start\ncd clawfice',
     );
   });
 

@@ -7,7 +7,7 @@
 //    Then removes every Clawfice hook (recorded installations + user settings),
 //    backing up each settings file first.
 // 2. Removes the copied hook script.
-// 3. Optionally deletes the data folder (~/.agent-office-3d): asks (default No),
+// 3. Optionally deletes the data folder (~/.clawfice): asks (default No),
 //    or deletes it directly with --purge-data.
 import fs from 'node:fs';
 import path from 'node:path';

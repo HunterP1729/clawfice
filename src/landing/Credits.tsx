@@ -1,15 +1,15 @@
 import { IS_PAGES_BUILD } from '../Router.tsx';
 import { useT } from '../i18n/index.ts';
-import { IconArrowUpRight, IconDiscord, IconGitHub, IconGlobe, Logo } from './icons.tsx';
-import { AUTHOR, DOCS, REPO_URL } from './links.ts';
+import { IconArrowUpRight, IconGitHub, IconGlobe, Logo } from './icons.tsx';
+import { AUTHOR, DOCS, ORIGINAL, REPO_URL } from './links.ts';
 import { buttonClass, CONTAINER, cx, ExternalLink, Reveal, Section } from './ui.tsx';
 
 export function Credits() {
   const t = useT();
   const links = [
-    { href: AUTHOR.site, label: t('landing.credits.site'), sub: 'vitormenoli.com', icon: <IconGlobe size={18} /> },
-    { href: AUTHOR.github, label: 'GitHub', sub: '@vitormenoli', icon: <IconGitHub size={18} /> },
-    { href: AUTHOR.discord, label: t('landing.credits.discord'), sub: 'discord.gg/bMq8GC7dJV', icon: <IconDiscord size={18} /> },
+    { href: REPO_URL, label: 'Clawfice', sub: 'HunterP1729/clawfice', icon: <IconGitHub size={18} /> },
+    { href: ORIGINAL.repo, label: 'Agent Office 3D', sub: 'vitormenoli/agent-office-3d', icon: <IconGitHub size={18} /> },
+    { href: ORIGINAL.site, label: ORIGINAL.name, sub: 'vitormenoli.com', icon: <IconGlobe size={18} /> },
   ];
   return (
     <Section id="credits" index="07" kicker={t('landing.credits.kicker')} title={t('landing.credits.title')}>
@@ -74,8 +74,12 @@ export function Footer() {
             </div>
             <p className="mt-3 text-sm text-ink-400">
               {t('landing.footer.madeBy')}{' '}
-              <ExternalLink href={AUTHOR.site} className="text-ink-200 underline-offset-4 hover:text-brand hover:underline">
+              <ExternalLink href={AUTHOR.github} className="text-ink-200 underline-offset-4 hover:text-brand hover:underline">
                 {AUTHOR.name}
+              </ExternalLink>
+              . {t('landing.footer.basedOn')}{' '}
+              <ExternalLink href={ORIGINAL.repo} className="text-ink-200 underline-offset-4 hover:text-brand hover:underline">
+                {ORIGINAL.name}
               </ExternalLink>
               . {t('landing.footer.mit')}
             </p>

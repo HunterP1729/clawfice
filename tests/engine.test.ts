@@ -128,6 +128,16 @@ describe('OfficeEngine — main agent lifecycle', () => {
 });
 
 describe('OfficeEngine — waiting & notifications', () => {
+  it('keeps waiting when the start of the same call is reported after the request for approval', () => {
+    const { engine, main } = setup();
+    engine.ingest(ev('prompt.submit', T0));
+    engine.ingest(ev('permission.request', T0 + 100, { toolName: 'Bash' }));
+    engine.ingest(ev('tool.start', T0 + 150, { toolName: 'Bash' }));
+    expect(main().state).toBe('waiting');
+    engine.ingest(ev('tool.start', T0 + 200, { toolName: 'Read' }));
+    expect(main().state).toBe('working');
+  });
+
   it('permission.request -> waiting, tool.end resumes working', () => {
     const { engine, main } = setup();
     engine.ingest(ev('tool.start', T0, { toolName: 'Bash' }));

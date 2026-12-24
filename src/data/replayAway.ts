@@ -3,7 +3,7 @@ import { useOfficeStore } from '../state/store.ts';
 import { activeReplay, reportSince } from './replay.ts';
 
 export const AWAY_MS = 10 * 60_000;
-export const LAST_SEEN_KEY = 'agent-office-3d:lastSeen:v1';
+export const LAST_SEEN_KEY = 'clawfice:lastSeen:v1';
 const BEAT_MS = 20_000;
 
 function readLastSeen(): number | null {

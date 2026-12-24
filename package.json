@@ -1,21 +1,27 @@
 {
   "name": "clawfice",
-  "version": "0.2.0",
-  "description": "Your AI agents. Your virtual office. Watch AI coding agents (Claude Code and more) work as characters in a 3D office, in real time.",
-  "author": "Vitor Menoli (https://vitormenoli.com/)",
+  "version": "0.3.0",
+  "description": "Your AI agents. Your virtual office. Watch AI coding agents (Claude Code, Hermes, Codex, OpenClaw) work as characters in a 3D office, in real time.",
+  "author": "Hunter Parsons (https://github.com/HunterP1729)",
+  "contributors": [
+    "Vitor Menoli (https://vitormenoli.com/)"
+  ],
   "license": "MIT",
   "type": "module",
   "private": true,
-  "homepage": "https://vitormenoli.github.io/agent-office-3d/",
+  "homepage": "https://hunterp1729.github.io/clawfice/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vitormenoli/agent-office-3d.git"
+    "url": "git+https://github.com/HunterP1729/clawfice.git"
   },
   "bugs": {
-    "url": "https://github.com/vitormenoli/agent-office-3d/issues"
+    "url": "https://github.com/HunterP1729/clawfice/issues"
   },
   "keywords": [
     "claude-code",
+    "codex",
+    "hermes-agent",
+    "openclaw",
     "ai-agents",
     "threejs",
     "react-three-fiber",
@@ -47,6 +53,7 @@
     "simulate": "node scripts/simulate-events.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:agents": "node tests/live/agents.mjs",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build && npm run build:pages"

@@ -4,10 +4,10 @@ import { DOCS } from './links.ts';
 import { cx, ExternalLink, Reveal, Section } from './ui.tsx';
 
 const STAGES = [
-  { id: 'hooks', code: '~/.agent-office-3d/bin/claude-code-hook.mjs' },
-  { id: 'service', code: 'POST 127.0.0.1:4317/api/events/claude-code' },
-  { id: 'socket', code: 'ws://127.0.0.1:4317/ws' },
-  { id: 'office', code: 'http://127.0.0.1:4317/#/office' },
+  { id: 'hooks', code: '~/.clawfice/bin/claude-code-hook.mjs' },
+  { id: 'service', code: 'POST 127.0.0.1:4327/api/events/claude-code' },
+  { id: 'socket', code: 'ws://127.0.0.1:4327/ws' },
+  { id: 'office', code: 'http://127.0.0.1:4327/#/office' },
 ] as const;
 
 /** Animated connector between two pipeline stages (horizontal on desktop, vertical on mobile). */

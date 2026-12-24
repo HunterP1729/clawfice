@@ -60,7 +60,7 @@ const events = (body: string) =>
 
 beforeAll(async () => {
   restoreHome = isolateHome().restore;
-  const tmp = makeTempDir('agent-office-chat-');
+  const tmp = makeTempDir('clawfice-chat-');
   cleanupDir = tmp.cleanup;
   projectDir = tmp.dir;
   server = await startServer({ port: 0, token: TOKEN, staticDir: null, quiet: true, chat: true, chatAdapters: [echoAdapter] });
@@ -235,7 +235,7 @@ describe('Claude Code chat adapter', () => {
     expect(rec.args?.[rec.args.indexOf('--resume') + 1]).toBe(SESSION);
     expect(rec.opts?.shell).toBe(false);
     expect(rec.opts?.cwd).toBe(projectDir);
-    expect((rec.opts?.env as Record<string, string>).AGENT_OFFICE_DISABLED).toBe('1');
+    expect((rec.opts?.env as Record<string, string>).CLAWFICE_DISABLED).toBe('1');
     // The message goes through stdin, never through the argument list.
     expect(rec.stdin).toBe(buildPrompt({ message: 'what are you doing?', history: [{ role: 'agent', text: 'hello' }] }));
     expect(rec.args?.join(' ')).not.toContain('what are you doing');

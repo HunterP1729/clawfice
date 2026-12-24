@@ -77,7 +77,7 @@ function hello(agents: AgentSnapshot[]): ServerMessage {
 function makeConn() {
   const store = useOfficeStore.getState();
   return new LiveConnection({
-    url: 'ws://127.0.0.1:4317/ws',
+    url: 'ws://127.0.0.1:4327/ws',
     sink: store,
     createSocket: (url) => new MockSocket(url),
     random: () => 0.5, // no jitter
@@ -98,7 +98,7 @@ afterEach(() => {
 
 describe('LiveConnection', () => {
   it('builds the socket URL from the page location', () => {
-    expect(liveSocketUrl({ protocol: 'http:', host: '127.0.0.1:4317' })).toBe('ws://127.0.0.1:4317/ws');
+    expect(liveSocketUrl({ protocol: 'http:', host: '127.0.0.1:4327' })).toBe('ws://127.0.0.1:4327/ws');
     expect(liveSocketUrl({ protocol: 'https:', host: 'example.test' })).toBe('wss://example.test/ws');
   });
 

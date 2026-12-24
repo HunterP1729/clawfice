@@ -24,7 +24,7 @@ claude -p --resume <session id> --fork-session --no-session-persistence \
 - `--no-session-persistence`: the copy is thrown away; it does not show up in `claude --resume`.
 - `--tools Read,Grep,Glob` + `--strict-mcp-config`: **read-only**. No shell, no edits, no MCP
   servers.
-- `AGENT_OFFICE_DISABLED=1` is set for the copy, so its own hooks don't add a new character.
+- `CLAWFICE_DISABLED=1` is set for the copy, so its own hooks don't add a new character.
 - The `claude` executable is started **without a shell**, with arguments as an array and your
   message on stdin — nothing you type is interpolated into a command line.
 
@@ -33,13 +33,13 @@ Each message costs tokens like any Claude Code prompt (the copy re-reads the ses
 
 ## Turn it on
 
-Add `"chat": true` to `~/.agent-office-3d/config.json` and restart `npm start`:
+Add `"chat": true` to `~/.clawfice/config.json` and restart `npm start`:
 
 ```json
 {
   "version": 1,
   "host": "127.0.0.1",
-  "port": 4317,
+  "port": 4327,
   "token": "<random>",
   "chat": true
 }

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-24
+
+First release as Clawfice.
+
 ### Changed
 
 - **New decor.** Raw concrete walls with ribs and deep window fins, polished concrete floors, slab
@@ -16,8 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A **ticker** along the back wall shows who is in the office and what state they are in.
 - Puzzles around the office: a knight's tour, a Truchet maze, Pythagoras and a Soma cube.
 - **The project is now called Clawfice**, a fork of Agent Office 3D, with its own logo: a concrete
-  block with a round chamber, a sun inside, and a slanted light shaft that makes the claw. The data folder,
-  hook marker, environment variables and settings keep their names, so nothing needs reinstalling.
+  block with a round chamber, a sun inside, and a slanted light shaft that makes the claw. It
+  has its own data folder (`~/.clawfice`), port (4327), hook marker and `CLAWFICE_*` variables, so it
+  can run next to Agent Office 3D. Coming from there, run `npm run setup` once.
 - The office has walls on all four sides. Seen from above, the ones in front are cut low so they
   hide nobody; the roof is only there in first person and in the agent's view.
 - The language switch is a dropdown.
@@ -29,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `npm run test:agents` runs the real Claude Code, Hermes, Codex and OpenClaw against a scripted model,
+  without an account or cost. A workflow repeats it every week with the newest versions.
+- `npm start` builds again after an update and refreshes the copied hooks.
+- A test counts from when it started, so a late report can't make later changes look tested.
+- An agent that asks for approval stays *waiting* when the start of that call is reported late.
 - **Hermes, Codex and OpenClaw** join the office, with the same proof of done, collisions and stuck
   detection as Claude Code. See `docs/other-agents.md`.
 - **Collision radar across git worktrees**: agents that change the same file in separate worktrees
@@ -39,11 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Review desk**: finished work lands in a tray and a sidebar tab, riskiest first.
 - **While you were away**: a 30-second replay of what you missed that stops at failures, clashes and
   unproven work. The service keeps the last 24 hours of events in memory only.
-- Run `npm run hooks:install` again to update the Claude Code hook for these.
 - **Stuck detector**: flags an agent that makes the same call 5 times without a new edit, fails the
   same check 4 times, has 4 tool failures in a row, or goes quiet for 10 minutes mid-task. The hook
-  identifies calls by a keyed hash, never the command; `"stuckDetector": false` sends none. Run
-  `npm run hooks:install` again to update the hook.
+  identifies calls by a keyed hash, never the command; `"stuckDetector": false` sends none.
 - **Lighting** setting: Auto (follows your clock), Day, Sunset and Night, with lamp glow, window
   beams, drifting dust and contact shadows. First person now has a ceiling and four walls.
 
@@ -57,7 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ping-pong, arcades and a hamster wheel. They use the rest of the office only when it is full.
 - **Collision radar**: a red link between agents that changed the same file in the last 15 minutes,
   a sidebar alert and an activity entry. The hook identifies files by a keyed hash, never a path;
-  `"collisionRadar": false` turns it off. Run `npm run hooks:install` again to update the hook.
+  `"collisionRadar": false` turns it off.
 
 ## [0.2.0] — 2026-12-15
 
@@ -126,6 +134,7 @@ First public release.
 - **CI** (Ubuntu Node 22/24, Windows Node 22) and GitHub Pages deployment workflows, issue and PR
   templates, Dependabot.
 
-[Unreleased]: https://github.com/vitormenoli/agent-office-3d/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/HunterP1729/clawfice/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/HunterP1729/clawfice/releases/tag/v0.3.0
 [0.2.0]: https://github.com/vitormenoli/agent-office-3d/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/vitormenoli/agent-office-3d/releases/tag/v0.1.0

@@ -114,7 +114,7 @@ await ctx.watch();
 
 // Vite's own CLI through this Node binary: no shell, no npx.cmd, no quoting issues with
 // spaces in the repository path, and taskkill/kill reach the real process.
-// vite.config.ts proxies /api and /ws to $AGENT_OFFICE_PORT, else the config.json port.
+// vite.config.ts proxies /api and /ws to $CLAWFICE_PORT, else the config.json port.
 const VITE_BIN = path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
 const vite = spawn(process.execPath, [VITE_BIN], {
   cwd: ROOT,
@@ -123,7 +123,7 @@ const vite = spawn(process.execPath, [VITE_BIN], {
   env: {
     ...process.env,
     FORCE_COLOR: useColor ? '1' : '0',
-    ...(portOverride ? { AGENT_OFFICE_PORT: portOverride } : {}),
+    ...(portOverride ? { CLAWFICE_PORT: portOverride } : {}),
   },
 });
 pipeLines(vite.stdout, 'vite');

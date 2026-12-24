@@ -11,10 +11,10 @@ import path from 'node:path';
 import { backupsDir, binDir, claudeConfigDir, configPath, dataDir, toPosixPath } from './paths.mjs';
 
 /** Argument appended to our hook command; identifies handlers we own. */
-export const MARKER_FLAG = '--agent-office-3d';
+export const MARKER_FLAG = '--clawfice';
 
 /** Hook events Clawfice listens to (Claude Code >= 2.1). */
-export const AGENT_OFFICE_EVENTS = Object.freeze([
+export const CLAWFICE_EVENTS = Object.freeze([
   'SessionStart',
   'SessionEnd',
   'UserPromptSubmit',
@@ -150,11 +150,11 @@ const MARKER_FLAG_AT_END = new RegExp(`(^|\\s)${MARKER_FLAG}\\s*$`);
 
 /**
  * True when a hook handler was installed by Clawfice.
- * Only the exact shape we generate counts (command ending with " --agent-office-3d"):
- * a user's own hook that merely mentions "agent-office-3d" (e.g. a script inside a
- * clone of this repo, or a path under ~/.agent-office-3d) is never touched.
+ * Only the exact shape we generate counts (command ending with " --clawfice"):
+ * a user's own hook that merely mentions "clawfice" (e.g. a script inside a
+ * clone of this repo, or a path under ~/.clawfice) is never touched.
  */
-export function isAgentOfficeHandler(handler) {
+export function isClawficeHandler(handler) {
   return (
     isPlainObject(handler) &&
     (handler.type === undefined || handler.type === 'command') &&
@@ -172,7 +172,7 @@ export function buildHookCommand(hookScriptPath, provider = 'claude-code') {
   if (/["`$\r\n]/.test(p)) {
     throw new SettingsError(
       `The hook path "${p}" contains characters (" \` $) that cannot be quoted safely for every shell. ` +
-        'Set AGENT_OFFICE_HOME to a simpler folder inside your user profile (e.g. %LOCALAPPDATA%\\agent-office-3d or ~/.agent-office-3d) and try again.',
+        'Set CLAWFICE_HOME to a simpler folder inside your user profile (e.g. %LOCALAPPDATA%\\clawfice or ~/.clawfice) and try again.',
       { code: 'UNSAFE_PATH' },
     );
   }
@@ -180,20 +180,20 @@ export function buildHookCommand(hookScriptPath, provider = 'claude-code') {
 }
 
 /** Number of Clawfice handlers in a settings object. */
-export function countAgentOfficeHooks(settings) {
+export function countClawficeHooks(settings) {
   if (!isPlainObject(settings) || !isPlainObject(settings.hooks)) return 0;
   let n = 0;
   for (const groups of Object.values(settings.hooks)) {
     if (!Array.isArray(groups)) continue;
     for (const g of groups) {
-      if (isPlainObject(g) && Array.isArray(g.hooks)) n += g.hooks.filter(isAgentOfficeHandler).length;
+      if (isPlainObject(g) && Array.isArray(g.hooks)) n += g.hooks.filter(isClawficeHandler).length;
     }
   }
   return n;
 }
 
-export function hasAgentOfficeHooks(settings) {
-  return countAgentOfficeHooks(settings) > 0;
+export function hasClawficeHooks(settings) {
+  return countClawficeHooks(settings) > 0;
 }
 
 /**
@@ -203,7 +203,7 @@ export function hasAgentOfficeHooks(settings) {
  * - "hooks" is dropped only if we emptied it
  * Everything else (other keys, other hooks, order) is preserved.
  */
-export function removeAgentOfficeHooks(settings) {
+export function removeClawficeHooks(settings) {
   const out = clone(isPlainObject(settings) ? settings : {});
   if (!isPlainObject(out.hooks)) return out;
   let removedAny = false;
@@ -213,9 +213,9 @@ export function removeAgentOfficeHooks(settings) {
     let removedHere = false;
     const kept = [];
     for (const g of groups) {
-      if (isPlainObject(g) && Array.isArray(g.hooks) && g.hooks.some(isAgentOfficeHandler)) {
+      if (isPlainObject(g) && Array.isArray(g.hooks) && g.hooks.some(isClawficeHandler)) {
         removedHere = true;
-        const rest = g.hooks.filter((h) => !isAgentOfficeHandler(h));
+        const rest = g.hooks.filter((h) => !isClawficeHandler(h));
         if (rest.length > 0) kept.push({ ...g, hooks: rest });
       } else {
         kept.push(g);
@@ -231,7 +231,7 @@ export function removeAgentOfficeHooks(settings) {
 }
 
 /** The handler group we add for every event. */
-export function agentOfficeHookGroup(command, event) {
+export function clawficeHookGroup(command, event) {
   const provider = command.includes('--provider=codex') ? 'codex' : 'claude-code';
   const timeout = provider === 'codex' && CODEX_SHORT_EVENTS.has(event) ? CODEX_SHORT_TIMEOUT_SECONDS : HOOK_TIMEOUT_SECONDS;
   return { hooks: [{ type: 'command', command, async: !AWAITED[provider].has(event), timeout }] };
@@ -241,11 +241,11 @@ export function agentOfficeHookGroup(command, event) {
  * Return a copy of `settings` with exactly one Clawfice handler group per event
  * (idempotent: existing Clawfice handlers are removed first).
  */
-export function addAgentOfficeHooks(settings, command, events = AGENT_OFFICE_EVENTS) {
+export function addClawficeHooks(settings, command, events = CLAWFICE_EVENTS) {
   if (typeof command !== 'string' || !MARKER_FLAG_AT_END.test(command)) {
     throw new SettingsError('Internal error: hook command must contain the Clawfice marker.', { code: 'BAD_COMMAND' });
   }
-  const out = removeAgentOfficeHooks(settings);
+  const out = removeClawficeHooks(settings);
   if (out.hooks !== undefined && !isPlainObject(out.hooks)) {
     throw new SettingsError('"hooks" in this settings file is not an object; refusing to modify it. Nothing was changed.', {
       code: 'INVALID_HOOKS',
@@ -259,15 +259,15 @@ export function addAgentOfficeHooks(settings, command, events = AGENT_OFFICE_EVE
         code: 'INVALID_HOOKS',
       });
     }
-    out.hooks[event] = [...(existing ?? []), agentOfficeHookGroup(command, event)];
+    out.hooks[event] = [...(existing ?? []), clawficeHookGroup(command, event)];
   }
   return out;
 }
 
 /** Just the "hooks" entries Clawfice adds (for --dry-run / docs). */
-export function agentOfficeHooksBlock(command) {
+export function clawficeHooksBlock(command) {
   const hooks = {};
-  for (const event of AGENT_OFFICE_EVENTS) hooks[event] = [agentOfficeHookGroup(command, event)];
+  for (const event of CLAWFICE_EVENTS) hooks[event] = [clawficeHookGroup(command, event)];
   return { hooks };
 }
 
@@ -299,7 +299,7 @@ export function backupFile(file) {
     fs.copyFileSync(file, target);
   } else {
     const marker = {
-      agentOffice3dBackup: true,
+      clawficeBackup: true,
       originalPath: path.resolve(file),
       existed: false,
       note: 'The settings file did not exist before Clawfice modified it. To restore, delete it.',
@@ -336,7 +336,7 @@ export function writeSettingsAtomic(file, obj) {
   const dir = path.dirname(real);
   fs.mkdirSync(dir, { recursive: true });
   const text = JSON.stringify(obj, null, 2) + '\n';
-  const tmp = path.join(dir, `.${path.basename(real)}.agent-office-3d.${process.pid}.${Date.now()}.tmp`);
+  const tmp = path.join(dir, `.${path.basename(real)}.clawfice.${process.pid}.${Date.now()}.tmp`);
   fs.writeFileSync(tmp, text, { mode: mode ?? 0o600 });
   if (mode !== undefined) {
     try {
@@ -427,7 +427,7 @@ function isEmptyDir(dir) {
 /**
  * Delete what Clawfice keeps in dataDir() (config.json, installations.json,
  * bin/<hook script>, backups/ and our leftover tmp files), then the folder itself
- * ONLY if it ended up empty. Never deletes the folder recursively: AGENT_OFFICE_HOME
+ * ONLY if it ended up empty. Never deletes the folder recursively: CLAWFICE_HOME
  * may point to a folder that also holds the user's own files.
  * @returns {{ dir: string, removedDir: boolean, kept: string[] }}
  */
@@ -439,7 +439,7 @@ export function purgeDataDir() {
   for (const p of ['claude-code', ...OTHER_PROVIDERS]) fs.rmSync(path.join(binDir(), hookFileName(p)), { force: true });
   if (isEmptyDir(binDir())) fs.rmdirSync(binDir());
   fs.rmSync(backupsDir(), { recursive: true, force: true });
-  const ownTmp = /^\.(config|installations)\.json\.agent-office-3d\.\d+\.\d+\.tmp$/;
+  const ownTmp = /^\.(config|installations)\.json\.clawfice\.\d+\.\d+\.tmp$/;
   for (const name of fs.readdirSync(dir)) {
     if (ownTmp.test(name)) fs.rmSync(path.join(dir, name), { force: true });
   }

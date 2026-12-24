@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 // npm start: build if needed, start the local service, open the office in the browser.
 //
-// Own flags:   --no-open           don't open the browser (also: CI or AGENT_OFFICE_NO_OPEN env)
+// Own flags:   --no-open           don't open the browser (also: CI or CLAWFICE_NO_OPEN env)
 //              --rebuild           force "npm run build" first
-// Every other argument (e.g. --port 4318, --verbose) is forwarded to the service.
+// Every other argument (e.g. --port 4328, --verbose) is forwarded to the service.
 //
 // Keep this file dependency-free and syntax-conservative: it must print a clear
 // message on old Node versions instead of crashing.
 import { spawn } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,13 +32,12 @@ if (nodeTooOld()) {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SERVER_BUNDLE = path.join(ROOT, 'dist-server', 'server.mjs');
-const UI_INDEX = path.join(ROOT, 'dist', 'index.html');
 
-const { configPath, ensureConfig, effectivePort } = await import('./lib/paths.mjs');
-const { checkPort, missingDependencies, portBusyMessage, probeAgentOffice } = await import('./lib/preflight.mjs');
+const { binDir, configPath, ensureConfig, effectivePort } = await import('./lib/paths.mjs');
+const { buildIsOutdated, checkPort, missingDependencies, portBusyMessage, probeClawfice, refreshHookCopies } = await import('./lib/preflight.mjs');
 
 const rawArgs = process.argv.slice(2);
-const noOpen = rawArgs.includes('--no-open') || Boolean(process.env.CI) || Boolean(process.env.AGENT_OFFICE_NO_OPEN);
+const noOpen = rawArgs.includes('--no-open') || Boolean(process.env.CI) || Boolean(process.env.CLAWFICE_NO_OPEN);
 const forceBuild = rawArgs.includes('--rebuild');
 const forwarded = rawArgs.filter((a) => a !== '--no-open' && a !== '--rebuild');
 
@@ -56,7 +54,7 @@ try {
   cfg = ensureConfig();
 } catch (err) {
   console.error(`\n  Could not read or create ${configPath()}: ${err instanceof Error ? err.message : String(err)}`);
-  console.error('  Check that the folder is writable, or set AGENT_OFFICE_HOME to another folder.\n');
+  console.error('  Check that the folder is writable, or set CLAWFICE_HOME to another folder.\n');
   process.exit(1);
 }
 const portArg = Number(flagValue('--port'));
@@ -69,8 +67,8 @@ const baseUrl = `http://${probeHost}:${port}`;
 const officeUrl = `${baseUrl}/#/office`;
 
 async function health(timeoutMs = 1000) {
-  const probe = await probeAgentOffice(baseUrl, timeoutMs);
-  return probe.kind === 'agent-office' ? probe.body : null;
+  const probe = await probeClawfice(baseUrl, timeoutMs);
+  return probe.kind === 'clawfice' ? probe.body : null;
 }
 
 function indent(text) {
@@ -116,6 +114,7 @@ const existing = await health();
 if (existing) {
   console.log(`\n  Clawfice v${existing.version} is already running at ${baseUrl}`);
   console.log(`  Office: ${officeUrl}\n`);
+  if (forceBuild || buildIsOutdated(ROOT)) console.log('  It runs an older build. Stop it (Ctrl+C in its terminal), then run "npm start" again to update.\n');
   openBrowser(officeUrl);
   process.exit(0);
 }
@@ -123,7 +122,7 @@ if (existing) {
 // Something else on our port? Say so clearly instead of building and failing later.
 const portState = await checkPort(port, bindHost);
 if (portState === 'in-use') {
-  // Re-check once: an Clawfice service may have just finished starting.
+  // Re-check once: a Clawfice service may have just finished starting.
   if (await health(1500)) {
     console.log(`\n  Clawfice is already running at ${baseUrl}\n  Office: ${officeUrl}\n`);
     openBrowser(officeUrl);
@@ -137,7 +136,12 @@ if (portState === 'denied') {
   process.exit(1);
 }
 
-const needsBuild = forceBuild || !fs.existsSync(UI_INDEX) || !fs.existsSync(SERVER_BUNDLE);
+const needsBuild = forceBuild || buildIsOutdated(ROOT);
+try {
+  refreshHookCopies(path.join(ROOT, 'integrations', 'claude-code', 'hook.mjs'), binDir());
+} catch {
+  // The old copies keep working.
+}
 // The built service only needs "ws" at runtime; building needs the full toolchain.
 const missing = needsBuild ? missingDependencies(ROOT) : missingDependencies(ROOT, ['ws']);
 if (missing.length > 0) {
@@ -149,7 +153,7 @@ if (missing.length > 0) {
 }
 
 if (needsBuild) {
-  console.log('\n  First run (or missing build): building Clawfice. This takes a moment...\n');
+  console.log('\n  First run or new version: building Clawfice. This takes a moment...\n');
   const code = await run('npm run build');
   if (code !== 0) {
     console.error('\n  Build failed. Fix the errors above, then run "npm start" again.\n');

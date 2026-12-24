@@ -5,13 +5,12 @@
 //
 // Steps: check Node/npm -> dependencies ("npm install" if missing) -> build -> local config -> detect
 // Claude Code -> (optional) hook installation -> next steps.
-import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { configPath, effectivePort, ensureConfig } from './lib/paths.mjs';
-import { missingDependencies } from './lib/preflight.mjs';
+import { buildIsOutdated, missingDependencies } from './lib/preflight.mjs';
 import { SettingsError, userSettingsFile } from './lib/claude-settings.mjs';
 import { UserAbort, detectClaude, installHooks, reportClaude } from './hooks.mjs';
 import { ask, banner, c, choose, cmd, fail, hint, info, isInteractive, log, ok, step } from './lib/ui.mjs';
@@ -94,19 +93,24 @@ async function installStep(opts) {
         hint: userSettingsFile(),
       },
       { label: 'One project', hint: 'writes <project>/.claude/settings.local.json (not committed to git)' },
-      { label: 'Skip for now', hint: 'you can run "npm run hooks:install" later' },
+      { label: 'Skip for now', hint: 'the office stays empty until you run "npm run hooks:install"' },
     ], 2);
     if (idx === 2) {
-      info(`Skipped. Install later with ${cmd('npm run hooks:install')}`);
+      info(`Skipped: your agents will not appear yet. Connect them with ${cmd('npm run hooks:install')}`);
       return 'skipped';
     }
     if (idx === 0) {
       scope = 'user';
     } else {
       scope = 'project';
-      const def = path.resolve(project || process.cwd());
-      const answer = await ask(`Project folder ${c.dim(`[${def}]`)}:`);
+      // Clawfice's own folder is where setup runs, but hardly ever the project meant.
+      const def = project ? path.resolve(project) : undefined;
+      const answer = await ask(`Project folder${def ? ` ${c.dim(`[${def}]`)}` : ' (full path)'}:`);
       project = answer ? path.resolve(answer) : def;
+      if (!project) {
+        info(`No folder given: skipped. Connect a project later with ${cmd('npm run hooks:install')}`);
+        return 'skipped';
+      }
     }
   }
   const r = await installHooks({ scope, project, shared: opts.shared, yes: opts.yes, checkClaude: false });
@@ -164,9 +168,8 @@ async function main(argv) {
 
   // [3] build
   step(3, TOTAL, 'Building the app');
-  const built = fs.existsSync(path.join(ROOT, 'dist', 'index.html')) && fs.existsSync(path.join(ROOT, 'dist-server', 'server.mjs'));
-  if (built && !opts.rebuild) {
-    ok('Build found (use --rebuild to rebuild).');
+  if (!opts.rebuild && !buildIsOutdated(ROOT)) {
+    ok('The build is up to date.');
   } else {
     info('Running "npm run build" (this can take a minute)...');
     const code = await runBuild();
@@ -186,7 +189,7 @@ async function main(argv) {
     cfg = ensureConfig();
   } catch (err) {
     fail(`Could not create ${configPath()}: ${err instanceof Error ? err.message : String(err)}`);
-    hint('Check that your home folder is writable, or set AGENT_OFFICE_HOME to another folder.');
+    hint('Check that your home folder is writable, or set CLAWFICE_HOME to another folder.');
     return 1;
   }
   ok(`Config: ${configPath()}`);
@@ -196,7 +199,7 @@ async function main(argv) {
   step(5, TOTAL, 'Detecting Claude Code');
   const claude = detectClaude();
   reportClaude(claude);
-  if (claude.skipped) info('Claude Code check skipped (AGENT_OFFICE_SKIP_CLAUDE_CHECK=1).');
+  if (claude.skipped) info('Claude Code check skipped (CLAWFICE_SKIP_CLAUDE_CHECK=1).');
 
   // [6] hooks
   step(6, TOTAL, 'Claude Code hooks');

@@ -20,10 +20,10 @@ import {
   CODEX_SCOPE,
   OTHER_PROVIDERS,
   SettingsError,
-  addAgentOfficeHooks,
+  addClawficeHooks,
   backupFile,
   buildHookCommand,
-  countAgentOfficeHooks,
+  countClawficeHooks,
   hookFileName,
   readSettings,
   recordInstallation,
@@ -133,7 +133,7 @@ const AGENTS = {
     name: 'Codex',
     connected() {
       try {
-        return countAgentOfficeHooks(readSettings(codexHooksFile())) > 0;
+        return countClawficeHooks(readSettings(codexHooksFile())) > 0;
       } catch {
         return false;
       }
@@ -148,7 +148,7 @@ const AGENTS = {
     install() {
       const file = codexHooksFile();
       const existed = fs.existsSync(file);
-      const next = addAgentOfficeHooks(readSettings(file), buildHookCommand(hookPath('codex'), 'codex'), CODEX_EVENTS);
+      const next = addClawficeHooks(readSettings(file), buildHookCommand(hookPath('codex'), 'codex'), CODEX_EVENTS);
       copyHook('codex');
       const backup = backupFile(file);
       ok(`Backup saved: ${backup}`);

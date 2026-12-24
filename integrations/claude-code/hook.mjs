@@ -7,7 +7,7 @@
 //
 // Guarantees (this script must never interfere with Claude Code):
 //   - always exits with code 0 and never writes to stdout
-//   - writes to stderr only when AGENT_OFFICE_DEBUG=1
+//   - writes to stderr only when CLAWFICE_DEBUG=1
 //   - stdin is capped at 1 MiB / 3 s, the HTTP request at 1.5 s
 //   - every error is swallowed; if the service is not running nothing happens
 //   - prompts, tool inputs/outputs, messages, transcript paths and raw error
@@ -19,10 +19,10 @@
 //   - with "shareIdeas": true, lines an agent marks "IDEA:" and the short
 //     summary of agent-to-agent messages are sent too (off by default)
 //
-// Config: $AGENT_OFFICE_HOME/config.json, else <this script dir>/../config.json
-// when installed in <data dir>/bin, else ~/.agent-office-3d/config.json.
-// Env: AGENT_OFFICE_DISABLED=1 (no-op), AGENT_OFFICE_PORT (port override),
-//      AGENT_OFFICE_DEBUG=1 (diagnostics to stderr, never payload contents).
+// Config: $CLAWFICE_HOME/config.json, else <this script dir>/../config.json
+// when installed in <data dir>/bin, else ~/.clawfice/config.json.
+// Env: CLAWFICE_DISABLED=1 (no-op), CLAWFICE_PORT (port override),
+//      CLAWFICE_DEBUG=1 (diagnostics to stderr, never payload contents).
 //
 // Arguments:
 //   --provider=<id>    who sends the events: claude-code (default), codex, hermes, openclaw.
@@ -30,7 +30,7 @@
 //                      so the same whitelist decides what leaves this process.
 //   --stream           stay open and read one {"ts", "raw"} JSON object per line until the end
 //                      of stdin (used by in-process plugins: one Node start instead of many)
-//   --agent-office-3d  no effect: marks the command as ours for the uninstaller
+//   --clawfice  no effect: marks the command as ours for the uninstaller
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -43,7 +43,7 @@ const MAX_STDIN_BYTES = 1024 * 1024;
 const STDIN_TIMEOUT_MS = 3000;
 const POST_TIMEOUT_MS = 1500;
 const HARD_EXIT_MS = 5000;
-const TOKEN_HEADER = 'x-agent-office-token';
+const TOKEN_HEADER = 'x-clawfice-token';
 
 /** Set by the translators below; symbols, so no event read from stdin can carry them. */
 const CHANGED_FILES = Symbol('changed files');
@@ -746,9 +746,9 @@ export function createTranslator(provider) {
 /* --------------------------------- runtime --------------------------------- */
 
 function debug(message) {
-  if (process.env.AGENT_OFFICE_DEBUG === '1') {
+  if (process.env.CLAWFICE_DEBUG === '1') {
     try {
-      process.stderr.write(`[agent-office-3d hook] ${message}\n`);
+      process.stderr.write(`[clawfice hook] ${message}\n`);
     } catch {}
   }
 }
@@ -763,19 +763,19 @@ function readJsonFile(file) {
 
 function loadConfig() {
   const candidates = [];
-  const home = process.env.AGENT_OFFICE_HOME;
+  const home = process.env.CLAWFICE_HOME;
   if (home && home.trim()) {
     candidates.push(path.join(path.resolve(home), 'config.json'));
   } else {
     const scriptDir = path.dirname(fileURLToPath(import.meta.url));
     if (path.basename(scriptDir) === 'bin') candidates.push(path.join(scriptDir, '..', 'config.json'));
-    candidates.push(path.join(os.homedir(), '.agent-office-3d', 'config.json'));
+    candidates.push(path.join(os.homedir(), '.clawfice', 'config.json'));
   }
   for (const file of candidates) {
     const cfg = readJsonFile(file);
     if (!isPlainObject(cfg) || typeof cfg.token !== 'string' || !/^[a-f0-9]{32,128}$/.test(cfg.token)) continue;
-    let port = Number.isInteger(cfg.port) && cfg.port > 0 && cfg.port < 65536 ? cfg.port : 4317;
-    const envPort = Number(process.env.AGENT_OFFICE_PORT);
+    let port = Number.isInteger(cfg.port) && cfg.port > 0 && cfg.port < 65536 ? cfg.port : 4327;
+    const envPort = Number(process.env.CLAWFICE_PORT);
     if (Number.isInteger(envPort) && envPort > 0 && envPort < 65536) port = envPort;
     return {
       port,
@@ -901,10 +901,10 @@ async function main() {
   const provider = argv.find((a) => a.startsWith('--provider='))?.slice('--provider='.length) ?? 'claude-code';
   const translate = createTranslator(provider);
   if (!translate) return debug('unknown provider');
-  if (process.env.AGENT_OFFICE_DISABLED === '1') return debug('disabled via AGENT_OFFICE_DISABLED=1');
+  if (process.env.CLAWFICE_DISABLED === '1') return debug('disabled via CLAWFICE_DISABLED=1');
   if (argv.includes('--stream')) return stream(provider, translate);
-  // Taken first: the order of edits and tests matters, and reading stdin takes time.
-  const ts = Date.now();
+  // When this process started: the order of edits and tests matters, and loading and reading take time.
+  const ts = Math.round(performance.timeOrigin);
   const text = await readStdin();
   if (!text || !text.trim()) return debug('empty or oversized stdin');
   let raw;

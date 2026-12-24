@@ -3,7 +3,7 @@
 This guide installs Clawfice and connects it to Claude Code. Windows (PowerShell) comes
 first; macOS and Linux follow. The commands are the same everywhere — only prerequisites differ.
 
-> Just want to look? The [hosted demo](https://vitormenoli.github.io/agent-office-3d/) runs
+> Just want to look? The [hosted demo](https://hunterp1729.github.io/clawfice/) runs
 > entirely in your browser and needs no installation.
 
 ## Prerequisites
@@ -39,8 +39,8 @@ claude --version
 2. **Clone and install**:
 
    ```powershell
-   git clone https://github.com/vitormenoli/agent-office-3d.git
-   cd agent-office-3d
+   git clone https://github.com/HunterP1729/clawfice.git
+   cd clawfice
    npm install
    ```
 
@@ -74,15 +74,15 @@ claude --version
 Notes for Windows:
 
 - Claude Code runs hooks through its own shell (Git Bash when available, otherwise PowerShell
-  depending on your setup). The hook command is `node "C:/Users/you/.agent-office-3d/bin/claude-code-hook.mjs" --agent-office-3d`
+  depending on your setup). The hook command is `node "C:/Users/you/.clawfice/bin/claude-code-hook.mjs" --clawfice`
   — forward slashes and quotes make it work in both. `node` must be on the `PATH` of that shell:
   run `node --version` in Git Bash to confirm.
 - The service listens on `127.0.0.1` only, so Windows Defender Firewall should not need an
   exception. If it asks anyway, you can deny access to public networks.
 - Paths with spaces or non-ASCII characters in your user folder are supported. If you ever hit a
-  path issue, set `AGENT_OFFICE_HOME` to a simple folder **inside your user profile**, such as
-  `%LOCALAPPDATA%\agent-office-3d`, and run setup again. Do not use a new folder directly under
-  `C:\` (like `C:\agent-office`): it inherits permissions that let every signed-in user modify it,
+  path issue, set `CLAWFICE_HOME` to a simple folder **inside your user profile**, such as
+  `%LOCALAPPDATA%\clawfice`, and run setup again. Do not use a new folder directly under
+  `C:\` (like `C:\clawfice`): it inherits permissions that let every signed-in user modify it,
   so another account could replace the hook script that Claude Code runs as you, or read your
   token.
 
@@ -94,8 +94,8 @@ Notes for Windows:
 2. Then:
 
    ```bash
-   git clone https://github.com/vitormenoli/agent-office-3d.git
-   cd agent-office-3d
+   git clone https://github.com/HunterP1729/clawfice.git
+   cd clawfice
    npm install
    npm run setup
    npm start
@@ -111,7 +111,7 @@ Notes for Windows:
 
 1. Checks Node.js (>= 20.19) and npm.
 2. Builds the web app (`dist/`) and the local service (`dist-server/`).
-3. Creates `~/.agent-office-3d/config.json` with the port (`4317`) and a **random local token**.
+3. Creates `~/.clawfice/config.json` with the port (`4327`) and a **random local token**.
    The token is never printed.
 4. Detects Claude Code.
 5. Asks where to install the hooks:
@@ -121,7 +121,7 @@ Notes for Windows:
      new)
    - **Skip** → nothing is written; run `npm run hooks:install` later
 6. Before writing, shows exactly which file changes and **backs it up** to
-   `~/.agent-office-3d/backups/`.
+   `~/.clawfice/backups/`.
 7. Prints the next steps.
 
 Non-interactive options:
@@ -152,12 +152,12 @@ All flags and the exact JSON that gets added are documented in
    ```
 
    It shows where hooks are installed, the config path and whether the service answers on
-   `127.0.0.1:4317`.
+   `127.0.0.1:4327`.
 
 2. Inside a **new** Claude Code session, run `/hooks`. You should see entries whose command ends
-   with `--agent-office-3d`.
+   with `--clawfice`.
 
-3. With `npm start` running, open `http://127.0.0.1:4317/#/office`. When you send a prompt in
+3. With `npm start` running, open `http://127.0.0.1:4327/#/office`. When you send a prompt in
    Claude Code, a character appears and starts working.
 
 4. Optional — test the UI without Claude Code:
@@ -171,15 +171,15 @@ All flags and the exact JSON that gets added are documented in
 ## Updating
 
 ```bash
-cd agent-office-3d
+cd clawfice
 git pull
 npm install
-npm run setup -- --rebuild
+npm start
 ```
 
-`--rebuild` forces a fresh build (setup otherwise reuses an existing one). Your config and token
-are kept. Choose the same hook scope as before: reinstalling refreshes the copied hook script and
-never duplicates entries. Then restart `npm start` and start new Claude Code sessions.
+`npm start` builds again when the source changed and refreshes the copied hook; `--rebuild` forces a build.
+Your config and token are kept. Run `npm run setup` only to change where the hooks are installed. Then start new Claude Code sessions. After an update, also
+run `npm run agents:install -- hermes` (or `openclaw`) if you connected them.
 
 ## Next steps
 

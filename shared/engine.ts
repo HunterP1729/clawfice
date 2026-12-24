@@ -171,6 +171,12 @@ interface SubagentMeta {
   reported?: boolean;
 }
 
+/** How much later than the request for approval the start of the same call may be reported. */
+const ASKED_FOR_MS = 3_000;
+
+/** Enough for every call running at once. */
+const MAX_TOOL_STARTS = 500;
+
 export class OfficeEngine {
   readonly options: EngineOptions;
   private agents = new Map<string, AgentSnapshot>();
@@ -183,6 +189,8 @@ export class OfficeEngine {
   private collisions: CollisionTracker;
   /** Last list sent to listeners (serialized), to emit only real changes. */
   private sentCollisions = '[]';
+  /** `main key|tool_use_id` -> when that call started. */
+  private toolStarts = new Map<string, number>();
   private proof = new ProofLedger();
   private stuck = new StuckTracker();
   private ideas: Idea[] = [];
@@ -231,6 +239,7 @@ export class OfficeEngine {
     this.waitingForChild.clear();
     this.collisions.clear();
     this.proof.clear();
+    this.toolStarts.clear();
     this.stuck.clear();
     this.ideas = [];
     this.reviews = [];
@@ -317,8 +326,12 @@ export class OfficeEngine {
         break;
 
       case 'tool.start':
+        if (e.toolUseId) {
+          this.toolStarts.set(`${main.key}|${e.toolUseId}`, ts);
+          if (this.toolStarts.size > MAX_TOOL_STARTS) this.toolStarts.delete(this.toolStarts.keys().next().value!);
+        }
         target.toolCount += 1;
-        if (canChangeState) {
+        if (canChangeState && !this.isAskedFor(target, e)) {
           this.setState(target, 'working', 'tool.start', ts);
           target.currentTool = e.toolName;
         }
@@ -391,7 +404,10 @@ export class OfficeEngine {
 
       case 'permission.request':
         level = 'warning';
-        if (canChangeState) this.setState(target, 'waiting', 'permission.request', ts);
+        if (canChangeState) {
+          this.setState(target, 'waiting', 'permission.request', ts);
+          target.currentTool = e.toolName ?? target.currentTool;
+        }
         // The main's permission_prompt Notification may have been processed first.
         if (
           target !== main &&
@@ -613,14 +629,29 @@ export class OfficeEngine {
     return true;
   }
 
-  /** A check run anywhere in a session covers everyone working in it. */
+  /**
+   * The start of the very call that waits for approval, reported late. Both hooks fire at the same
+   * moment, and "working" would hide that the agent needs an answer.
+   */
+  private isAskedFor(a: AgentSnapshot, e: NormalizedEvent): boolean {
+    return a.state === 'waiting' && a.stateReason === 'permission.request' && a.currentTool === e.toolName && e.ts - a.stateSince < ASKED_FOR_MS;
+  }
+
+  /**
+   * A check run anywhere in a session covers everyone working in it. It counts from when it started:
+   * it can't have seen what changed while it ran, and hooks may report its end late.
+   */
   private recordCheck(main: AgentSnapshot, e: NormalizedEvent, changed: Set<AgentSnapshot>): void {
+    // Some models use the same call id again, so each start counts once.
+    const call = `${main.key}|${e.toolUseId}`;
+    const ts = Math.min(e.ts, this.toolStarts.get(call) ?? e.ts);
+    this.toolStarts.delete(call);
     if (!e.check) return;
-    const team = [main, ...this.childrenOf(main)];
+    const team = [main, ...this.childrenOf(main).filter((a) => a.createdAt <= ts)];
     for (const a of team) if (a.receipt) changed.add(a);
     // Subagents that left are still covered: their handoff is on the lead's list.
     const keys = new Set([...team.map((a) => a.key), ...(main.handoffs ?? []).map((h) => h.fromKey)]);
-    for (const key of keys) this.proof.recordCheck(key, e.ts, e.check.kind, e.check.result, e.treeKey);
+    for (const key of keys) this.proof.recordCheck(key, ts, e.check.kind, e.check.result, e.treeKey);
   }
 
   private receiptOf(key: string, ts: number, claimed?: boolean): Receipt {

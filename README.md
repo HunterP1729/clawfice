@@ -11,13 +11,13 @@ driven by real events from Claude Code, Hermes, Codex and OpenClaw, entirely on 
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-77DD77.svg)](LICENSE)
 [![Node >= 20.19](https://img.shields.io/badge/node-%3E%3D20.19-77DD77?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![CI](https://github.com/vitormenoli/agent-office-3d/actions/workflows/ci.yml/badge.svg)](https://github.com/vitormenoli/agent-office-3d/actions/workflows/ci.yml)
-[![Live demo](https://img.shields.io/badge/demo-GitHub%20Pages-77DD77)](https://vitormenoli.github.io/agent-office-3d/)
+[![CI](https://github.com/HunterP1729/clawfice/actions/workflows/ci.yml/badge.svg)](https://github.com/HunterP1729/clawfice/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/demo-GitHub%20Pages-77DD77)](https://hunterp1729.github.io/clawfice/)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-77DD77.svg)](CONTRIBUTING.md)
 
 **English** · [Português (BR)](README.pt-BR.md)
 
-[Live demo](https://vitormenoli.github.io/agent-office-3d/) ·
+[Live demo](https://hunterp1729.github.io/clawfice/) ·
 [Quick start](#quick-start) ·
 [Claude Code integration](docs/claude-code-integration.md) ·
 [Troubleshooting](docs/troubleshooting.md)
@@ -35,25 +35,23 @@ driven by real events from Claude Code, Hermes, Codex and OpenClaw, entirely on 
   </tr>
 </table>
 
-<p align="center"><img src="docs/screenshots/live-claude-code.jpg" alt="Live mode with a real Claude Code session and three subagents" /><br /><sub><b>Live mode, real data:</b> a real Claude Code 2.1.336 session (main agent + 3 parallel <code>Explore</code> subagents) captured during testing — Portuguese UI.</sub></p>
+<p align="center"><img src="docs/screenshots/replay.png" alt="The replay of what happened while you were away" /><br /><sub>While you were away: a replay that stops at what needs you. All pictures show simulated data.</sub></p>
 
-## What's new in v0.2
+## What's new in v0.3
 
-- **Walk into the office.** Press **F** (or *Enter the office*) and you become a character
-  (labeled **YOU**): walk with **WASD**, look with the mouse, run with **Shift**. Walls, desks and
-  furniture block you.
-- **See as the agent.** Next to an agent, press **V**: the camera moves into its eyes and its
-  monitor shows what it is doing right now — task, tool, file name (only with `shareFileNames`)
-  and its activity log. **V** again brings you back.
-- **Talk to an agent** *(opt-in)*. Next to an agent, press **E**: ask what it is doing and the
-  answer types out in a balloon over its head and in the chat panel; the agent turns to face you.
-  Who answers is a **read-only copy of the agent's Claude Code session, with the same memory** —
-  nothing you say reaches the agent in the terminal. Off by default, see
-  [docs/agent-chat.md](docs/agent-chat.md).
-- **"Next versions" board** on the office wall: Antigravity support, other agents, more
-  maps (futuristic office, house, spaceship) and floors/rooms by project. See [ROADMAP.md](ROADMAP.md).
+- **More agents.** Hermes, Codex and OpenClaw work next to Claude Code. See
+  [docs/other-agents.md](docs/other-agents.md).
+- **Proof of done.** A finished agent gets a green tick only when tests passed after its last change.
+  When a subagent says "tests pass" and no passing run was seen, the office tells you.
+- **While you were away.** A 30-second replay that stops at failures, clashes and unproven work.
+- **Review desk.** Finished work piles up as folders, riskiest first.
+- **Collision radar and stuck detector.** Warnings when two agents change the same file, also in
+  separate git worktrees, and when an agent goes round in circles.
+- **A new office.** Concrete, light shafts and a day that moves with your clock, and much faster.
 
-Every move between the overview, first person and the agent's eyes is a smooth 0.5 s transition.
+From v0.2: walk around in first person (**F**), see through an agent's eyes (**V**), and talk to a
+read-only copy of a Claude Code agent (**E**, off by default, see
+[docs/agent-chat.md](docs/agent-chat.md)).
 
 ## Why
 
@@ -65,7 +63,7 @@ isometric office, so you can tell at a glance.
 - **Free and open source** (MIT). Uses **no AI tokens** — it only reads hook events (the optional
   agent chat is the one exception, and it is off by default).
 - **Local-first.** No telemetry, no cloud, no account. Nothing leaves your machine.
-- **Never slows Claude Code down.** Hooks are async, always exit `0` and never print anything.
+- **Never slows Claude Code down.** Hooks run in the background, always exit `0` and never print anything. Only the one at the end of a session is waited for.
 
 ## Features
 
@@ -119,43 +117,45 @@ Requirements: **Node.js >= 20.19**, **Git**, and **Claude Code >= 2.1** for live
 `npm run check`) needs **Node.js 22.22.2+ or 24.15+**.
 
 ```bash
-git clone https://github.com/vitormenoli/agent-office-3d.git
-cd agent-office-3d
+git clone https://github.com/HunterP1729/clawfice.git
+cd clawfice
 npm install
-npm run setup
+npm run setup     # asks where to connect Claude Code: pick 1 for all projects (Enter skips it)
 npm start
 ```
 
-Then open a **new** Claude Code session in any project (`claude`). Your agent walks into the office.
+Then open a **new** Claude Code session (`claude`) in a project you connected. Your agent walks into the
+office. For Hermes, Codex or OpenClaw, run `npm run agents:install -- hermes` (or `codex`, `openclaw`).
 
 > **Windows:** everything works in PowerShell, Windows Terminal and Git Bash. If PowerShell says
 > `npm.ps1 cannot be loaded because running scripts is disabled`, use `npm.cmd` instead
 > (`npm.cmd run setup`). See [docs/installation.md](docs/installation.md).
 
-### Updating from v0.1
+### Updating
 
-Stop the service (Ctrl+C), then, inside the `agent-office-3d` folder:
+Stop the service (Ctrl+C), then, inside the `clawfice` folder:
 
 ```bash
 git pull
 npm install
-npm start -- --rebuild
+npm start
 ```
 
-`--rebuild` makes sure the new version is built. Your hooks and `config.json` stay as they are.
+This builds the new version and updates the Claude Code hook. If you connected Hermes or OpenClaw, also
+run `npm run agents:install -- hermes` (or `openclaw`) again.
 
 ### What `npm run setup` does
 
 1. Checks your Node.js version (>= 20.19).
 2. Builds the app and the local service.
-3. Creates `~/.agent-office-3d/config.json` with a **random local token** (never printed).
+3. Creates `~/.clawfice/config.json` with a **random local token** (never printed).
 4. Detects Claude Code and **asks** where to install the hooks:
    - **All projects** — your user settings, `~/.claude/settings.json`
    - **One project** — `<project>/.claude/settings.local.json` (personal settings, normally
      git-ignored; the installer does not edit `.gitignore`, so check `git status` if the file is new)
    - **Skip** — install later with `npm run hooks:install`, or only use demo mode
-5. **Backs up** the settings file to `~/.agent-office-3d/backups/` before changing anything, and
-   only adds entries marked `--agent-office-3d`. Your other settings and hooks keep their values
+5. **Backs up** the settings file to `~/.clawfice/backups/` before changing anything, and
+   only adds entries marked `--clawfice`. Your other settings and hooks keep their values
    and order (the file is rewritten as 2-space JSON, so custom whitespace is normalized).
 
 Non-interactive: `npm run setup -- --yes --scope project --project ../my-app`.
@@ -164,12 +164,12 @@ Non-interactive: `npm run setup -- --yes --scope project --project ../my-app`.
 
 | Command | What it does |
 | --- | --- |
-| `npm start` | Start the local service on `http://127.0.0.1:4317` (loopback only) and open `#/office` |
+| `npm start` | Start the local service on `http://127.0.0.1:4327` (loopback only) and open `#/office` |
 | `npm run dev` | Development: service with auto-restart + Vite with hot reload on `http://127.0.0.1:5173` |
 | `npm run hooks:status` | Where hooks are installed, config path, whether the service answers |
 | `npm run hooks:install` | Install hooks (`--scope user\|project`, `--project <dir>`, `--yes`, `--dry-run`) |
 | `npm run hooks:uninstall` | Remove only the Clawfice hooks, with backups |
-| `npm run uninstall` | Remove everything Clawfice installed (`--purge-data` also deletes `~/.agent-office-3d`) |
+| `npm run uninstall` | Remove everything Clawfice installed (`--purge-data` also deletes `~/.clawfice`) |
 | `npm run simulate` | Send clearly **simulated** events to a running service (for testing the UI) |
 | `npm test` · `npm run lint` · `npm run typecheck` | Quality checks |
 | `npm run build` · `npm run build:pages` | Local build (`dist/`) · GitHub Pages demo build (`dist-pages/`) |
@@ -196,9 +196,9 @@ settings (quality, animations, labels, language).
 
 ## Claude Code integration
 
-Clawfice registers one **async command hook** per lifecycle event (14 events) that runs
-`~/.agent-office-3d/bin/claude-code-hook.mjs`. The hook keeps only whitelisted fields and POSTs them
-to `http://127.0.0.1:4317/api/events/claude-code` with your local token.
+Clawfice registers one **command hook** per lifecycle event (14 events) that runs
+`~/.clawfice/bin/claude-code-hook.mjs`. The hook keeps only whitelisted fields and POSTs them
+to `http://127.0.0.1:4327/api/events/claude-code` with your local token.
 
 | Hook event | State |
 | --- | --- |
@@ -217,8 +217,8 @@ Full details — events, exact fields, scopes, backups, limitations — in
 
 ## Demo mode
 
-Open **[the hosted demo](https://vitormenoli.github.io/agent-office-3d/)** or, locally,
-`http://127.0.0.1:4317/#/office?demo=1`. The simulator runs entirely in your browser using the same
+Open **[the hosted demo](https://hunterp1729.github.io/clawfice/)** or, locally,
+`http://127.0.0.1:4327/#/office?demo=1`. The simulator runs entirely in your browser using the same
 state engine as the service, and every screen shows **DEMO MODE — SIMULATED DATA**. The GitHub Pages
 build has no backend and never connects to anything.
 
@@ -233,7 +233,8 @@ build has no backend and never connects to anything.
   notification type, permission mode), the interrupt flag, the model name, the session title if
   Claude Code provides one (max 80 chars), the subagent task title (max 100 chars), a coarse
   error category, and after a completed edit keyed hashes of the file's path and its git worktree
-  (never the path; turn it off with `collisionRadar: false`). Also whether code or docs changed, the
+  (never the path; turn it off with `collisionRadar: false`), and a keyed hash of each shell, file,
+  search and web call (turn it off with `stuckDetector: false`). Also whether code or docs changed, the
   kind and result of a check ("tests passed", never the command or its output), whether a final
   message says that tests pass (yes or no, never the message), and which agent a message was for.
 - **Kept for the replay:** these same events, in the service's memory only, for up to 24 hours. They
@@ -252,14 +253,14 @@ See [docs/privacy.md](docs/privacy.md) and [SECURITY.md](SECURITY.md).
 
 ## Configuration
 
-`~/.agent-office-3d/config.json` (setup writes `version`, `host`, `port` and `token`; add
+`~/.clawfice/config.json` (setup writes `version`, `host`, `port` and `token`; add
 `shareFileNames`, `shareIdeas` and `chat` yourself to opt in):
 
 ```json
 {
   "version": 1,
   "host": "127.0.0.1",
-  "port": 4317,
+  "port": 4327,
   "token": "<random, generated by npm run setup>",
   "shareFileNames": false,
   "collisionRadar": true,
@@ -278,9 +279,8 @@ one). See [docs/agent-chat.md](docs/agent-chat.md) for exactly what runs and the
 commands are only seen when the agent's tool reports them, and a merge risk between worktrees clears
 after an hour, not when you merge.
 
-`stuckDetector: false` stops the hook from sending the keyed hashes used to notice repeated calls. Run
-`npm run hooks:install` again after updating, so the installed hook can send them. *May be stuck* is a
-hint, not a verdict: a long build can look like silence.
+`stuckDetector: false` stops the hook from sending the keyed hashes used to notice repeated calls.
+*May be stuck* is a hint, not a verdict: a long build can look like silence.
 
 `testCommands` lists extra commands that count as your tests, e.g. `["npm run check"]`. Common
 runners (`npm test`, `vitest`, `pytest`, `cargo test`, `go test`…) are recognised already. A tick
@@ -301,31 +301,31 @@ with a line starting with "IDEA: " that describes it in one short sentence.
 
 | Environment variable | Effect |
 | --- | --- |
-| `AGENT_OFFICE_PORT` | Override the port (hook and service — set it where Claude Code is launched too) |
-| `AGENT_OFFICE_HOME` | Use another data folder instead of `~/.agent-office-3d` (keep it inside your user profile) |
-| `AGENT_OFFICE_DISABLED=1` | The hook does nothing — a temporary off switch without uninstalling |
-| `AGENT_OFFICE_DEBUG=1` | The hook prints short diagnostics to stderr (never payload contents) |
+| `CLAWFICE_PORT` | Override the port (hook and service — set it where Claude Code is launched too) |
+| `CLAWFICE_HOME` | Use another data folder instead of `~/.clawfice` (keep it inside your user profile) |
+| `CLAWFICE_DISABLED=1` | The hook does nothing — a temporary off switch without uninstalling |
+| `CLAWFICE_DEBUG=1` | The hook prints short diagnostics to stderr (never payload contents) |
 | `CLAUDE_CONFIG_DIR` | Claude Code's config folder (where user-scope settings live) |
 
 ## Uninstall
 
 ```bash
 npm run uninstall                  # removes Clawfice hooks (with backups) and the hook script
-npm run uninstall -- --purge-data  # also deletes ~/.agent-office-3d (config, token, backups)
+npm run uninstall -- --purge-data  # also deletes ~/.clawfice (config, token, backups)
 ```
 
-Then delete the cloned folder. Details: [docs/uninstall.md](docs/uninstall.md).
+This disconnects Hermes, Codex and OpenClaw too. Then delete the cloned folder. Details: [docs/uninstall.md](docs/uninstall.md).
 
 ## Troubleshooting
 
 - **Nothing appears:** is `npm start` running? Did you open a **new** Claude Code session? Run
   `npm run hooks:status` and `/hooks` inside Claude Code.
-- **Port 4317 in use:** another instance is running, or change `port` in
-  `~/.agent-office-3d/config.json` (the hook, the service and the dev proxy all read it).
-  `AGENT_OFFICE_PORT` also works, but it must be set in the environment that launches Claude Code
-  too — otherwise the hook keeps posting to 4317.
+- **Port 4327 in use:** another instance is running, or change `port` in
+  `~/.clawfice/config.json` (the hook, the service and the dev proxy all read it).
+  `CLAWFICE_PORT` also works, but it must be set in the environment that launches Claude Code
+  too — otherwise the hook keeps posting to 4327.
 - **Hooks fire but nothing arrives:** `node` must be on the `PATH` of the shell Claude Code uses
-  for hooks. Debug with `AGENT_OFFICE_DEBUG=1`.
+  for hooks. Debug with `CLAWFICE_DEBUG=1`.
 - **Black screen:** WebGL is disabled — enable hardware acceleration.
 
 More in [docs/troubleshooting.md](docs/troubleshooting.md).
@@ -333,7 +333,7 @@ More in [docs/troubleshooting.md](docs/troubleshooting.md).
 ## Architecture
 
 ```
-Claude Code ──hook (async)──► claude-code-hook.mjs ──POST + token──► local service (127.0.0.1:4317)
+Claude Code ──hook (async)──► claude-code-hook.mjs ──POST + token──► local service (127.0.0.1:4327)
                                                                           │ adapter → OfficeEngine
                                                                           ▼
                                        3D office (React Three Fiber) ◄── WebSocket /ws
@@ -355,14 +355,14 @@ Deep dive: [docs/architecture.md](docs/architecture.md) · adapters: [docs/adapt
 
 - [x] Claude Code adapter with subagents, 3D office, demo mode, EN/PT-BR (v0.1)
 - [x] First person, see as the agent, opt-in chat with a read-only copy of the agent (v0.2)
-- [x] Hermes, Codex and OpenClaw, review desk, handoff check, replay (unreleased)
+- [x] Hermes, Codex and OpenClaw, review desk, handoff check, replay (v0.3)
 - [ ] Google Antigravity, OpenCode and Gemini CLI
 - [ ] More maps: futuristic office, house, spaceship
 - [ ] Floors per folder, rooms per project — suggested by [@vellosuite](https://github.com/vellosuite) ([#9](https://github.com/vitormenoli/agent-office-3d/issues/9))
 
 The full list, with credits, is in [ROADMAP.md](ROADMAP.md) — and on the board inside the office.
 
-Ideas welcome in [issues](https://github.com/vitormenoli/agent-office-3d/issues).
+Ideas welcome in [issues](https://github.com/HunterP1729/clawfice/issues).
 
 ## Contributing
 
@@ -373,25 +373,24 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUC
 ## Acknowledgements
 
 Clawfice is a fork of [Agent Office 3D](https://github.com/vitormenoli/agent-office-3d) by Vitor
-Menoli. Its data folder (`~/.agent-office-3d`), hook marker and `AGENT_OFFICE_*` variables keep their
-original names, so existing installs go on working.
+Menoli.
 
 Conceptually inspired by Claw3D and office-simulation games — with its own
 identity; no third-party code or assets were copied. Built with React, three.js, React Three Fiber,
 drei, zustand, Tailwind CSS, Vite and ws. Fonts: Space Grotesk and JetBrains Mono (SIL OFL 1.1).
 See [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
 
-## Author & community
+## Authors
 
-Agent Office 3D was created by **Vitor Menoli** — [vitormenoli.com](https://vitormenoli.com/) ·
-[GitHub @vitormenoli](https://github.com/vitormenoli) ·
-[Community Discord](https://discord.gg/bMq8GC7dJV)
+Clawfice is made by **Hunter Parsons** — [GitHub @HunterP1729](https://github.com/HunterP1729).
+It is built on Agent Office 3D, created by **Vitor Menoli** — [vitormenoli.com](https://vitormenoli.com/) ·
+[GitHub @vitormenoli](https://github.com/vitormenoli).
 
 If Clawfice is useful to you, a star on GitHub helps a lot.
 
 ## License
 
-[MIT](LICENSE) © 2026 Vitor Menoli
+[MIT](LICENSE) © 2026 Vitor Menoli and Hunter Parsons
 
 Clawfice is an independent open source project, not affiliated with, endorsed or sponsored by
 Anthropic. "Claude" and "Claude Code" are trademarks of Anthropic, PBC.

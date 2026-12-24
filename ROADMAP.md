@@ -4,11 +4,13 @@ Ideas for the next versions of Clawfice. **Nothing here has a date or a promise*
 it is the list we work from, and it changes as people use the project. The same list hangs on
 the **“Próximas versões / Next versions”** board inside the office (left wall, next to the door).
 
-Want something? Open an [issue](https://github.com/vitormenoli/agent-office-3d/issues) — ideas that
+Want something? Open an [issue](https://github.com/HunterP1729/clawfice/issues) — ideas that
 come from the community are credited here with the author's handle.
 
 ## Shipped
 
+- **v0.3** — first release as Clawfice: Hermes, Codex and OpenClaw, proof of done, collision radar,
+  stuck detector, review desk, handoff check, the "While you were away" replay and a new look.
 - **v0.2** — first-person mode (walk the office, collide with walls and desks), “see as the agent”
   (the agent's monitor shows its live task, tool and log), and talking to an agent (opt-in, through
   a read-only copy of its Claude Code session). Office code split so maps and agent adapters can

@@ -58,7 +58,7 @@ class SceneErrorBoundary extends Component<BoundaryProps, { error: Error | null 
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('[agent-office-3d] 3D scene error:', error, info.componentStack);
+    console.error('[clawfice] 3D scene error:', error, info.componentStack);
   }
 
   render() {
@@ -96,10 +96,10 @@ export default function OfficeCanvas({ variant, className }: OfficeCanvasProps) 
   // Dev-only debugging handle (inspect the crowd simulation from the console).
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    const w = window as unknown as { __agentOffice?: { crowd: typeof crowd } };
-    w.__agentOffice = { crowd };
+    const w = window as unknown as { __clawfice?: { crowd: typeof crowd } };
+    w.__clawfice = { crowd };
     return () => {
-      if (w.__agentOffice?.crowd === crowd) delete w.__agentOffice;
+      if (w.__clawfice?.crowd === crowd) delete w.__clawfice;
     };
   }, [crowd]);
 

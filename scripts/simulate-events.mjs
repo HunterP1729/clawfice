@@ -9,7 +9,7 @@
 import crypto from 'node:crypto';
 import { readConfig, effectivePort, DEFAULT_HOST } from './lib/paths.mjs';
 
-const TOKEN_HEADER = 'x-agent-office-token';
+const TOKEN_HEADER = 'x-clawfice-token';
 const PROJECT_CWD = '/simulated/simulated-project';
 
 const HELP = `Clawfice — event simulator (SIMULATED DATA, not a real agent)
@@ -20,7 +20,7 @@ Options:
   --speed <x>      Playback speed multiplier (default 1; e.g. 2 = twice as fast)
   --sessions <n>   Number of concurrent simulated sessions (default 1, max 8)
   --loop           Repeat the scenario with fresh sessions until Ctrl+C
-  --port <n>       Service port (default: from config / AGENT_OFFICE_PORT)
+  --port <n>       Service port (default: from config / CLAWFICE_PORT)
   -h, --help       Show this help
 `;
 
@@ -174,7 +174,7 @@ async function main() {
   try {
     const res = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(3000) });
     const body = await res.json();
-    if (!res.ok || body?.name !== 'agent-office-3d') throw new Error('unexpected response');
+    if (!res.ok || body?.name !== 'clawfice') throw new Error('unexpected response');
   } catch {
     console.error(`  The Clawfice service is not reachable at ${base}.`);
     console.error('  Start it with "npm start" (or "npm run dev") and run this again.');

@@ -25,7 +25,7 @@ export interface IngestEnvelope {
 }
 ```
 
-Flow: `POST /api/events/:provider` (header `x-agent-office-token`, JSON `IngestEnvelope`) →
+Flow: `POST /api/events/:provider` (header `x-clawfice-token`, JSON `IngestEnvelope`) →
 `getAdapter(provider)` → `adapter.normalize(body, receivedAt)` → `OfficeEngine.ingest(event)` →
 WebSocket broadcast.
 
@@ -99,7 +99,7 @@ Tests: `tests/providers.test.ts`. Installing and limits: [other-agents.md](other
 2. **Write the integration** in `integrations/<provider>/`: a zero-dependency script or plugin
    that whitelists fields locally and POSTs an `IngestEnvelope` to
    `http://127.0.0.1:<port>/api/events/<provider>` with the token from
-   `~/.agent-office-3d/config.json` (see `hook.mjs` for config lookup, timeouts and the
+   `~/.clawfice/config.json` (see `hook.mjs` for config lookup, timeouts and the
    never-fail rules: exit 0, no stdout, short timeouts, swallow errors).
 3. **Write the adapter** in `server/adapters/<provider>/normalize.ts` + `index.ts`, exporting a
    `ProviderAdapter` with `implemented: true`. Map the provider's lifecycle to:

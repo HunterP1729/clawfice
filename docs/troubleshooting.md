@@ -12,40 +12,40 @@ service answers. Most problems are one of the cases below.
 ## Nothing appears in the office
 
 1. Is the service running? `npm start` must stay open in a terminal. Open
-   `http://127.0.0.1:4317/api/health` — it should answer with JSON.
+   `http://127.0.0.1:4327/api/health` — it should answer with JSON.
 2. Did you start a **new** Claude Code session after installing the hooks? Running sessions keep
    the hooks they loaded at startup.
 3. Inside Claude Code, run `/hooks`. You should see entries whose command ends with
-   `--agent-office-3d`. If not, install them: `npm run hooks:install`.
+   `--clawfice`. If not, install them: `npm run hooks:install`.
 4. If you installed for **one project**, Claude Code must be started inside that project folder.
 5. Sessions that were already running when the service started appear on their next event (there
    is no backfill).
 
-## Port 4317 is already in use
+## Port 4327 is already in use
 
 `npm start` checks the port before building or starting anything:
 
 - If Clawfice is already running there, it just opens it
-  (`Clawfice ... is already running at http://127.0.0.1:4317`).
+  (`Clawfice ... is already running at http://127.0.0.1:4327`).
 - If another program holds the port, it stops with:
 
   ```
-  Port 4317 is already in use by another program (it is not Clawfice).
+  Port 4327 is already in use by another program (it is not Clawfice).
   ```
 
 - Find what uses the port:
-  - Windows: `netstat -ano | findstr :4317` then `tasklist /FI "PID eq <pid>"`
-  - macOS/Linux: `lsof -i :4317`
+  - Windows: `netstat -ano | findstr :4327` then `tasklist /FI "PID eq <pid>"`
+  - macOS/Linux: `lsof -i :4327`
 - Use another port for both the hook and the service:
 
   ```bash
   # PowerShell
-  $env:AGENT_OFFICE_PORT = "4318"; npm start
+  $env:CLAWFICE_PORT = "4328"; npm start
   # bash / zsh
-  AGENT_OFFICE_PORT=4318 npm start
+  CLAWFICE_PORT=4328 npm start
   ```
 
-  For a permanent change, edit `port` in `~/.agent-office-3d/config.json` (the hook, the service
+  For a permanent change, edit `port` in `~/.clawfice/config.json` (the hook, the service
   and the `npm run dev` proxy all read it). If you use the environment variable instead, it must also be set in the
   environment that launches Claude Code, so the hook uses the same port.
 
@@ -62,15 +62,15 @@ Debug the hook by hand (no data leaves your machine; diagnostics never include p
 ```bash
 # bash / Git Bash / zsh
 echo '{"session_id":"test","hook_event_name":"SessionStart","source":"startup","cwd":"/tmp/demo"}' \
-  | AGENT_OFFICE_DEBUG=1 node ~/.agent-office-3d/bin/claude-code-hook.mjs
+  | CLAWFICE_DEBUG=1 node ~/.clawfice/bin/claude-code-hook.mjs
 ```
 
 ```powershell
 # PowerShell
-$env:AGENT_OFFICE_DEBUG = "1"
+$env:CLAWFICE_DEBUG = "1"
 '{"session_id":"test","hook_event_name":"SessionStart","source":"startup","cwd":"C:/demo"}' |
-  node "$HOME/.agent-office-3d/bin/claude-code-hook.mjs"
-Remove-Item Env:AGENT_OFFICE_DEBUG
+  node "$HOME/.clawfice/bin/claude-code-hook.mjs"
+Remove-Item Env:CLAWFICE_DEBUG
 ```
 
 Typical messages:
@@ -79,12 +79,12 @@ Typical messages:
 | --- | --- |
 | `POST -> HTTP 202` (or another 2xx) | Works — a "test" character should appear |
 | `service unreachable (ECONNREFUSED)` | The service is not running, or is on another port |
-| `POST -> HTTP 401` / `403` | Token mismatch: the hook and the service read different `config.json` files (check `AGENT_OFFICE_HOME`) |
+| `POST -> HTTP 401` / `403` | Token mismatch: the hook and the service read different `config.json` files (check `CLAWFICE_HOME`) |
 | `no valid config.json found` | Run `npm run setup` |
-| `disabled via AGENT_OFFICE_DISABLED=1` | Unset `AGENT_OFFICE_DISABLED` |
+| `disabled via CLAWFICE_DISABLED=1` | Unset `CLAWFICE_DISABLED` |
 
 To see hook diagnostics during a real Claude Code session, start Claude Code with
-`AGENT_OFFICE_DEBUG=1` set and look at Claude Code's debug output (`claude --debug`), which
+`CLAWFICE_DEBUG=1` set and look at Claude Code's debug output (`claude --debug`), which
 includes hook stderr.
 
 ## `node` is not found by the hook shell
@@ -103,10 +103,10 @@ interactive terminal.
 
 - The commands in this repository are identical in both shells.
 - The installed hook command uses forward slashes and double quotes
-  (`node "C:/Users/you/.agent-office-3d/bin/claude-code-hook.mjs" --agent-office-3d`), which works
+  (`node "C:/Users/you/.clawfice/bin/claude-code-hook.mjs" --clawfice`), which works
   in Git Bash, PowerShell and cmd.
-- Setting environment variables differs: Git Bash `export AGENT_OFFICE_DEBUG=1`, PowerShell
-  `$env:AGENT_OFFICE_DEBUG = "1"`.
+- Setting environment variables differs: Git Bash `export CLAWFICE_DEBUG=1`, PowerShell
+  `$env:CLAWFICE_DEBUG = "1"`.
 - PowerShell error `npm.ps1 cannot be loaded because running scripts is disabled`: use `npm.cmd`
   or `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.
 
@@ -134,7 +134,7 @@ The office shows an overlay when it cannot reach the local service, and reconnec
 - Start (or restart) `npm start`; keep the tab open — it reconnects on its own.
 - Use **Retry now** to reconnect immediately, or **Open demo mode** to explore without the service.
 - If you opened the page from another address (for example a LAN IP), use
-  `http://127.0.0.1:4317/#/office` instead: the service only accepts loopback hosts.
+  `http://127.0.0.1:4327/#/office` instead: the service only accepts loopback hosts.
 
 ## Agents stuck in "unknown"
 
@@ -167,11 +167,11 @@ on a permission prompt) reappears on its next event.
 The installer never writes to a settings file it cannot parse — nothing was changed. Open the file
 it names, fix the JSON (a trailing comma or a missing quote is typical), then run
 `npm run hooks:install` again. Backups of every file we modified are in
-`~/.agent-office-3d/backups/`.
+`~/.clawfice/backups/`.
 
 ## Temporarily disable Clawfice
 
-Set `AGENT_OFFICE_DISABLED=1` in the environment that launches Claude Code. The hook then exits
+Set `CLAWFICE_DISABLED=1` in the environment that launches Claude Code. The hook then exits
 immediately without doing anything. Unset it to re-enable. To remove the hooks completely, see
 [uninstall.md](uninstall.md).
 
@@ -179,12 +179,12 @@ immediately without doing anything. Unset it to re-enable. To remove the hooks c
 
 | Where | How |
 | --- | --- |
-| Hook | `AGENT_OFFICE_DEBUG=1` — short diagnostics on stderr, never payload contents |
+| Hook | `CLAWFICE_DEBUG=1` — short diagnostics on stderr, never payload contents |
 | Service | `npm start -- --verbose` — logs event kinds and counts, never contents |
 | Browser | DevTools console and the **Network → WS** tab for `/ws` messages |
 
 ## Still stuck?
 
-Open a [bug report](https://github.com/vitormenoli/agent-office-3d/issues/new?template=bug_report.yml)
+Open a [bug report](https://github.com/HunterP1729/clawfice/issues/new?template=bug_report.yml)
 with your OS, shell, Node.js and Claude Code versions and the output of `npm run hooks:status`.
 **Never paste your token, prompts or private code.**

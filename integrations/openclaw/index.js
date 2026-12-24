@@ -79,7 +79,7 @@ export function createBridge([node, hook]) {
   const start = () => {
     if (Date.now() < retryAt) return null;
     retryAt = Date.now() + RESTART_MS;
-    const p = spawn(node, [hook, '--provider=openclaw', '--stream', '--agent-office-3d'], { stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true });
+    const p = spawn(node, [hook, '--provider=openclaw', '--stream', '--clawfice'], { stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true });
     const gone = () => {
       if (child === p) child = null;
     };
@@ -128,7 +128,7 @@ export default {
   name: 'Clawfice',
   description: 'Shows your agents in Clawfice, a 3D office on your own computer.',
   register(api) {
-    const command = process.env.AGENT_OFFICE_DISABLED === '1' ? null : hookCommand();
+    const command = process.env.CLAWFICE_DISABLED === '1' ? null : hookCommand();
     if (command) observe(api, createBridge(command));
   },
 };

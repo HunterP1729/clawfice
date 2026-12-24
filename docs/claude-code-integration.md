@@ -13,11 +13,11 @@ the Clawfice service running on your own computer.
 ## How it works
 
 ```
-Claude Code ──(hook event JSON on stdin)──► node claude-code-hook.mjs --agent-office-3d
+Claude Code ──(hook event JSON on stdin)──► node claude-code-hook.mjs --clawfice
                                                   │  whitelists + sanitizes fields locally
                                                   ▼
-                      POST http://127.0.0.1:4317/api/events/claude-code
-                      header x-agent-office-token: <local token>
+                      POST http://127.0.0.1:4327/api/events/claude-code
+                      header x-clawfice-token: <local token>
                       body { v: 1, source: "hook", ts, payload }
                                                   │
                                                   ▼
@@ -29,7 +29,7 @@ Claude Code ──(hook event JSON on stdin)──► node claude-code-hook.mjs 
 
 1. `npm run setup` (or `npm run hooks:install`) copies
    [`integrations/claude-code/hook.mjs`](../integrations/claude-code/hook.mjs) to
-   `~/.agent-office-3d/bin/claude-code-hook.mjs` and adds one **async** hook entry per event to the
+   `~/.clawfice/bin/claude-code-hook.mjs` and adds one hook entry per event to the
    Claude Code settings file you choose.
 2. Claude Code runs the hook in the background for each event. `async: true` means Claude Code
    never waits for it, so it cannot slow you down.
@@ -97,12 +97,12 @@ service):
 outputs, assistant messages (`last_assistant_message`, except opt-in `IDEA:` lines), notification messages, transcript paths and
 raw error messages.
 
-Optional: set `"shareFileNames": true` in `~/.agent-office-3d/config.json` to also send the **file
+Optional: set `"shareFileNames": true` in `~/.clawfice/config.json` to also send the **file
 name only** (e.g. `app.ts`, never the folder) for `Read`, `Edit`, `MultiEdit`, `Write` and
 `NotebookEdit`. It is off by default.
 
 The service listens on `127.0.0.1` only. Posting events requires the random token stored in
-`~/.agent-office-3d/config.json` (created by setup, never printed); reads (`/api/state`, `/ws`) are
+`~/.clawfice/config.json` (created by setup, never printed); reads (`/api/state`, `/ws`) are
 limited to loopback `Host` headers and allowed origins.
 
 ## Install, uninstall, status
@@ -115,8 +115,8 @@ terminals pass `--yes`. Nothing is ever installed into the user scope without yo
 npm run setup
 
 # Install for ONE project (recommended to start) -> <project>/.claude/settings.local.json
-# Pass the project folder: npm runs scripts from the agent-office-3d folder, so relative paths
-# resolve from there and leaving out --project targets the agent-office-3d folder itself.
+# Pass the project folder: npm runs scripts from the clawfice folder, so relative paths
+# resolve from there and leaving out --project targets the clawfice folder itself.
 npm run hooks:install -- --scope project --project ../my-app
 npm run hooks:install -- --scope project --project ../my-app --shared  # <project>/.claude/settings.json (committed to git)
 
@@ -134,7 +134,7 @@ npm run hooks:status
 npm run hooks:uninstall
 npm run hooks:uninstall -- --scope project --project ../my-app
 npm run hooks:uninstall -- --purge          # also delete the copied hook script
-npm run hooks:uninstall -- --purge-data     # also delete ~/.agent-office-3d
+npm run hooks:uninstall -- --purge-data     # also delete ~/.clawfice
 
 # Remove everything Clawfice installed (hooks, hook script, optionally data)
 npm run uninstall
@@ -152,15 +152,15 @@ at startup.
 | `--scope project --project <dir> --shared` | `<project>/.claude/settings.json` — shared with your team via git |
 | `--settings-file <path>` | exactly that file |
 
-What is added: for each of the 14 events above, one matcher group:
+What is added: for each of the 14 events above, one matcher group (with `"async": false` for `SessionEnd`):
 
 ```json
-{ "hooks": [{ "type": "command", "command": "node \"C:/Users/you/.agent-office-3d/bin/claude-code-hook.mjs\" --agent-office-3d", "async": true, "timeout": 10 }] }
+{ "hooks": [{ "type": "command", "command": "node \"C:/Users/you/.clawfice/bin/claude-code-hook.mjs\" --clawfice", "async": true, "timeout": 10 }] }
 ```
 
 See [`examples/claude-settings.hooks.example.json`](../examples/claude-settings.hooks.example.json).
 The path uses forward slashes and double quotes so the same command works in Git Bash, PowerShell,
-bash and zsh. The trailing `--agent-office-3d` is our ownership marker.
+bash and zsh. The trailing `--clawfice` is our ownership marker.
 
 Safety rules of the installer:
 
@@ -168,40 +168,40 @@ Safety rules of the installer:
   values, and key order is preserved. Installing twice does not duplicate anything.
 - The file is rewritten as 2-space-indented JSON with LF line endings, so custom whitespace (tabs,
   4 spaces, CRLF) is normalized, and an empty `"hooks": {}` you had before is gone after uninstall.
-  Use the backup in `~/.agent-office-3d/backups/` for a byte-exact restore.
-- Uninstall removes only handlers whose command contains `agent-office-3d`, and only drops a
+  Use the backup in `~/.clawfice/backups/` for a byte-exact restore.
+- Uninstall removes only handlers whose command ends with `--clawfice`, and only drops a
   matcher group / event list / `hooks` object if removing our handler left it empty.
 - If a settings file is not valid JSON, nothing is written and you get the file path to fix.
 - Writes are atomic (temporary file + rename).
-- Installed locations are tracked in `~/.agent-office-3d/installations.json` so uninstall finds them.
+- Installed locations are tracked in `~/.clawfice/installations.json` so uninstall finds them.
 
 ### Backups
 
-Before any write, the current file is copied to `~/.agent-office-3d/backups/` as
+Before any write, the current file is copied to `~/.clawfice/backups/` as
 `<ISO timestamp>-<original path with separators replaced>.json`. If the file did not exist yet, a
 small `*.missing.json` marker records that (restoring means deleting the file). To restore, copy a
 backup back over the settings file.
 
 ## Configuration and environment
 
-`~/.agent-office-3d/config.json` (see [`examples/config.example.json`](../examples/config.example.json)):
-`port` (default 4317), `token` (generated), optional `shareFileNames`, optional
+`~/.clawfice/config.json` (see [`examples/config.example.json`](../examples/config.example.json)):
+`port` (default 4327), `token` (generated), optional `shareFileNames`, optional
 `collisionRadar` and `stuckDetector` (default `true`), `shareIdeas` (default `false`) and `testCommands` (extra commands
 that count as tests, default none).
 
 | Variable | Effect |
 | --- | --- |
-| `AGENT_OFFICE_HOME` | Use another data folder instead of `~/.agent-office-3d` (keep it inside your user profile) |
-| `AGENT_OFFICE_PORT` | Override the port (hook, service and the `npm run dev` proxy) |
-| `AGENT_OFFICE_DISABLED=1` | The hook does nothing (temporary off switch without uninstalling) |
-| `AGENT_OFFICE_DEBUG=1` | The hook prints short diagnostics to stderr (never payload contents) |
+| `CLAWFICE_HOME` | Use another data folder instead of `~/.clawfice` (keep it inside your user profile) |
+| `CLAWFICE_PORT` | Override the port (hook, service and the `npm run dev` proxy) |
+| `CLAWFICE_DISABLED=1` | The hook does nothing (temporary off switch without uninstalling) |
+| `CLAWFICE_DEBUG=1` | The hook prints short diagnostics to stderr (never payload contents) |
 | `CLAUDE_CONFIG_DIR` | Claude Code's config folder (user-scope settings live here) |
 
 Debug a hook by hand:
 
 ```bash
 echo '{"session_id":"test","hook_event_name":"SessionStart","source":"startup","cwd":"/tmp/demo"}' \
-  | AGENT_OFFICE_DEBUG=1 node ~/.agent-office-3d/bin/claude-code-hook.mjs
+  | CLAWFICE_DEBUG=1 node ~/.clawfice/bin/claude-code-hook.mjs
 ```
 
 ## Limitations (honest list)
@@ -225,6 +225,9 @@ echo '{"session_id":"test","hook_event_name":"SessionStart","source":"startup","
 - **Waiting for you** is detected via `PermissionRequest` and `Notification`
   (`permission_prompt`, `elicitation_dialog`, `agent_needs_input`…). Prompts that Claude Code does
   not report through hooks cannot be detected.
+- **After you approve or interrupt,** Claude Code sends no hook until something else happens. An agent
+  you approved stays **waiting** until the command finishes, and one you interrupted keeps its last
+  state until your next prompt, the `idle_prompt` notification or the end of the session.
 - **Errors are only real errors:** `StopFailure` (API/rate limit/auth/billing) and failed tools
   (`PostToolUseFailure`). The office never invents failures from silence.
 - Hooks are loaded when a Claude Code session starts; install/uninstall affects new sessions.
@@ -237,9 +240,9 @@ echo '{"session_id":"test","hook_event_name":"SessionStart","source":"startup","
 - Nothing appears: make sure `npm start` is running, start a **new** Claude Code session, and run
   `/hooks` inside Claude Code to see that the Clawfice entries are listed.
 - Wrong port: the hook, the service and the `npm run dev` proxy all read `config.json`;
-  `AGENT_OFFICE_PORT` overrides it (set it where Claude Code is launched too, or the hook keeps
+  `CLAWFICE_PORT` overrides it (set it where Claude Code is launched too, or the hook keeps
   using the config port).
 - If the hook finds no valid `config.json`, or the service is down or answers with an error, the
   hook silently does nothing and exits `0` — Claude Code is never affected.
-- Temporarily disable without uninstalling: set `AGENT_OFFICE_DISABLED=1` in the environment that
+- Temporarily disable without uninstalling: set `CLAWFICE_DISABLED=1` in the environment that
   launches Claude Code.

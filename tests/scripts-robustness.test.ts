@@ -1,6 +1,6 @@
 // Windows/robustness checks for the scripts: paths with spaces, busy ports,
 // missing dependencies and the Vite dev proxy port. Everything runs in temp dirs
-// (AGENT_OFFICE_HOME / CLAUDE_CONFIG_DIR) and on ephemeral ports.
+// (CLAWFICE_HOME / CLAUDE_CONFIG_DIR) and on ephemeral ports.
 import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
@@ -11,12 +11,15 @@ import { fileURLToPath } from 'node:url';
 import type { AddressInfo } from 'node:net';
 import type { ConfigEnv, UserConfig } from 'vite';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { makeTempDir } from './helpers/tmp.ts';
 import {
+  buildIsOutdated,
+  refreshHookCopies,
   REQUIRED_DEPENDENCIES,
   checkPort,
   missingDependencies,
   portBusyMessage,
-  probeAgentOffice,
+  probeClawfice,
 } from '../scripts/lib/preflight.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,10 +42,10 @@ afterEach(() => {
 });
 
 function cleanEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: '1', AGENT_OFFICE_SKIP_CLAUDE_CHECK: '1', ...extra };
-  delete env.AGENT_OFFICE_PORT;
-  delete env.AGENT_OFFICE_DISABLED;
-  delete env.AGENT_OFFICE_DEBUG;
+  const env: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: '1', CLAWFICE_SKIP_CLAUDE_CHECK: '1', ...extra };
+  delete env.CLAWFICE_PORT;
+  delete env.CLAWFICE_DISABLED;
+  delete env.CLAWFICE_DEBUG;
   delete env.FORCE_COLOR;
   return env;
 }
@@ -99,7 +102,7 @@ describe('scripts/lib/preflight.mjs', () => {
     expect(await checkPort(port, '127.0.0.1')).toBe('free');
   });
 
-  it('probeAgentOffice tells Clawfice, another program and nothing apart', async () => {
+  it('probeClawfice tells Clawfice, another program and nothing apart', async () => {
     const { startServer } = await import('../server/app.ts');
     const running = await startServer({ port: 0, token: TOKEN, staticDir: null, quiet: true });
     const foreign = foreignHttpServer();
@@ -108,10 +111,10 @@ describe('scripts/lib/preflight.mjs', () => {
     const closedPort = await listen(closedProbe);
     await close(closedProbe);
     try {
-      const ours = await probeAgentOffice(`http://127.0.0.1:${running.port}`);
-      expect(ours.kind).toBe('agent-office');
-      expect(await probeAgentOffice(`http://127.0.0.1:${foreignPort}`)).toEqual({ kind: 'other', status: 404 });
-      expect(await probeAgentOffice(`http://127.0.0.1:${closedPort}`)).toEqual({ kind: 'none' });
+      const ours = await probeClawfice(`http://127.0.0.1:${running.port}`);
+      expect(ours.kind).toBe('clawfice');
+      expect(await probeClawfice(`http://127.0.0.1:${foreignPort}`)).toEqual({ kind: 'other', status: 404 });
+      expect(await probeClawfice(`http://127.0.0.1:${closedPort}`)).toEqual({ kind: 'none' });
     } finally {
       await running.close();
       await close(foreign);
@@ -119,10 +122,10 @@ describe('scripts/lib/preflight.mjs', () => {
   });
 
   it('portBusyMessage explains how to move to another port', () => {
-    const msg = portBusyMessage(4317, { configFile: 'C:\\Users\\Some One\\.agent-office-3d\\config.json' });
-    expect(msg).toContain('Port 4317 is already in use by another program');
+    const msg = portBusyMessage(4327, { configFile: 'C:\\Users\\Some One\\.clawfice\\config.json' });
+    expect(msg).toContain('Port 4327 is already in use by another program');
     expect(msg).toContain('Some One');
-    expect(msg).toContain('AGENT_OFFICE_PORT');
+    expect(msg).toContain('CLAWFICE_PORT');
   });
 });
 
@@ -134,7 +137,7 @@ describe('scripts/start.mjs port handling (spawned)', () => {
     const port = await listen(foreign);
     try {
       const home = path.join(tmp, 'agent home');
-      const r = await runNode(['scripts/start.mjs', '--no-open', '--port', String(port)], cleanEnv({ AGENT_OFFICE_HOME: home }));
+      const r = await runNode(['scripts/start.mjs', '--no-open', '--port', String(port)], cleanEnv({ CLAWFICE_HOME: home }));
       expect(r.code, r.stdout + r.stderr).toBe(1);
       expect(r.stderr).toContain(`Port ${port} is already in use by another program`);
       expect(r.stderr).toContain(path.join(home, 'config.json'));
@@ -151,7 +154,7 @@ describe('scripts/start.mjs port handling (spawned)', () => {
     try {
       const r = await runNode(
         ['scripts/start.mjs', '--no-open', '--port', String(running.port)],
-        cleanEnv({ AGENT_OFFICE_HOME: path.join(tmp, 'agent home') }),
+        cleanEnv({ CLAWFICE_HOME: path.join(tmp, 'agent home') }),
       );
       expect(r.code, r.stdout + r.stderr).toBe(0);
       expect(r.stdout).toContain('already running');
@@ -165,7 +168,7 @@ describe('scripts/start.mjs port handling (spawned)', () => {
 /* ------------------------- service CLI: EADDRINUSE ------------------------- */
 
 describe('service CLI (bundled) on a busy port', () => {
-  const outDir = path.join(ROOT, 'node_modules', '.cache', 'agent-office-3d-test');
+  const outDir = path.join(ROOT, 'node_modules', '.cache', 'clawfice-test');
   const outfile = path.join(outDir, `server-${process.pid}.mjs`);
 
   beforeAll(async () => {
@@ -184,7 +187,7 @@ describe('service CLI (bundled) on a busy port', () => {
     const foreign = foreignHttpServer();
     const port = await listen(foreign);
     try {
-      const r = await runNode([outfile, '--port', String(port), '--quiet'], cleanEnv({ AGENT_OFFICE_HOME: path.join(tmp, 'h o m e') }));
+      const r = await runNode([outfile, '--port', String(port), '--quiet'], cleanEnv({ CLAWFICE_HOME: path.join(tmp, 'h o m e') }));
       expect(r.code).toBe(1);
       expect(r.stderr).toContain(`Port ${port} is already in use by another program`);
     } finally {
@@ -196,7 +199,7 @@ describe('service CLI (bundled) on a busy port', () => {
     const { startServer } = await import('../server/app.ts');
     const running = await startServer({ port: 0, token: TOKEN, staticDir: null, quiet: true });
     try {
-      const r = await runNode([outfile, '--port', String(running.port), '--quiet'], cleanEnv({ AGENT_OFFICE_HOME: path.join(tmp, 'h o m e') }));
+      const r = await runNode([outfile, '--port', String(running.port), '--quiet'], cleanEnv({ CLAWFICE_HOME: path.join(tmp, 'h o m e') }));
       expect(r.code).toBe(1);
       expect(r.stderr).toContain(`Clawfice is already running on port ${running.port}`);
     } finally {
@@ -237,7 +240,7 @@ describe('installed hook command in folders with spaces', () => {
     const claudeDir = path.join(tmp, 'claude config');
     const projectDir = path.join(tmp, 'My Project (2)');
     fs.mkdirSync(projectDir, { recursive: true });
-    const env = cleanEnv({ AGENT_OFFICE_HOME: home, CLAUDE_CONFIG_DIR: claudeDir });
+    const env = cleanEnv({ CLAWFICE_HOME: home, CLAUDE_CONFIG_DIR: claudeDir });
     const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'hooks.mjs'), 'install', '--scope', 'project', '--project', projectDir, '--yes'], {
       cwd: projectDir,
       env,
@@ -294,13 +297,13 @@ describe('installed hook command in folders with spaces', () => {
 /* ----------------------------- Vite dev proxy ----------------------------- */
 
 describe('vite.config.ts dev proxy port', () => {
-  const saved = { home: process.env.AGENT_OFFICE_HOME, port: process.env.AGENT_OFFICE_PORT };
+  const saved = { home: process.env.CLAWFICE_HOME, port: process.env.CLAWFICE_PORT };
 
   afterEach(() => {
-    if (saved.home === undefined) delete process.env.AGENT_OFFICE_HOME;
-    else process.env.AGENT_OFFICE_HOME = saved.home;
-    if (saved.port === undefined) delete process.env.AGENT_OFFICE_PORT;
-    else process.env.AGENT_OFFICE_PORT = saved.port;
+    if (saved.home === undefined) delete process.env.CLAWFICE_HOME;
+    else process.env.CLAWFICE_HOME = saved.home;
+    if (saved.port === undefined) delete process.env.CLAWFICE_PORT;
+    else process.env.CLAWFICE_PORT = saved.port;
   });
 
   async function resolveConfig(env: ConfigEnv): Promise<UserConfig> {
@@ -318,45 +321,76 @@ describe('vite.config.ts dev proxy port', () => {
 
   const dev: ConfigEnv = { command: 'serve', mode: 'development' };
 
-  it('falls back to 4317 when no config exists (and does not create one)', async () => {
+  it('falls back to 4327 when no config exists (and does not create one)', async () => {
     const home = path.join(tmp, 'no config here');
-    process.env.AGENT_OFFICE_HOME = home;
-    delete process.env.AGENT_OFFICE_PORT;
-    expect(proxyTargets(await resolveConfig(dev))).toEqual({ api: 'http://127.0.0.1:4317', ws: 'ws://127.0.0.1:4317' });
+    process.env.CLAWFICE_HOME = home;
+    delete process.env.CLAWFICE_PORT;
+    expect(proxyTargets(await resolveConfig(dev))).toEqual({ api: 'http://127.0.0.1:4327', ws: 'ws://127.0.0.1:4327' });
     expect(fs.existsSync(home)).toBe(false);
   });
 
-  it('follows the port in config.json, and AGENT_OFFICE_PORT over it', async () => {
+  it('follows the port in config.json, and CLAWFICE_PORT over it', async () => {
     const home = path.join(tmp, 'agent home');
     fs.mkdirSync(home, { recursive: true });
     fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ version: 1, host: '127.0.0.1', port: 4555, token: TOKEN }));
-    process.env.AGENT_OFFICE_HOME = home;
-    delete process.env.AGENT_OFFICE_PORT;
+    process.env.CLAWFICE_HOME = home;
+    delete process.env.CLAWFICE_PORT;
     expect(proxyTargets(await resolveConfig(dev))).toEqual({ api: 'http://127.0.0.1:4555', ws: 'ws://127.0.0.1:4555' });
-    process.env.AGENT_OFFICE_PORT = '4999';
+    process.env.CLAWFICE_PORT = '4999';
     expect(proxyTargets(await resolveConfig(dev)).api).toBe('http://127.0.0.1:4999');
   });
 
-  it('an invalid config.json falls back to 4317', async () => {
+  it('an invalid config.json falls back to 4327', async () => {
     const home = path.join(tmp, 'agent home');
     fs.mkdirSync(home, { recursive: true });
     fs.writeFileSync(path.join(home, 'config.json'), '{ not json');
-    process.env.AGENT_OFFICE_HOME = home;
-    delete process.env.AGENT_OFFICE_PORT;
-    expect(proxyTargets(await resolveConfig(dev)).api).toBe('http://127.0.0.1:4317');
+    process.env.CLAWFICE_HOME = home;
+    delete process.env.CLAWFICE_PORT;
+    expect(proxyTargets(await resolveConfig(dev)).api).toBe('http://127.0.0.1:4327');
   });
 
   it('builds (local and pages) do not depend on the config', async () => {
     const home = path.join(tmp, 'agent home');
     fs.mkdirSync(home, { recursive: true });
     fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ version: 1, port: 4555, token: TOKEN }));
-    process.env.AGENT_OFFICE_HOME = home;
+    process.env.CLAWFICE_HOME = home;
     const pages = await resolveConfig({ command: 'build', mode: 'pages' });
-    expect(pages.base).toBe('/agent-office-3d/');
+    expect(pages.base).toBe('/clawfice/');
     expect(pages.build?.outDir).toBe('dist-pages');
-    expect(proxyTargets(pages).api).toBe('http://127.0.0.1:4317');
+    expect(proxyTargets(pages).api).toBe('http://127.0.0.1:4327');
     const local = await resolveConfig({ command: 'build', mode: 'production' });
     expect(local.base).toBe('/');
     expect(local.build?.outDir).toBe('dist');
+  });
+});
+
+describe('updating', () => {
+  const root = makeTempDir();
+  afterAll(root.cleanup);
+  const write = (file: string, text: string, seconds: number) => {
+    const full = path.join(root.dir, file);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, text);
+    fs.utimesSync(full, seconds, seconds);
+  };
+
+  it('builds again when the source is newer than the build', () => {
+    write('src/deep/app.ts', '', 1000);
+    expect(buildIsOutdated(root.dir)).toBe(true); // never built
+    write('dist/index.html', '', 2000);
+    write('dist-server/server.mjs', '', 2000);
+    expect(buildIsOutdated(root.dir)).toBe(false);
+    write('src/deep/app.ts', '', 3000);
+    expect(buildIsOutdated(root.dir)).toBe(true);
+  });
+
+  it('updates the copied hooks and nothing else in that folder', () => {
+    write('hook.mjs', 'new', 1);
+    write('bin/codex-hook.mjs', 'old', 1);
+    write('bin/mine.txt', 'mine', 1);
+    expect(refreshHookCopies(path.join(root.dir, 'hook.mjs'), path.join(root.dir, 'bin'))).toBe(1);
+    expect(fs.readFileSync(path.join(root.dir, 'bin/codex-hook.mjs'), 'utf8')).toBe('new');
+    expect(fs.readFileSync(path.join(root.dir, 'bin/mine.txt'), 'utf8')).toBe('mine');
+    expect(refreshHookCopies(path.join(root.dir, 'hook.mjs'), path.join(root.dir, 'missing'))).toBe(0);
   });
 });

@@ -28,7 +28,7 @@ vi.mock('../scripts/lib/ui.mjs', async (importOriginal) => {
 });
 
 const { installHooks, uninstallHooks } = await import('../scripts/hooks.mjs');
-const { countAgentOfficeHooks } = await import('../scripts/lib/claude-settings.mjs');
+const { countClawficeHooks } = await import('../scripts/lib/claude-settings.mjs');
 
 let restore: () => void;
 let project: { dir: string; cleanup: () => void };
@@ -67,7 +67,7 @@ describe('consent prompt does not cause lost updates', () => {
     expect(r.status).toBe('installed');
     const s = readJson();
     expect(s.permissions.allow).toEqual(['Read', 'Bash(npm test:*)']);
-    expect(countAgentOfficeHooks(s)).toBeGreaterThan(0);
+    expect(countClawficeHooks(s)).toBeGreaterThan(0);
   });
 
   it('uninstall keeps a permission rule added while the prompt was open', async () => {

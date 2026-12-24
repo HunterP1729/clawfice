@@ -25,20 +25,20 @@ import {
   readConfig,
 } from './lib/paths.mjs';
 import {
-  AGENT_OFFICE_EVENTS,
+  CLAWFICE_EVENTS,
   CODEX_SCOPE,
   HOOK_FILE_NAME,
   SettingsError,
-  addAgentOfficeHooks,
+  addClawficeHooks,
   backupFile,
   buildHookCommand,
-  countAgentOfficeHooks,
+  countClawficeHooks,
   findInstallation,
   purgeDataDir,
   readInstallations,
   readSettings,
   recordInstallation,
-  removeAgentOfficeHooks,
+  removeClawficeHooks,
   removeInstallation,
   samePath,
   settingsFileFor,
@@ -81,7 +81,7 @@ function compareVersions(a, b) {
  * @returns {{ found: boolean, version?: string, supported?: boolean, skipped?: boolean }}
  */
 export function detectClaude() {
-  if (process.env.AGENT_OFFICE_SKIP_CLAUDE_CHECK === '1') return { found: false, skipped: true };
+  if (process.env.CLAWFICE_SKIP_CLAUDE_CHECK === '1') return { found: false, skipped: true };
   try {
     const r = spawnSync('claude --version', { shell: true, encoding: 'utf8', timeout: 20000, windowsHide: true });
     if (r.status !== 0 || !r.stdout) return { found: false };
@@ -132,7 +132,7 @@ export async function getConsent({ yes, question, defaultYes = false }) {
   if (!isInteractive()) {
     throw new UserAbort(
       'No changes were made: this terminal is not interactive, so consent cannot be asked. ' +
-        'Re-run with --yes to confirm (e.g. "npm run hooks:install -- --scope project --yes").',
+        'Run the same command again with --yes to confirm (after "--", e.g. "npm run uninstall -- --yes").',
     );
   }
   return confirm(question, defaultYes);
@@ -194,7 +194,7 @@ export async function installHooks(opts) {
   const existed = fs.existsSync(target);
   const hookPath = installedHookPath();
   const command = buildHookCommand(hookPath);
-  const next = addAgentOfficeHooks(current, command);
+  const next = addClawficeHooks(current, command);
 
   if (dryRun) {
     log();
@@ -212,8 +212,8 @@ export async function installHooks(opts) {
   log(c.bold('Claude Code hook installation'));
   info(`Scope:   ${describeScope(kind)}`);
   info(`File:    ${c.bold(target)} ${existed ? '' : c.dim('(will be created)')}`);
-  info(`Adds:    one async hook for each of ${AGENT_OFFICE_EVENTS.length} events:`);
-  hint(AGENT_OFFICE_EVENTS.join(', '));
+  info(`Adds:    one hook for each of ${CLAWFICE_EVENTS.length} events:`);
+  hint(CLAWFICE_EVENTS.join(', '));
   info(`Runs:    ${c.cyan(command)}`);
   hint('Async: never blocks or slows Claude Code. Sends only sanitized metadata (no prompts, code,');
   hint('commands or tool output) to the local service on 127.0.0.1. Silently does nothing if it is off.');
@@ -249,7 +249,7 @@ export async function installHooks(opts) {
   // before writing so those changes are kept, not overwritten by the stale copy.
   const fresh = readSettings(target);
   const freshExisted = fs.existsSync(target);
-  const freshNext = addAgentOfficeHooks(fresh, command);
+  const freshNext = addClawficeHooks(fresh, command);
   const freshUnchanged = freshExisted && JSON.stringify(fresh) === JSON.stringify(freshNext);
 
   let backup;
@@ -308,7 +308,7 @@ export async function uninstallHooks(opts = {}) {
   for (const file of targets) {
     try {
       const settings = readSettings(file);
-      const n = countAgentOfficeHooks(settings);
+      const n = countClawficeHooks(settings);
       if (n > 0) plan.push({ file, count: n });
       else if (findInstallation(file)) stale.push(file); // recorded, but no hooks left
     } catch (err) {
@@ -323,7 +323,7 @@ export async function uninstallHooks(opts = {}) {
     log();
     log(c.bold('Removing Clawfice hooks'));
     for (const p of plan) info(`${c.bold(p.file)} ${c.dim(`(${p.count} hook entries)`)}`);
-    hint('Only entries ending with "--agent-office-3d" are removed; everything else stays as is.');
+    hint('Only entries ending with "--clawfice" are removed; everything else stays as is.');
     hint(`Each file is backed up to ${backupsDir()} first.`);
     log();
   }
@@ -346,7 +346,7 @@ export async function uninstallHooks(opts = {}) {
       try {
         // Re-read after the consent prompt so concurrent edits (e.g. permissions Claude
         // Code added while we waited) are kept instead of overwritten by a stale copy.
-        const next = removeAgentOfficeHooks(readSettings(p.file));
+        const next = removeClawficeHooks(readSettings(p.file));
         const record = findInstallation(p.file);
         const backup = backupFile(p.file);
         if (record?.createdFile && Object.keys(next).length === 0) {
@@ -390,7 +390,7 @@ export async function uninstallHooks(opts = {}) {
 
 /**
  * Delete only the files Clawfice created in the data folder, then the folder if
- * empty (never a blind recursive delete: AGENT_OFFICE_HOME may be a shared folder).
+ * empty (never a blind recursive delete: CLAWFICE_HOME may be a shared folder).
  */
 export function purgeDataReport() {
   const r = purgeDataDir();
@@ -446,7 +446,7 @@ export async function showStatus({ checkClaude = true } = {}) {
   for (const f of files) {
     const record = findInstallation(f);
     try {
-      const n = countAgentOfficeHooks(readSettings(f));
+      const n = countClawficeHooks(readSettings(f));
       if (n > 0) {
         installedCount++;
         ok(`${f} ${c.dim(`— ${n} hook entries${record ? `, ${record.scope} scope` : ''}`)}`);

@@ -188,7 +188,7 @@ export interface OfficeStore {
 const MAX_ACTIVITY = 300;
 const MAX_TALKS = 30;
 const MAX_IDEAS = 30;
-const SETTINGS_KEY = 'agent-office-3d:settings:v1';
+const SETTINGS_KEY = 'clawfice:settings:v1';
 
 function detectLocale(): Locale {
   try {

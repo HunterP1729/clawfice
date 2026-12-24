@@ -33,6 +33,7 @@ const SENT_FIELDS = [
   'session_title',
   'error_kind',
   'tool_detail',
+  'claims_tested',
 ];
 
 const NEVER_SENT = ['prompts', 'toolInputs', 'outputs', 'messages', 'transcripts', 'errors'] as const;
@@ -50,7 +51,7 @@ export function ClaudeCode() {
             <li className="flex gap-2">
               <span className="font-mono text-brand" aria-hidden="true">›</span>
               <span>
-                {t('landing.claude.installed.script')} <InlineCode>~/.agent-office-3d/bin/claude-code-hook.mjs</InlineCode>
+                {t('landing.claude.installed.script')} <InlineCode>~/.clawfice/bin/claude-code-hook.mjs</InlineCode>
               </span>
             </li>
             <li className="flex gap-2">
@@ -60,7 +61,7 @@ export function ClaudeCode() {
             <li className="flex gap-2">
               <span className="font-mono text-brand" aria-hidden="true">›</span>
               <span>
-                {t('landing.claude.installed.config')} <InlineCode>~/.agent-office-3d/config.json</InlineCode>
+                {t('landing.claude.installed.config')} <InlineCode>~/.clawfice/config.json</InlineCode>
               </span>
             </li>
             <li className="flex gap-2">
@@ -99,7 +100,7 @@ export function ClaudeCode() {
           <p className="mt-2 text-sm leading-relaxed text-ink-300">{t('landing.claude.uninstall.body')}</p>
           <CodeBlock
             className="mt-4"
-            title="agent-office-3d"
+            title="clawfice"
             lines={['npm run hooks:uninstall', '# or remove everything Clawfice installed:', 'npm run uninstall']}
           />
         </Reveal>

@@ -84,7 +84,7 @@ describe('review tab', () => {
     click('Mark the work of Ada');
     expect(text()).toContain('All reviewed.');
     expect(document.activeElement?.textContent).toBe('Undo');
-    expect(parseReviewed(localStorage.getItem('agent-office-3d:reviewed:v1'))).toHaveProperty('rev-Ada');
+    expect(parseReviewed(localStorage.getItem('clawfice:reviewed:v1'))).toHaveProperty('rev-Ada');
     click('Undo');
     expect(text()).not.toContain('All reviewed.');
     click('Mark the work of Ada');

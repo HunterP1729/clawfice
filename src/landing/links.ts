@@ -1,6 +1,6 @@
 /** External links used by the landing page (single source of truth). */
-export const REPO_URL = 'https://github.com/vitormenoli/agent-office-3d';
-export const PAGES_URL = 'https://vitormenoli.github.io/agent-office-3d/';
+export const REPO_URL = 'https://github.com/HunterP1729/clawfice';
+export const PAGES_URL = 'https://hunterp1729.github.io/clawfice/';
 export const ISSUES_URL = `${REPO_URL}/issues`;
 export const ADAPTER_REQUEST_URL = `${REPO_URL}/issues/new?template=adapter_request.yml`;
 export const RELEASES_URL = `${REPO_URL}/releases`;
@@ -26,8 +26,13 @@ export const DOCS = {
 } as const;
 
 export const AUTHOR = {
+  name: 'Hunter Parsons',
+  github: 'https://github.com/HunterP1729',
+} as const;
+
+/** The project Clawfice was forked from. */
+export const ORIGINAL = {
   name: 'Vitor Menoli',
   site: 'https://vitormenoli.com/',
-  github: 'https://github.com/vitormenoli',
-  discord: 'https://discord.gg/bMq8GC7dJV',
+  repo: 'https://github.com/vitormenoli/agent-office-3d',
 } as const;

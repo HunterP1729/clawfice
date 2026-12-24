@@ -4,13 +4,13 @@ Clawfice is a small pipeline that runs entirely on your machine:
 
 ```
 ┌──────────────┐  hook event JSON   ┌────────────────────────┐  POST /api/events/claude-code
-│ Claude Code  │ ─────(stdin)─────► │ claude-code-hook.mjs   │ ── x-agent-office-token ──┐
+│ Claude Code  │ ─────(stdin)─────► │ claude-code-hook.mjs   │ ── x-clawfice-token ──┐
 │ (any number  │   async, never     │ whitelist + sanitize   │    { v:1, source, ts,     │
 │  of sessions)│   blocks           │ always exit 0          │      payload }            │
 └──────────────┘                    └────────────────────────┘                           │
                                                                                          ▼
 ┌──────────────────────────────┐   WebSocket /ws    ┌─────────────────────────────────────────┐
-│ Browser: React app           │ ◄───────────────── │ Local service (Node, 127.0.0.1:4317)    │
+│ Browser: React app           │ ◄───────────────── │ Local service (Node, 127.0.0.1:4327)    │
 │  zustand store               │  hello + snapshot  │  security: token, Host, Origin, limits  │
 │  React Three Fiber office    │  agent.upsert      │  adapter (claude-code) → NormalizedEvent│
 │  sidebar / panels / settings │  agent.remove      │  OfficeEngine (shared/engine.ts)        │
@@ -25,10 +25,10 @@ Demo mode replaces the hook + service half with an in-browser simulator that fee
 
 | Component | Path | Responsibility |
 | --- | --- | --- |
-| Hook script | `integrations/claude-code/hook.mjs` | Zero-dependency Node script run by Claude Code. Reads stdin (≤ 1 MiB / 3 s), keeps whitelisted fields, classifies tool errors locally, POSTs with a 1.5 s timeout, always exits `0`, never writes stdout. Copied to `~/.agent-office-3d/bin/claude-code-hook.mjs`. |
-| Installer | `scripts/hooks.mjs`, `scripts/lib/claude-settings.mjs` | Adds/removes one async hook entry per event in the chosen settings file, with backups, atomic writes and an ownership marker. |
+| Hook script | `integrations/claude-code/hook.mjs` | Zero-dependency Node script run by Claude Code. Reads stdin (≤ 1 MiB / 3 s), keeps whitelisted fields, classifies tool errors locally, POSTs with a 1.5 s timeout, always exits `0`, never writes stdout. Copied to `~/.clawfice/bin/claude-code-hook.mjs`. |
+| Installer | `scripts/hooks.mjs`, `scripts/lib/claude-settings.mjs` | Adds/removes one hook entry per event in the chosen settings file, with backups, atomic writes and an ownership marker. |
 | Setup / start / dev | `scripts/setup.mjs`, `scripts/start.mjs`, `scripts/dev.mjs` | Guided setup; start the bundled service and open the browser; dev mode with Vite + service auto-restart. |
-| Paths & config | `scripts/lib/paths.mjs` | Data dir (`$AGENT_OFFICE_HOME` or `~/.agent-office-3d`), `config.json` with port + random token, port override. Also read (never created) by `vite.config.ts` so the dev proxy targets the same port. |
+| Paths & config | `scripts/lib/paths.mjs` | Data dir (`$CLAWFICE_HOME` or `~/.clawfice`), `config.json` with port + random token, port override. Also read (never created) by `vite.config.ts` so the dev proxy targets the same port. |
 | Pre-flight checks | `scripts/lib/preflight.mjs` | Missing dependencies, "is the port free?", "is it Clawfice answering?" — used by setup/start/dev and the service CLI for clear messages. |
 | Local service | `server/app.ts`, `server/index.ts`, `server/core/*` | `node:http` + `ws`. Ingest endpoint, health/state endpoints, static file server for `dist/`, WebSocket hub, security checks, body limits, rate limiting. Bundled to `dist-server/server.mjs` with esbuild. |
 | Adapters | `server/adapters/*` | Convert provider payloads to `NormalizedEvent`s. Claude Code, Hermes, Codex and OpenClaw are implemented; OpenCode and Gemini CLI are registered stubs. See [adapters.md](adapters.md). |
@@ -44,9 +44,9 @@ Demo mode replaces the hook + service half with an in-browser simulator that fee
 ## Data flow
 
 1. Claude Code fires a hook (e.g. `PreToolUse`) and runs
-   `node ".../claude-code-hook.mjs" --agent-office-3d` in the background (`async: true`).
+   `node ".../claude-code-hook.mjs" --clawfice` in the background (`async: true`; `SessionEnd` is waited for).
 2. The hook builds a sanitized payload and sends
-   `POST http://127.0.0.1:<port>/api/events/claude-code` with header `x-agent-office-token` and body
+   `POST http://127.0.0.1:<port>/api/events/claude-code` with header `x-clawfice-token` and body
    `{ "v": 1, "source": "hook", "ts": <epoch ms>, "payload": { ... } }`.
 3. The service checks Host, Origin, token, size and rate; the Claude Code adapter validates every
    field again and returns zero or more `NormalizedEvent`s.
@@ -106,7 +106,7 @@ Threat model summary: [SECURITY.md](../SECURITY.md).
 | --- | --- | --- | --- | --- |
 | Local app | `npm run build:app` (part of `npm run build`) | `dist/` | `/` | live (default) or demo |
 | Local service | `npm run build:server` (part of `npm run build`) | `dist-server/server.mjs` | — | — |
-| GitHub Pages | `npm run build:pages` (`vite build --mode pages`) | `dist-pages/` | `/agent-office-3d/` | **demo only** |
+| GitHub Pages | `npm run build:pages` (`vite build --mode pages`) | `dist-pages/` | `/clawfice/` | **demo only** |
 
 The global define `__DEPLOY_TARGET__` (`'local' | 'pages'`) switches behavior: the Pages build
 forces demo mode, hides live-only actions and never opens a WebSocket. Routing uses the URL hash
@@ -115,8 +115,8 @@ forces demo mode, hides live-only actions and never opens a WebSocket. Routing u
 ## Directory map
 
 ```
-agent-office-3d/
-├─ integrations/claude-code/hook.mjs   hook script copied to ~/.agent-office-3d/bin/
+clawfice/
+├─ integrations/claude-code/hook.mjs   hook script copied to ~/.clawfice/bin/
 ├─ server/                             local service (TypeScript, bundled with esbuild)
 │  ├─ adapters/                        provider adapters + registry
 │  └─ core/                            security, body, rate limit, static, ws hub, log

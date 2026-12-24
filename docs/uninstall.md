@@ -1,11 +1,12 @@
 # Uninstall
 
-Clawfice only touches three things on your machine:
+Clawfice only touches these things on your machine:
 
 1. **Hook entries** in the Claude Code settings files you chose (user and/or project scope).
-2. **Its data folder**, `~/.agent-office-3d/` (or `$AGENT_OFFICE_HOME`): `config.json` (port and
+2. **Its data folder**, `~/.clawfice/` (or `$CLAWFICE_HOME`): `config.json` (port and
    token), `bin/claude-code-hook.mjs`, `backups/`, `installations.json`.
 3. **The cloned repository** folder.
+4. **Hermes, Codex or OpenClaw**, if you connected them: a plugin or hook entries ([see below](#hermes-codex-and-openclaw)).
 
 ## Remove everything (recommended)
 
@@ -18,13 +19,13 @@ npm run uninstall
 It:
 
 - finds every settings file where Clawfice hooks were installed (tracked in
-  `~/.agent-office-3d/installations.json`, plus your user settings);
-- **backs up** each file to `~/.agent-office-3d/backups/` before changing it;
-- removes **only** hook handlers whose command contains `agent-office-3d`, and drops a matcher
+  `~/.clawfice/installations.json`, plus your user settings);
+- **backs up** each file to `~/.clawfice/backups/` before changing it;
+- removes **only** hook handlers whose command ends with `--clawfice`, and drops a matcher
   group, event list or `hooks` object only if our removal left it empty — your own hooks and other
   settings keep their values and key order. The file is rewritten as 2-space JSON with LF line
   endings, so custom whitespace is normalized (and an empty `"hooks": {}` you had before is
-  dropped). Use the backup in `~/.agent-office-3d/backups/` for a byte-exact restore;
+  dropped). Use the backup in `~/.clawfice/backups/` for a byte-exact restore;
 - deletes the copied hook script;
 - asks before deleting the data folder (keep it if you want the backups).
 
@@ -61,7 +62,7 @@ nothing in the meantime — they never block Claude Code.
 
 ## Temporarily disable instead
 
-Set `AGENT_OFFICE_DISABLED=1` in the environment that launches Claude Code; the hook exits
+Set `CLAWFICE_DISABLED=1` in the environment that launches Claude Code; the hook exits
 immediately. Unset it to re-enable.
 
 ## Manual removal
@@ -71,24 +72,24 @@ If the repository is already gone:
 1. Open your Claude Code settings file(s):
    - user: `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR/settings.json`)
    - project: `<project>/.claude/settings.local.json` or `<project>/.claude/settings.json`
-2. Inside `"hooks"`, delete every handler whose `"command"` contains `agent-office-3d`. Remove an
+2. Inside `"hooks"`, delete every handler whose `"command"` contains `clawfice`. Remove an
    event list only if it becomes empty. Keep the file valid JSON.
-3. Delete `~/.agent-office-3d/` (Windows: `%USERPROFILE%\.agent-office-3d`).
+3. Delete `~/.clawfice/` (Windows: `%USERPROFILE%\.clawfice`).
 
 ```powershell
 # Windows PowerShell
-Remove-Item -Recurse -Force "$HOME\.agent-office-3d"
+Remove-Item -Recurse -Force "$HOME\.clawfice"
 ```
 
 ```bash
 # macOS / Linux / Git Bash
-rm -rf ~/.agent-office-3d
+rm -rf ~/.clawfice
 ```
 
 ## Restoring a backup
 
 Backups are named `<ISO timestamp>-<original path with separators replaced>.json` in
-`~/.agent-office-3d/backups/`. To restore, copy one back over the original settings file. A
+`~/.clawfice/backups/`. To restore, copy one back over the original settings file. A
 `*.missing.json` marker means the file did not exist before Clawfice created it — restoring
 means deleting that file.
 

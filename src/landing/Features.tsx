@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 import { useT } from '../i18n/index.ts';
-import { IconBolt, IconCamera, IconCode, IconLanguages, IconLayers, IconPlay, IconShield, IconSignal, IconUsers } from './icons.tsx';
+import { IconBolt, IconBranches, IconCamera, IconCheck, IconCode, IconHistory, IconLanguages, IconLayers, IconPlay, IconShield, IconSignal, IconUsers } from './icons.tsx';
 import { Reveal, Section } from './ui.tsx';
 
 const FEATURES: { id: string; icon: ReactNode }[] = [
+  { id: 'proof', icon: <IconCheck /> },
+  { id: 'clashes', icon: <IconBranches /> },
+  { id: 'replay', icon: <IconHistory /> },
   { id: 'realtime', icon: <IconBolt /> },
   { id: 'characters', icon: <IconUsers /> },
   { id: 'states', icon: <IconSignal /> },

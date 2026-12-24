@@ -8,10 +8,10 @@
  * The reply comes from a temporary, read-only copy of the agent's session (Claude Code:
  * `claude -p --resume <session> --fork-session --no-session-persistence`): it remembers the
  * agent's work, but nothing said here reaches the agent running in the terminal.
- * Off by default; enable with `"chat": true` in ~/.agent-office-3d/config.json.
+ * Off by default; enable with `"chat": true` in ~/.clawfice/config.json.
  */
 
-export const CHAT_TOKEN_HEADER = 'x-agent-office-chat';
+export const CHAT_TOKEN_HEADER = 'x-clawfice-chat';
 export const CHAT_MAX_MESSAGE = 2000;
 export const CHAT_MAX_HISTORY = 8;
 export const CHAT_MAX_BODY_BYTES = 40 * 1024;

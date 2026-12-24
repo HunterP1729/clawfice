@@ -4,7 +4,7 @@ Thanks for wanting to help! Contributions of every size are welcome: bug reports
 provider adapters, translations, office props, documentation and ideas.
 
 By participating you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
-Questions and ideas are also welcome in the [community Discord](https://discord.gg/bMq8GC7dJV).
+Questions and ideas are also welcome in the [issues](https://github.com/HunterP1729/clawfice/issues).
 
 ## Ground rules
 
@@ -16,12 +16,13 @@ These are non-negotiable, because they are why people can trust this project:
 2. **No telemetry, no runtime network requests.** No analytics, CDNs, remote fonts, remote HDRs or
    remote models. Everything ships in the bundle. (drei `<Environment preset>` and the default
    troika `Text` font fetch from CDNs — do not use them.)
-3. **Never interfere with the agent.** Hooks must stay async, exit `0`, print nothing to stdout and
+3. **Never interfere with the agent.** Hooks run in the background (only the ones at the end of a session, and
+   Codex's end of a turn, are waited for), exit `0`, print nothing to stdout and
    time out quickly.
 4. **Honest states.** `error` only for real failure events; missing information is `unknown`.
 5. **Demo data is always labeled** "DEMO MODE — SIMULATED DATA" / "MODO DEMONSTRAÇÃO — DADOS
    SIMULADOS".
-6. **Never touch real user settings in tests.** Use temp dirs via `AGENT_OFFICE_HOME` and
+6. **Never touch real user settings in tests.** Use temp dirs via `CLAWFICE_HOME` and
    `CLAUDE_CONFIG_DIR` (see `tests/helpers/tmp.ts`).
 7. **Original assets only.** 3D models are procedural code. Do not add third-party models,
    textures or code unless the license is compatible and it is listed in
@@ -33,8 +34,8 @@ Requirements: Node.js 22.22.2+ or 24.15+ for development (the tests use vitest 5
 CI uses 22 and 24), Git. Running the app alone needs Node.js >= 20.19.
 
 ```bash
-git clone https://github.com/vitormenoli/agent-office-3d.git
-cd agent-office-3d
+git clone https://github.com/HunterP1729/clawfice.git
+cd clawfice
 npm install
 npm run dev        # service (auto-restart) + Vite (hot reload) on http://127.0.0.1:5173
 ```
@@ -58,7 +59,8 @@ npm run build:pages
 npm run check      # all of the above
 ```
 
-CI runs the same steps on Ubuntu (Node 22 and 24) and Windows (Node 22). Please make sure
+CI runs the same steps on Ubuntu (Node 22 and 24), Windows (Node 22) and macOS (Node 24). If you change an
+integration, also run `npm run test:agents`: it runs the real agents without an account or cost. Please make sure
 `npm run check` passes before opening a pull request.
 
 ## Project layout
@@ -81,7 +83,7 @@ Read [docs/adapters.md](docs/adapters.md). In short: implement `ProviderAdapter`
 `server/adapters/<provider>/`, register it in `server/adapters/index.ts`, map only to documented
 `NormalizedEvent` kinds, add a fixture with **anonymized** real payloads and tests in `tests/`, and
 document installation and the exact fields sent. Open an
-[adapter request](https://github.com/vitormenoli/agent-office-3d/issues/new?template=adapter_request.yml)
+[adapter request](https://github.com/HunterP1729/clawfice/issues/new?template=adapter_request.yml)
 first so we can discuss the event mapping.
 
 ### Translations
@@ -105,7 +107,7 @@ respect the `quality` setting and `prefers-reduced-motion`, and never load remot
 
 ## Reporting bugs
 
-Use the [bug report template](https://github.com/vitormenoli/agent-office-3d/issues/new?template=bug_report.yml).
+Use the [bug report template](https://github.com/HunterP1729/clawfice/issues/new?template=bug_report.yml).
 Include `npm run hooks:status` output, OS, shell, Node and Claude Code versions.
 **Never paste your token, prompts or private code.**
 

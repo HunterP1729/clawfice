@@ -10,8 +10,8 @@ Thumbs.db
 .env.*
 !.env.example
 # Local runtime data (never commit real sessions/logs)
-.agent-office/
-.agent-office-test/
+.clawfice/
+.clawfice-test/
 events*.jsonl
 # Claude Code local settings
 .claude/settings.local.json

@@ -10,7 +10,7 @@ import { useOfficeStore, type Filters } from './store.ts';
 
 export type SidebarTab = 'agents' | 'activity' | 'ideas' | 'review';
 
-const KEY = 'agent-office-3d:reviewed:v1';
+const KEY = 'clawfice:reviewed:v1';
 export const MAX_REVIEWED = 500;
 
 interface ReviewedStore {

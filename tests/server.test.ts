@@ -57,7 +57,7 @@ function post(pathname: string, body: unknown, headers: Record<string, string> =
 
 beforeAll(async () => {
   restoreHome = isolateHome().restore;
-  const tmp = makeTempDir('agent-office-static-');
+  const tmp = makeTempDir('clawfice-static-');
   cleanupStatic = tmp.cleanup;
   staticRoot = path.join(tmp.dir, 'dist');
   fs.mkdirSync(path.join(staticRoot, 'assets'), { recursive: true });
@@ -142,7 +142,7 @@ describe('GET /api/health and /api/state', () => {
     const res = await rawRequest(port, { path: '/api/health' });
     expect(res.status).toBe(200);
     const body = res.json<Record<string, unknown>>();
-    expect(body).toMatchObject({ ok: true, name: 'agent-office-3d', protocol: 1 });
+    expect(body).toMatchObject({ ok: true, name: 'clawfice', protocol: 1 });
     expect(typeof body.version).toBe('string');
     expect(typeof body.uptimeMs).toBe('number');
     expect(typeof body.agents).toBe('number');
@@ -406,7 +406,7 @@ describe('static files', () => {
   });
 
   it('serves a self-contained "run npm run build" page when the UI is not built', async () => {
-    const emptyDir = makeTempDir('agent-office-empty-');
+    const emptyDir = makeTempDir('clawfice-empty-');
     const s = await startServer({ port: 0, token: TOKEN, staticDir: emptyDir.dir, quiet: true });
     try {
       const res = await rawRequest(s.port, { path: '/' });
@@ -538,43 +538,43 @@ describe.runIf(Boolean(getAdapter('claude-code')))('end-to-end with the claude-c
 
 describe('security helpers', () => {
   it('parses and validates Host headers', () => {
-    expect(parseHostHeader('127.0.0.1:4317')).toEqual({ hostname: '127.0.0.1', port: 4317 });
-    expect(parseHostHeader('[::1]:4317')).toEqual({ hostname: '[::1]', port: 4317 });
+    expect(parseHostHeader('127.0.0.1:4327')).toEqual({ hostname: '127.0.0.1', port: 4327 });
+    expect(parseHostHeader('[::1]:4327')).toEqual({ hostname: '[::1]', port: 4327 });
     expect(parseHostHeader('a b')).toBeNull();
     expect(parseHostHeader(undefined)).toBeNull();
-    expect(isAllowedHost('localhost:4317', 4317)).toBe(true);
-    expect(isAllowedHost('127.0.0.1:5173', 4317)).toBe(false);
-    expect(isAllowedHost('127.0.0.1:5173', 4317, { devMode: true })).toBe(true);
-    expect(isAllowedHost('127.0.0.1:4318', 4317)).toBe(false);
-    expect(isAllowedHost('localhost.evil.com:4317', 4317)).toBe(false);
-    expect(isAllowedHost('user@localhost:4317', 4317)).toBe(false);
+    expect(isAllowedHost('localhost:4327', 4327)).toBe(true);
+    expect(isAllowedHost('127.0.0.1:5173', 4327)).toBe(false);
+    expect(isAllowedHost('127.0.0.1:5173', 4327, { devMode: true })).toBe(true);
+    expect(isAllowedHost('127.0.0.1:4328', 4327)).toBe(false);
+    expect(isAllowedHost('localhost.evil.com:4327', 4327)).toBe(false);
+    expect(isAllowedHost('user@localhost:4327', 4327)).toBe(false);
   });
 
   it('checks origins', () => {
-    expect(isAllowedOrigin(undefined, 4317)).toBe(true);
-    expect(isAllowedOrigin('http://[::1]:4317', 4317)).toBe(true);
-    expect(isAllowedOrigin('https://127.0.0.1:4317', 4317)).toBe(false);
-    expect(isAllowedOrigin('http://192.168.1.2:4317', 4317)).toBe(false);
-    expect(isAllowedOrigin('http://192.168.1.2:4317', 4317, { allowRemote: true, hostHeader: '192.168.1.2:4317' })).toBe(true);
-    expect(isAllowedOrigin('http://localhost:5173', 4317)).toBe(false);
-    expect(isAllowedOrigin('http://localhost:5173', 4317, { devMode: true })).toBe(true);
-    expect(isAllowedOrigin('http://127.0.0.1:5173', 4317, { devMode: true })).toBe(true);
+    expect(isAllowedOrigin(undefined, 4327)).toBe(true);
+    expect(isAllowedOrigin('http://[::1]:4327', 4327)).toBe(true);
+    expect(isAllowedOrigin('https://127.0.0.1:4327', 4327)).toBe(false);
+    expect(isAllowedOrigin('http://192.168.1.2:4327', 4327)).toBe(false);
+    expect(isAllowedOrigin('http://192.168.1.2:4327', 4327, { allowRemote: true, hostHeader: '192.168.1.2:4327' })).toBe(true);
+    expect(isAllowedOrigin('http://localhost:5173', 4327)).toBe(false);
+    expect(isAllowedOrigin('http://localhost:5173', 4327, { devMode: true })).toBe(true);
+    expect(isAllowedOrigin('http://127.0.0.1:5173', 4327, { devMode: true })).toBe(true);
   });
 
   it('keeps the Host check with allowRemote (DNS rebinding)', () => {
     const remote = { allowRemote: true };
-    expect(isAllowedHost('evil.example:4317', 4317, remote)).toBe(false);
-    expect(isAllowedHost('localhost.evil.com:4317', 4317, remote)).toBe(false);
-    expect(isAllowedHost('192.168.1.2:4317', 4317, remote)).toBe(true);
-    expect(isAllowedHost('[fe80::1]:4317', 4317, remote)).toBe(true);
-    expect(isAllowedHost('127.0.0.1:4317', 4317, remote)).toBe(true);
-    expect(isAllowedHost('999.1.1.1:4317', 4317, remote)).toBe(false);
-    expect(isAllowedHost('office.lan:4317', 4317, remote)).toBe(false);
-    expect(isAllowedHost('office.lan:4317', 4317, { allowRemote: true, allowedHosts: ['office.lan'] })).toBe(true);
-    expect(isAllowedHost('office.lan.:4317', 4317, { allowRemote: true, allowedHosts: ['office.lan'] })).toBe(true);
+    expect(isAllowedHost('evil.example:4327', 4327, remote)).toBe(false);
+    expect(isAllowedHost('localhost.evil.com:4327', 4327, remote)).toBe(false);
+    expect(isAllowedHost('192.168.1.2:4327', 4327, remote)).toBe(true);
+    expect(isAllowedHost('[fe80::1]:4327', 4327, remote)).toBe(true);
+    expect(isAllowedHost('127.0.0.1:4327', 4327, remote)).toBe(true);
+    expect(isAllowedHost('999.1.1.1:4327', 4327, remote)).toBe(false);
+    expect(isAllowedHost('office.lan:4327', 4327, remote)).toBe(false);
+    expect(isAllowedHost('office.lan:4327', 4327, { allowRemote: true, allowedHosts: ['office.lan'] })).toBe(true);
+    expect(isAllowedHost('office.lan.:4327', 4327, { allowRemote: true, allowedHosts: ['office.lan'] })).toBe(true);
     // allowedHosts only applies with allowRemote
-    expect(isAllowedHost('office.lan:4317', 4317, { allowedHosts: ['office.lan'] })).toBe(false);
-    expect(isAllowedHost('192.168.1.2:4317', 4317)).toBe(false);
+    expect(isAllowedHost('office.lan:4327', 4327, { allowedHosts: ['office.lan'] })).toBe(false);
+    expect(isAllowedHost('192.168.1.2:4327', 4327)).toBe(false);
   });
 
   it('recognizes loopback bind hosts', () => {

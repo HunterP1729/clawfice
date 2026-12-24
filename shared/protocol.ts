@@ -358,11 +358,11 @@ export type ClientMessage = { type: 'ping' };
 export const DESK_COUNT = 10;
 
 /** Default local service port and host. The service listens on loopback only by default. */
-export const DEFAULT_PORT = 4317;
+export const DEFAULT_PORT = 4327;
 export const DEFAULT_HOST = '127.0.0.1';
 
-/** Header carrying the local ingest token (see ~/.agent-office-3d/config.json). */
-export const TOKEN_HEADER = 'x-agent-office-token';
+/** Header carrying the local ingest token (see ~/.clawfice/config.json). */
+export const TOKEN_HEADER = 'x-clawfice-token';
 
 /** Character palette (pastel, readable on dark backgrounds). */
 export const AGENT_COLORS = [

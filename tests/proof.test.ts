@@ -46,6 +46,22 @@ describe('proof of done — receipts', () => {
     expect(engine.getAgent(MAIN)?.receipt).toMatchObject({ files: 2, checks: [{ kind: 'test', result: 'passed', stale: false }] });
   });
 
+  it('does not count a test whose end was reported after a later change', () => {
+    const { engine, send, status } = setup();
+    const at = (s: number) => ({ ts: T0 + s * 1000 });
+    const sub = { agentId: 'a1', agentType: 'Explore' };
+    send('prompt.submit', at(1));
+    send('tool.start', { toolName: 'Bash', toolUseId: 't1', ...at(2) });
+    send('subagent.start', { ...sub, ...at(4) });
+    send('tool.end', { ...sub, toolName: 'Write', edited: 'code', fileKeys: ['f1'], ...at(5) });
+    // The hook for the end of the test was held up.
+    send('tool.end', { toolName: 'Bash', toolUseId: 't1', check: { kind: 'test', result: 'passed' }, ...at(6) });
+    send('subagent.stop', { ...sub, ...at(7) });
+    send('turn.stop', at(8));
+    expect(engine.getAgent(`${MAIN}:a1`)?.receipt?.status).toBe('untested');
+    expect(status()).toBe('stale');
+  });
+
   it.each<[string, (o: ReturnType<typeof setup>) => void, string]>([
     ['no edits', () => {}, 'no-changes'],
     ['edits without tests', (o) => void o.edit(), 'untested'],

@@ -36,17 +36,17 @@ Examples of unacceptable behavior:
 ## Scope
 
 This Code of Conduct applies within all community spaces — the GitHub repository (issues, pull
-requests, discussions) and the community Discord — and also when an individual is officially
+requests, discussions) — and also when an individual is officially
 representing the community in public spaces.
 
 ## Enforcement
 
 Instances of abusive, harassing or otherwise unacceptable behavior may be reported to the project
-maintainer, **Vitor Menoli**, privately:
+maintainer, **Hunter Parsons**, privately:
 
-- through a private [GitHub Security Advisory](https://github.com/vitormenoli/agent-office-3d/security/advisories/new)
+- through a private [GitHub Security Advisory](https://github.com/HunterP1729/clawfice/security/advisories/new)
   (choose it when the report involves sensitive details), or
-- by direct message to the maintainer on the [community Discord](https://discord.gg/bMq8GC7dJV).
+- by private message to the maintainer, [@HunterP1729](https://github.com/HunterP1729).
 
 All complaints will be reviewed and investigated promptly and fairly. The maintainer is obligated
 to respect the privacy and security of the reporter of any incident.

@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { configPath, ensureConfig, effectivePort } from '../scripts/lib/paths.mjs';
-import { portBusyMessage, probeAgentOffice } from '../scripts/lib/preflight.mjs';
+import { portBusyMessage, probeClawfice } from '../scripts/lib/preflight.mjs';
 import { defaultStaticDir, startServer, type RunningServer } from './app.ts';
 import { isLoopbackBindHost, normalizeAllowedHost } from './core/security.ts';
 import { SERVER_VERSION } from './version.ts';
@@ -31,7 +31,7 @@ const HELP = `Clawfice — local monitoring service
 Usage: node dist-server/server.mjs [options]
 
 Options:
-  --port <n>        Port to listen on (default: config port, 4317)
+  --port <n>        Port to listen on (default: config port, 4327)
   --host <addr>     Interface to bind (default: 127.0.0.1)
   --allow-remote    Allow binding to a non-loopback interface (not recommended).
                     Accepts requests addressed to loopback names or IP addresses only.
@@ -188,8 +188,8 @@ async function main(): Promise<void> {
   } catch (err) {
     const e = err as NodeJS.ErrnoException;
     if (e.code === 'EADDRINUSE') {
-      const probe = await probeAgentOffice(`http://127.0.0.1:${port}`, 1500);
-      if (probe.kind === 'agent-office') {
+      const probe = await probeClawfice(`http://127.0.0.1:${port}`, 1500);
+      if (probe.kind === 'clawfice') {
         console.error(`\n  Clawfice is already running on port ${port}. Open http://127.0.0.1:${port}/#/office\n`);
       } else {
         const lines = portBusyMessage(port, { configFile: configPath() }).split('\n');

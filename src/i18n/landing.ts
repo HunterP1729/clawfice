@@ -29,7 +29,7 @@ export const landingMessages: Messages = {
     'landing.nav.language': 'Language',
 
     'landing.hero.description':
-      'Watch your AI coding agents work as characters in a 3D office, in real time. Clawfice listens to Claude Code hooks on your own machine and turns every session, subagent and tool call into something you can see at a glance.',
+      'Watch your AI coding agents work as characters in a 3D office, in real time. Clawfice listens to Claude Code, Hermes, Codex and OpenClaw on your own machine and turns every session, subagent and tool call into something you can see at a glance.',
     'landing.hero.cta.demo': 'Try Live Demo',
     'landing.hero.cta.start': 'Get Started',
     'landing.hero.cta.github': 'View on GitHub',
@@ -56,9 +56,18 @@ export const landingMessages: Messages = {
     'landing.features.title': 'Everything your agents are doing, at a glance',
     'landing.features.lead':
       'A terminal is great for one agent. When you run several sessions and subagents at once, a room full of characters tells you more in a second than ten scrolling logs.',
+    'landing.features.proof.title': 'Proof of done',
+    'landing.features.proof.body':
+      'A green tick only when tests passed after the last change. When a subagent says “tests pass” and no passing run was seen, the office tells you.',
+    'landing.features.clashes.title': 'Clash and stuck warnings',
+    'landing.features.clashes.body':
+      'See when two agents change the same file, even in separate git worktrees, and when one keeps failing the same test.',
+    'landing.features.replay.title': 'While you were away',
+    'landing.features.replay.body':
+      'Come back to a 30-second replay that stops at failures, clashes and unproven work, and a review desk with the riskiest changes on top.',
     'landing.features.realtime.title': 'Real-time from real hooks',
     'landing.features.realtime.body':
-      'Driven by official Claude Code hook events — sessions, prompts, tool calls, permission prompts, subagents — streamed over a local WebSocket.',
+      'Driven by the official hooks and plugins of each agent — sessions, prompts, tool calls, permission prompts, subagents — streamed over a local WebSocket.',
     'landing.features.characters.title': 'A character per agent and subagent',
     'landing.features.characters.body':
       'Every session gets its own desk and color. Subagents join the office linked to their parent, with their task title, and leave when they finish.',
@@ -91,7 +100,7 @@ export const landingMessages: Messages = {
     'landing.how.hooks.where': 'claude code',
     'landing.how.hooks.title': 'Claude Code hooks',
     'landing.how.hooks.body':
-      'An async command hook runs on each lifecycle event, keeps only whitelisted fields and posts a tiny envelope with your local token.',
+      'A background command hook runs on each lifecycle event, keeps only whitelisted fields and posts a tiny envelope with your local token.',
     'landing.how.service.where': 'node service',
     'landing.how.service.title': 'Local service',
     'landing.how.service.body':
@@ -106,13 +115,13 @@ export const landingMessages: Messages = {
       'React Three Fiber renders the office: characters walk to their desks, type, wait, celebrate and leave as events arrive.',
     'landing.how.note.loopback.title': 'loopback only',
     'landing.how.note.loopback.body':
-      'The service binds to 127.0.0.1 and rejects requests without the random local token. Nothing is reachable from your network by default.',
+      'The service binds to 127.0.0.1 and rejects events without the random local token. Nothing is reachable from your network by default.',
     'landing.how.note.engine.title': 'one engine, two modes',
     'landing.how.note.engine.body':
       'The same state machine runs in the service (live mode) and in your browser (demo mode), so the demo behaves exactly like the real thing.',
     'landing.how.note.async.title': 'never blocks claude code',
     'landing.how.note.async.body':
-      'Hooks are async, time out quickly, always exit with code 0 and stay silent. If the office is not running, nothing happens.',
+      'Hooks run in the background (except at session end), time out quickly, always exit with code 0 and stay silent. If the office is not running, nothing happens.',
     'landing.how.more': 'Components, security model and state machine in',
 
     'landing.install.kicker': 'install',
@@ -125,16 +134,16 @@ export const landingMessages: Messages = {
     'landing.install.clone.body': 'Clone the repository and install the dependencies.',
     'landing.install.setup.title': 'Run the guided setup',
     'landing.install.setup.body':
-      'Checks Node.js (>= 20.19), builds the app, creates ~/.agent-office-3d/config.json with a random local token and asks where to install the Claude Code hooks. Your settings file is backed up before anything changes.',
+      'Checks Node.js (>= 20.19), builds the app, creates ~/.clawfice/config.json with a random local token and asks where to install the Claude Code hooks. Your settings file is backed up before anything changes.',
     'landing.install.setup.scope.user': 'All projects — your user settings (~/.claude/settings.json).',
     'landing.install.setup.scope.project': 'One project — <project>/.claude/settings.local.json, just for you.',
     'landing.install.setup.scope.skip': 'Skip — install later with npm run hooks:install, or use demo mode only.',
     'landing.install.start.title': 'Start the office',
-    'landing.install.start.body': 'Starts the local service on http://127.0.0.1:4317 (loopback only) and opens the office in your browser.',
+    'landing.install.start.body': 'Starts the local service on http://127.0.0.1:4327 (loopback only) and opens the office in your browser.',
     'landing.install.start.note': 'Keep this terminal open while you work. Stop it with Ctrl+C — Claude Code keeps working normally without it.',
     'landing.install.session.title': 'Start a new Claude Code session',
     'landing.install.session.body':
-      'Open a new Claude Code session in another terminal. Sessions that were already running keep the hooks they loaded at startup, so restart them to see them in the office.',
+      'Open a new Claude Code session in another terminal. Sessions that were already running keep the hooks they loaded at startup, so restart them to see them in the office. To connect the others, run npm run agents:install -- hermes (or codex, openclaw).',
     'landing.install.req.title': 'Requirements',
     'landing.install.req.any': 'any recent version',
     'landing.install.req.liveOnly': 'live mode',
@@ -157,13 +166,13 @@ export const landingMessages: Messages = {
     'landing.claude.kicker': 'claude code integration',
     'landing.claude.title': 'Built on official Claude Code hooks',
     'landing.claude.lead':
-      'No patching, no wrappers, no log scraping. Clawfice registers one async hook per lifecycle event and only reads what those events already expose.',
+      'No patching, no wrappers, no log scraping. Clawfice registers one hook per lifecycle event and only reads what those events already expose.',
     'landing.claude.installed.title': 'What gets installed',
     'landing.claude.installed.script': 'A single dependency-free hook script, copied to',
     'landing.claude.installed.entries':
-      'One async hook entry for each of 14 events in the settings file you choose, marked with "--agent-office-3d" so uninstall removes only ours. Your other settings and hooks are never touched.',
+      'One hook entry for each of 14 events in the settings file you choose, marked with "--clawfice" so uninstall removes only ours. Your other settings and hooks are never touched.',
     'landing.claude.installed.config': 'A local config with the port and a random token:',
-    'landing.claude.installed.backups': 'A timestamped backup of every settings file before it is modified, in ~/.agent-office-3d/backups/.',
+    'landing.claude.installed.backups': 'A timestamped backup of every settings file before it is modified, in ~/.clawfice/backups/.',
     'landing.claude.scopes.caption': 'Hook installation scopes and the file each one modifies',
     'landing.claude.scopes.scope': 'Scope',
     'landing.claude.scopes.file': 'File',
@@ -173,7 +182,7 @@ export const landingMessages: Messages = {
     'landing.claude.scopes.skipFile': 'nothing is written',
     'landing.claude.uninstall.title': 'Uninstall',
     'landing.claude.uninstall.body':
-      'Removes only the hook entries that contain the Clawfice marker, backing up each file first. Add --purge-data to also delete ~/.agent-office-3d.',
+      'Removes only the hook entries that contain the Clawfice marker, backing up each file first. Add --purge-data to also delete ~/.clawfice.',
     'landing.claude.map.title': 'Event → state mapping',
     'landing.claude.map.caption': 'How Claude Code hook events map to character states',
     'landing.claude.map.event': 'Hook event',
@@ -193,7 +202,7 @@ export const landingMessages: Messages = {
     'landing.claude.privacy.sentBody':
       'The hook whitelists these fields, validates each one and drops everything else. The service validates them again.',
     'landing.claude.privacy.detailNote':
-      'tool_detail exists only for the Agent/Task tool: the subagent description (max 100 chars) and type. File names are never sent unless you opt in with "shareFileNames": true, and then only the base name. After a file edit it also carries a keyed hash of the path, never the path itself.',
+      'tool_detail holds the subagent title (max 100 chars) and type, keyed hashes of changed files, worktrees and repeated calls, whether code or docs changed, check results, and who a message was for. claims_tested says that the final message claims tests pass. File names are never sent unless you opt in with "shareFileNames": true, and then only the base name. Ideas and message summaries need "shareIdeas": true.',
     'landing.claude.privacy.neverTitle': 'Never sent',
     'landing.claude.privacy.never.prompts': 'Your prompts',
     'landing.claude.privacy.never.toolInputs': 'Tool inputs: commands, file contents, edits, search patterns, URLs',
@@ -217,13 +226,13 @@ export const landingMessages: Messages = {
     'landing.faq.title': 'Questions, answered',
     'landing.faq.cost.q': 'Does it cost anything or use AI tokens?',
     'landing.faq.cost.a':
-      'No. Clawfice is free and open source, and it never calls any AI model — it only reads hook events. Your Claude Code usage is billed by Anthropic as usual, exactly the same with or without Clawfice.',
+      'No. Clawfice is free and open source, and it only reads events from your agents. The one exception is the optional agent chat (off by default), which asks Claude Code and uses tokens. Your Claude Code usage is billed by Anthropic as usual, exactly the same with or without Clawfice.',
     'landing.faq.privacy.q': 'Is my code or are my prompts sent anywhere?',
     'landing.faq.privacy.a':
-      'No. The hook drops prompts, commands, tool arguments, file contents and responses before anything leaves the process, and the only destination is the service on 127.0.0.1. There is no telemetry, analytics or external request at runtime.',
+      'No. The hook drops prompts, commands, tool arguments, file contents and responses before anything leaves the process, and the only destination is the service on 127.0.0.1. There is no telemetry, analytics or external request at runtime. If you turn on the optional agent chat, the messages you type there go to Claude Code and Anthropic.',
     'landing.faq.performance.q': 'Will it slow down Claude Code?',
     'landing.faq.performance.a':
-      'No. Hooks are registered as async, so Claude Code never waits for them. The hook has short timeouts, always exits with code 0 and prints nothing. If the office is not running, it simply does nothing.',
+      'No. Hooks run in the background, so Claude Code does not wait for them while it works. Only the one at the end of a session is waited for, which is short. The hook has short timeouts, always exits with code 0 and prints nothing. If the office is not running, it simply does nothing.',
     'landing.faq.windows.q': 'Does it work on Windows?',
     'landing.faq.windows.a':
       'Yes — Windows is a first-class target. It works with PowerShell and Git Bash as the hook shell, and also on macOS and Linux. The installer writes paths with forward slashes and quotes so the same command works in every shell.',
@@ -232,24 +241,24 @@ export const landingMessages: Messages = {
       'Unknown means “not enough information”, not “broken”. It appears when a working agent sends no events for 5 minutes — for example a long reasoning step, or a terminal closed without SessionEnd. The next event brings it back.',
     'landing.faq.demo.q': 'What is the difference between demo and live mode?',
     'landing.faq.demo.a':
-      'Live mode shows your real Claude Code sessions through the local service. Demo mode runs a simulator entirely in your browser and is always labeled “DEMO MODE — SIMULATED DATA”. The hosted website only offers demo mode.',
+      'Live mode shows your real agent sessions through the local service. Demo mode runs a simulator entirely in your browser and is always labeled “DEMO MODE — SIMULATED DATA”. The hosted website only offers demo mode.',
     'landing.faq.providers.q': 'Does it support Codex, Gemini CLI or other agents?',
     'landing.faq.providers.a':
       'Claude Code, Hermes, Codex and OpenClaw. Adapters for OpenCode and Gemini CLI are on the roadmap, and contributions are welcome.',
     'landing.faq.uninstall.q': 'How do I uninstall it?',
     'landing.faq.uninstall.a':
-      'Run npm run uninstall. It removes only the Clawfice hook entries (backing up each settings file first) and the copied hook script; add --purge-data to also delete ~/.agent-office-3d. Then delete the cloned folder.',
+      'Run npm run uninstall. It removes only the Clawfice hook entries (backing up each settings file first) and the copied hook script; add --purge-data to also delete ~/.clawfice. Then delete the cloned folder.',
 
     'landing.roadmap.kicker': 'roadmap',
     'landing.roadmap.title': 'Where the office goes next',
-    'landing.roadmap.lead': 'v0.1 focuses on doing Claude Code really well. The next steps open the office to more agents and more ways to look at their work.',
-    'landing.roadmap.now.tag': 'v0.1 · now',
+    'landing.roadmap.lead': 'v0.3 shows four kinds of agents and checks their work. The next steps add more agents and more ways to look at what they do.',
+    'landing.roadmap.now.tag': 'v0.3 · now',
     'landing.roadmap.now.title': 'Available today',
     'landing.roadmap.next.tag': 'next',
     'landing.roadmap.next.title': 'More agents',
     'landing.roadmap.later.tag': 'later',
     'landing.roadmap.later.title': 'More office',
-    'landing.roadmap.item.claude': 'Claude Code adapter with subagents',
+    'landing.roadmap.item.claude': 'Claude Code, Hermes, Codex and OpenClaw, with subagents',
     'landing.roadmap.item.office': 'Isometric 3D office with 10 desks and a lounge',
     'landing.roadmap.item.states': 'Seven honest agent states',
     'landing.roadmap.item.demo': 'In-browser demo mode',
@@ -270,11 +279,9 @@ export const landingMessages: Messages = {
     'landing.credits.body':
       'Clawfice is a fork of Agent Office 3D, the open source project created by Vitor Menoli, with the same wish: to see at a glance what every AI agent is doing, without reading ten terminals.',
     'landing.credits.contribute':
-      'Contributions of every size are welcome — bug reports, adapters for other agents, translations, office props, docs. Come say hi in the community Discord.',
+      'Contributions of every size are welcome — bug reports, adapters for other agents, translations, office props, docs.',
     'landing.credits.star': 'Star on GitHub',
     'landing.credits.contributing': 'How to contribute',
-    'landing.credits.site': 'Website',
-    'landing.credits.discord': 'Community Discord',
 
     'landing.footer.navLabel': 'Project links',
     'landing.footer.license': 'MIT License',
@@ -282,7 +289,8 @@ export const landingMessages: Messages = {
     'landing.footer.security': 'Security',
     'landing.footer.attributions': 'Attributions',
     'landing.footer.changelog': 'Changelog',
-    'landing.footer.madeBy': 'Based on Agent Office 3D by',
+    'landing.footer.madeBy': 'Made by',
+    'landing.footer.basedOn': 'Based on Agent Office 3D by',
     'landing.footer.mit': 'Released under the MIT License.',
     'landing.footer.pagesBuild': 'Hosted demo build — no backend, simulated data only.',
     'landing.footer.disclaimer':
@@ -313,7 +321,7 @@ export const landingMessages: Messages = {
     'landing.nav.language': 'Idioma',
 
     'landing.hero.description':
-      'Veja seus agentes de IA de programação trabalhando como personagens em um escritório 3D, em tempo real. O Clawfice escuta os hooks do Claude Code na sua própria máquina e transforma cada sessão, subagente e chamada de ferramenta em algo que você entende com um olhar.',
+      'Veja seus agentes de IA de programação trabalhando como personagens em um escritório 3D, em tempo real. O Clawfice escuta Claude Code, Hermes, Codex e OpenClaw na sua própria máquina e transforma cada sessão, subagente e chamada de ferramenta em algo que você entende com um olhar.',
     'landing.hero.cta.demo': 'Experimentar a demo',
     'landing.hero.cta.start': 'Começar',
     'landing.hero.cta.github': 'Ver no GitHub',
@@ -322,7 +330,7 @@ export const landingMessages: Messages = {
     'landing.hero.terminal.label': 'Exemplo: eventos de hook do Claude Code e o estado que eles geram no escritório',
     'landing.hero.terminal.caption':
       'Ilustração: SessionStart deixa o agente disponível; prompts e ferramentas o colocam para trabalhar; pedidos de permissão o deixam aguardando; Stop marca como finalizado.',
-    'landing.hero.terminal.listening': 'agent office ouvindo em',
+    'landing.hero.terminal.listening': 'Clawfice ouvindo em',
     'landing.hero.terminal.subagents': '3 novos personagens',
 
     'landing.preview.title': 'Prévia interativa do escritório 3D (dados simulados)',
@@ -340,9 +348,18 @@ export const landingMessages: Messages = {
     'landing.features.title': 'Tudo o que seus agentes estão fazendo, num relance',
     'landing.features.lead':
       'O terminal funciona bem para um agente. Quando você roda várias sessões e subagentes ao mesmo tempo, uma sala cheia de personagens diz mais em um segundo do que dez logs rolando.',
+    'landing.features.proof.title': 'Prova de conclusão',
+    'landing.features.proof.body':
+      'Sinal verde só quando os testes passaram depois da última mudança. Se um subagente diz “os testes passam” e nenhuma execução aprovada foi vista, o escritório avisa.',
+    'landing.features.clashes.title': 'Avisos de conflito e de travamento',
+    'landing.features.clashes.body':
+      'Veja quando dois agentes mudam o mesmo arquivo, mesmo em worktrees separadas, e quando um deles falha sempre no mesmo teste.',
+    'landing.features.replay.title': 'Enquanto você esteve fora',
+    'landing.features.replay.body':
+      'Volte para um replay de 30 segundos que para em falhas, conflitos e trabalho sem prova, e para uma mesa de revisão com as mudanças mais arriscadas no topo.',
     'landing.features.realtime.title': 'Tempo real a partir de hooks reais',
     'landing.features.realtime.body':
-      'Movido pelos eventos oficiais de hooks do Claude Code — sessões, prompts, ferramentas, pedidos de permissão, subagentes — transmitidos por um WebSocket local.',
+      'Movido pelos hooks e plugins oficiais de cada agente — sessões, prompts, ferramentas, pedidos de permissão, subagentes — transmitidos por um WebSocket local.',
     'landing.features.characters.title': 'Um personagem por agente e subagente',
     'landing.features.characters.body':
       'Cada sessão ganha sua mesa e sua cor. Subagentes entram no escritório ligados ao agente principal, com o título da tarefa, e vão embora quando terminam.',
@@ -374,7 +391,7 @@ export const landingMessages: Messages = {
     'landing.how.hooks.where': 'claude code',
     'landing.how.hooks.title': 'Hooks do Claude Code',
     'landing.how.hooks.body':
-      'Um hook de comando assíncrono roda a cada evento do ciclo de vida, mantém só campos permitidos e envia um envelope mínimo com o seu token local.',
+      'Um hook de comando roda em segundo plano a cada evento do ciclo de vida, mantém só campos permitidos e envia um envelope mínimo com o seu token local.',
     'landing.how.service.where': 'serviço node',
     'landing.how.service.title': 'Serviço local',
     'landing.how.service.body':
@@ -389,13 +406,13 @@ export const landingMessages: Messages = {
       'React Three Fiber desenha o escritório: personagens vão até a mesa, digitam, esperam, comemoram e saem conforme os eventos chegam.',
     'landing.how.note.loopback.title': 'somente loopback',
     'landing.how.note.loopback.body':
-      'O serviço escuta em 127.0.0.1 e rejeita requisições sem o token local aleatório. Por padrão, nada fica acessível pela sua rede.',
+      'O serviço escuta em 127.0.0.1 e rejeita eventos sem o token local aleatório. Por padrão, nada fica acessível pela sua rede.',
     'landing.how.note.engine.title': 'um motor, dois modos',
     'landing.how.note.engine.body':
       'A mesma máquina de estados roda no serviço (modo ao vivo) e no navegador (modo demonstração), então a demo se comporta exatamente como o uso real.',
     'landing.how.note.async.title': 'nunca trava o claude code',
     'landing.how.note.async.body':
-      'Os hooks são assíncronos, têm timeout curto, sempre saem com código 0 e ficam em silêncio. Se o escritório não estiver rodando, nada acontece.',
+      'Os hooks rodam em segundo plano (exceto no fim da sessão), têm timeout curto, sempre saem com código 0 e ficam em silêncio. Se o escritório não estiver rodando, nada acontece.',
     'landing.how.more': 'Componentes, modelo de segurança e máquina de estados em',
 
     'landing.install.kicker': 'instalação',
@@ -408,16 +425,16 @@ export const landingMessages: Messages = {
     'landing.install.clone.body': 'Clone o repositório e instale as dependências.',
     'landing.install.setup.title': 'Rode o setup guiado',
     'landing.install.setup.body':
-      'Verifica o Node.js (>= 20.19), compila o app, cria ~/.agent-office-3d/config.json com um token local aleatório e pergunta onde instalar os hooks do Claude Code. O arquivo de configurações é copiado em backup antes de qualquer mudança.',
+      'Verifica o Node.js (>= 20.19), compila o app, cria ~/.clawfice/config.json com um token local aleatório e pergunta onde instalar os hooks do Claude Code. O arquivo de configurações é copiado em backup antes de qualquer mudança.',
     'landing.install.setup.scope.user': 'Todos os projetos — suas configurações de usuário (~/.claude/settings.json).',
     'landing.install.setup.scope.project': 'Um projeto — <projeto>/.claude/settings.local.json, só para você.',
     'landing.install.setup.scope.skip': 'Pular — instale depois com npm run hooks:install, ou use apenas o modo demonstração.',
     'landing.install.start.title': 'Inicie o escritório',
-    'landing.install.start.body': 'Inicia o serviço local em http://127.0.0.1:4317 (somente loopback) e abre o escritório no navegador.',
+    'landing.install.start.body': 'Inicia o serviço local em http://127.0.0.1:4327 (somente loopback) e abre o escritório no navegador.',
     'landing.install.start.note': 'Deixe este terminal aberto enquanto trabalha. Pare com Ctrl+C — o Claude Code continua funcionando normalmente sem ele.',
     'landing.install.session.title': 'Abra uma nova sessão do Claude Code',
     'landing.install.session.body':
-      'Abra uma nova sessão do Claude Code em outro terminal. Sessões que já estavam abertas mantêm os hooks carregados ao iniciar; reinicie-as para vê-las no escritório.',
+      'Abra uma nova sessão do Claude Code em outro terminal. Sessões que já estavam abertas mantêm os hooks carregados ao iniciar; reinicie-as para vê-las no escritório. Para conectar os outros, rode npm run agents:install -- hermes (ou codex, openclaw).',
     'landing.install.req.title': 'Requisitos',
     'landing.install.req.any': 'qualquer versão recente',
     'landing.install.req.liveOnly': 'modo ao vivo',
@@ -441,13 +458,13 @@ export const landingMessages: Messages = {
     'landing.claude.kicker': 'integração com claude code',
     'landing.claude.title': 'Construído sobre os hooks oficiais do Claude Code',
     'landing.claude.lead':
-      'Sem patches, sem wrappers, sem ler logs. O Clawfice registra um hook assíncrono por evento do ciclo de vida e só lê o que esses eventos já expõem.',
+      'Sem patches, sem wrappers, sem ler logs. O Clawfice registra um hook por evento do ciclo de vida e só lê o que esses eventos já expõem.',
     'landing.claude.installed.title': 'O que é instalado',
     'landing.claude.installed.script': 'Um único script de hook, sem dependências, copiado para',
     'landing.claude.installed.entries':
-      'Uma entrada de hook assíncrona para cada um dos 14 eventos no arquivo de configurações que você escolher, marcada com "--agent-office-3d" para que a desinstalação remova só as nossas. Suas outras configurações e hooks nunca são alterados.',
+      'Uma entrada de hook para cada um dos 14 eventos no arquivo de configurações que você escolher, marcada com "--clawfice" para que a desinstalação remova só as nossas. Suas outras configurações e hooks nunca são alterados.',
     'landing.claude.installed.config': 'Uma configuração local com a porta e um token aleatório:',
-    'landing.claude.installed.backups': 'Um backup com data e hora de cada arquivo de configurações antes de alterá-lo, em ~/.agent-office-3d/backups/.',
+    'landing.claude.installed.backups': 'Um backup com data e hora de cada arquivo de configurações antes de alterá-lo, em ~/.clawfice/backups/.',
     'landing.claude.scopes.caption': 'Escopos de instalação dos hooks e o arquivo que cada um altera',
     'landing.claude.scopes.scope': 'Escopo',
     'landing.claude.scopes.file': 'Arquivo',
@@ -457,7 +474,7 @@ export const landingMessages: Messages = {
     'landing.claude.scopes.skipFile': 'nada é gravado',
     'landing.claude.uninstall.title': 'Desinstalar',
     'landing.claude.uninstall.body':
-      'Remove apenas as entradas de hook que contêm a marca do Clawfice, fazendo backup de cada arquivo antes. Adicione --purge-data para apagar também ~/.agent-office-3d.',
+      'Remove apenas as entradas de hook que contêm a marca do Clawfice, fazendo backup de cada arquivo antes. Adicione --purge-data para apagar também ~/.clawfice.',
     'landing.claude.map.title': 'Evento → estado',
     'landing.claude.map.caption': 'Como os eventos de hook do Claude Code viram estados dos personagens',
     'landing.claude.map.event': 'Evento de hook',
@@ -477,7 +494,7 @@ export const landingMessages: Messages = {
     'landing.claude.privacy.sentBody':
       'O hook mantém só estes campos, valida cada um e descarta todo o resto. O serviço valida tudo de novo.',
     'landing.claude.privacy.detailNote':
-      'tool_detail existe apenas para a ferramenta Agent/Task: a descrição do subagente (até 100 caracteres) e o tipo. Nomes de arquivo nunca são enviados, a não ser que você ative "shareFileNames": true — e mesmo assim, só o nome, sem a pasta. Após editar um arquivo, inclui também um hash com chave do caminho, nunca o caminho em si.',
+      'tool_detail contém o título (até 100 caracteres) e o tipo do subagente, hashes com chave de arquivos alterados, worktrees e chamadas repetidas, se mudou código ou documentação, resultados de verificações e para quem foi uma mensagem. claims_tested diz que a mensagem final afirma que os testes passam. Nomes de arquivo nunca são enviados, a não ser que você ative "shareFileNames": true — e mesmo assim, só o nome, sem a pasta. Ideias e resumos de mensagens precisam de "shareIdeas": true.',
     'landing.claude.privacy.neverTitle': 'Nunca enviado',
     'landing.claude.privacy.never.prompts': 'Seus prompts',
     'landing.claude.privacy.never.toolInputs': 'Entradas das ferramentas: comandos, conteúdo de arquivos, edições, buscas, URLs',
@@ -501,13 +518,13 @@ export const landingMessages: Messages = {
     'landing.faq.title': 'Perguntas respondidas',
     'landing.faq.cost.q': 'Custa alguma coisa ou consome tokens de IA?',
     'landing.faq.cost.a':
-      'Não. O Clawfice é gratuito e de código aberto, e nunca chama nenhum modelo de IA — ele só lê eventos de hooks. O uso do Claude Code é cobrado pela Anthropic normalmente, exatamente igual com ou sem o Clawfice.',
+      'Não. O Clawfice é gratuito e de código aberto, e só lê eventos dos seus agentes. A única exceção é a conversa opcional com agentes (desligada por padrão), que pergunta ao Claude Code e consome tokens. O uso do Claude Code é cobrado pela Anthropic normalmente, exatamente igual com ou sem o Clawfice.',
     'landing.faq.privacy.q': 'Meu código ou meus prompts são enviados para algum lugar?',
     'landing.faq.privacy.a':
-      'Não. O hook descarta prompts, comandos, argumentos de ferramentas, conteúdo de arquivos e respostas antes de qualquer coisa sair do processo, e o único destino é o serviço em 127.0.0.1. Não há telemetria, analytics nem requisições externas em tempo de execução.',
+      'Não. O hook descarta prompts, comandos, argumentos de ferramentas, conteúdo de arquivos e respostas antes de qualquer coisa sair do processo, e o único destino é o serviço em 127.0.0.1. Não há telemetria, analytics nem requisições externas em tempo de execução. Se você ligar a conversa opcional com agentes, as mensagens que digitar nela vão para o Claude Code e a Anthropic.',
     'landing.faq.performance.q': 'Isso deixa o Claude Code mais lento?',
     'landing.faq.performance.a':
-      'Não. Os hooks são registrados como assíncronos, então o Claude Code nunca espera por eles. O hook tem timeouts curtos, sempre sai com código 0 e não imprime nada. Se o escritório não estiver rodando, ele simplesmente não faz nada.',
+      'Não. Os hooks rodam em segundo plano, então o Claude Code não espera por eles enquanto trabalha. Só o do fim da sessão é aguardado, e ele é curto. O hook tem timeouts curtos, sempre sai com código 0 e não imprime nada. Se o escritório não estiver rodando, ele simplesmente não faz nada.',
     'landing.faq.windows.q': 'Funciona no Windows?',
     'landing.faq.windows.a':
       'Sim — o Windows é prioridade. Funciona com PowerShell e Git Bash como shell dos hooks, e também no macOS e Linux. O instalador grava caminhos com barras normais e aspas, para que o mesmo comando funcione em qualquer shell.',
@@ -516,25 +533,25 @@ export const landingMessages: Messages = {
       'Desconhecido significa “informação insuficiente”, não “quebrado”. Aparece quando um agente trabalhando fica 5 minutos sem enviar eventos — por exemplo, um raciocínio longo ou um terminal fechado sem SessionEnd. O próximo evento traz o estado de volta.',
     'landing.faq.demo.q': 'Qual a diferença entre o modo demonstração e o ao vivo?',
     'landing.faq.demo.a':
-      'O modo ao vivo mostra suas sessões reais do Claude Code através do serviço local. O modo demonstração roda um simulador inteiramente no navegador e sempre exibe “MODO DEMONSTRAÇÃO — DADOS SIMULADOS”. O site hospedado oferece apenas o modo demonstração.',
+      'O modo ao vivo mostra as sessões reais dos seus agentes através do serviço local. O modo demonstração roda um simulador inteiramente no navegador e sempre exibe “MODO DEMONSTRAÇÃO — DADOS SIMULADOS”. O site hospedado oferece apenas o modo demonstração.',
     'landing.faq.providers.q': 'Funciona com Codex, Gemini CLI ou outros agentes?',
     'landing.faq.providers.a':
       'Claude Code, Hermes, Codex e OpenClaw. Adaptadores para OpenCode e Gemini CLI estão no roadmap, e contribuições são bem-vindas.',
     'landing.faq.uninstall.q': 'Como desinstalo?',
     'landing.faq.uninstall.a':
-      'Rode npm run uninstall. Ele remove apenas as entradas de hook do Clawfice (fazendo backup de cada arquivo de configurações antes) e o script de hook copiado; adicione --purge-data para apagar também ~/.agent-office-3d. Depois, apague a pasta clonada.',
+      'Rode npm run uninstall. Ele remove apenas as entradas de hook do Clawfice (fazendo backup de cada arquivo de configurações antes) e o script de hook copiado; adicione --purge-data para apagar também ~/.clawfice. Depois, apague a pasta clonada.',
 
     'landing.roadmap.kicker': 'roadmap',
     'landing.roadmap.title': 'Os próximos passos do escritório',
     'landing.roadmap.lead':
-      'A v0.1 foca em fazer o Claude Code funcionar muito bem. Os próximos passos abrem o escritório para mais agentes e mais formas de acompanhar o trabalho deles.',
-    'landing.roadmap.now.tag': 'v0.1 · agora',
+      'A v0.3 mostra quatro tipos de agentes e confere o trabalho deles. Os próximos passos trazem mais agentes e mais formas de acompanhar o que eles fazem.',
+    'landing.roadmap.now.tag': 'v0.3 · agora',
     'landing.roadmap.now.title': 'Disponível hoje',
     'landing.roadmap.next.tag': 'em seguida',
     'landing.roadmap.next.title': 'Mais agentes',
     'landing.roadmap.later.tag': 'depois',
     'landing.roadmap.later.title': 'Mais escritório',
-    'landing.roadmap.item.claude': 'Adaptador do Claude Code com subagentes',
+    'landing.roadmap.item.claude': 'Claude Code, Hermes, Codex e OpenClaw, com subagentes',
     'landing.roadmap.item.office': 'Escritório 3D isométrico com 10 mesas e área de descanso',
     'landing.roadmap.item.states': 'Sete estados honestos de agente',
     'landing.roadmap.item.demo': 'Modo demonstração no navegador',
@@ -555,11 +572,9 @@ export const landingMessages: Messages = {
     'landing.credits.body':
       'O Clawfice é um fork do Agent Office 3D, projeto de código aberto criado por Vitor Menoli, com a mesma vontade: ver num relance o que cada agente de IA está fazendo, sem ler dez terminais.',
     'landing.credits.contribute':
-      'Contribuições de qualquer tamanho são bem-vindas — relatos de bugs, adaptadores para outros agentes, traduções, objetos para o escritório, documentação. Venha dar um oi no Discord da comunidade.',
+      'Contribuições de qualquer tamanho são bem-vindas — relatos de bugs, adaptadores para outros agentes, traduções, objetos para o escritório, documentação.',
     'landing.credits.star': 'Dar uma estrela no GitHub',
     'landing.credits.contributing': 'Como contribuir',
-    'landing.credits.site': 'Site',
-    'landing.credits.discord': 'Discord da comunidade',
 
     'landing.footer.navLabel': 'Links do projeto',
     'landing.footer.license': 'Licença MIT',
@@ -567,7 +582,8 @@ export const landingMessages: Messages = {
     'landing.footer.security': 'Segurança',
     'landing.footer.attributions': 'Atribuições',
     'landing.footer.changelog': 'Histórico de versões',
-    'landing.footer.madeBy': 'Baseado no Agent Office 3D de',
+    'landing.footer.madeBy': 'Feito por',
+    'landing.footer.basedOn': 'Baseado no Agent Office 3D de',
     'landing.footer.mit': 'Distribuído sob a Licença MIT.',
     'landing.footer.pagesBuild': 'Versão hospedada de demonstração — sem backend, apenas dados simulados.',
     'landing.footer.disclaimer':

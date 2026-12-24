@@ -172,7 +172,7 @@ def _hook_command() -> Optional[list[str]]:
         node = shutil.which("node")
     if not node or not os.path.isfile(hook):
         return None
-    return [node, hook, "--provider=hermes", "--stream", "--agent-office-3d"]
+    return [node, hook, "--provider=hermes", "--stream", "--clawfice"]
 
 
 def _callback(event: str, bridge: _Bridge, folders: dict[Any, str]) -> Callable[..., None]:
@@ -207,7 +207,7 @@ def _callback(event: str, bridge: _Bridge, folders: dict[Any, str]) -> Callable[
 
 def register(ctx: Any) -> None:
     command = _hook_command()
-    if command is None or os.environ.get("AGENT_OFFICE_DISABLED") == "1":
+    if command is None or os.environ.get("CLAWFICE_DISABLED") == "1":
         return
     bridge = _Bridge(command)
     folders: dict[Any, str] = {}

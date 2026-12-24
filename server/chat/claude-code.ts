@@ -13,7 +13,7 @@
  *    the session running in the terminal is never touched.
  *  - --no-session-persistence: the copy is not saved (no extra sessions in `claude --resume`).
  *  - --tools Read,Grep,Glob + --strict-mcp-config: read-only, no shell, no edits, no MCP servers.
- *  - AGENT_OFFICE_DISABLED=1: the copy's own hooks don't show up as a new character.
+ *  - CLAWFICE_DISABLED=1: the copy's own hooks don't show up as a new character.
  *  - spawn without a shell, arguments as an array, message via stdin: nothing is interpolated
  *    into a command line. Uses the Claude Code login already on this machine (no API key).
  */
@@ -85,7 +85,7 @@ export function claudeArgs(sessionId: string, locale: 'en' | 'pt-BR'): string[] 
  * a .cmd (which needs cmd.exe), so prefer claude.exe on PATH or the binary behind the shim.
  */
 export function findClaudeBinary(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): string | null {
-  const override = env.AGENT_OFFICE_CLAUDE_BIN;
+  const override = env.CLAWFICE_CLAUDE_BIN;
   if (override && path.isAbsolute(override) && isFile(override)) return override;
   const dirs = (env.PATH ?? env.Path ?? '').split(path.delimiter).filter(Boolean);
   const win = platform === 'win32';
@@ -156,7 +156,7 @@ export function createClaudeCodeChat(opts: ClaudeChatOptions = {}): AgentChatAda
         try {
           child = spawnFn(bin, claudeArgs(agent.sessionId, req.locale), {
             cwd,
-            env: { ...process.env, AGENT_OFFICE_DISABLED: '1' },
+            env: { ...process.env, CLAWFICE_DISABLED: '1' },
             windowsHide: true,
             shell: false,
           });
