@@ -1,4 +1,3 @@
-import { LanguageSelect } from './LanguageSelect.tsx';
 import { useEffect, useRef } from 'react';
 import { useT } from '../i18n/index.ts';
 import { DEFAULT_SETTINGS, useOfficeStore, type Lighting, type Quality } from '../state/store.ts';
@@ -125,11 +124,6 @@ export function SettingsPopover({ onClose }: { onClose: () => void }) {
             {t('app.settings.autoRotate')}
           </label>
           <Switch id="set-rotate" label={t('app.settings.autoRotate')} checked={settings.autoRotate} onChange={(autoRotate) => update({ autoRotate })} />
-        </div>
-
-        <div className={row}>
-          <span className={label}>{t('app.language')}</span>
-          <LanguageSelect />
         </div>
 
         <div className="py-2">

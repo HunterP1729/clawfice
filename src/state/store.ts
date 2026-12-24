@@ -12,7 +12,6 @@ import type { ReplayMoment, ReplaySummary } from '../data/replayPlan.ts';
 export type DataMode = 'live' | 'demo';
 export type ConnectionStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'offline';
 export type Quality = 'low' | 'medium' | 'high';
-export type Locale = 'en' | 'pt-BR';
 
 export interface ConnectionInfo {
   mode: DataMode;
@@ -37,7 +36,6 @@ export interface Settings {
   animationSpeed: number;
   showLabels: boolean;
   autoRotate: boolean;
-  locale: Locale;
   sidebarOpen: boolean;
 }
 
@@ -70,7 +68,7 @@ export interface CameraCommand {
 /**
  * How the office is viewed:
  *  - overview:    the isometric diorama (default)
- *  - firstPerson: walking around as "VOCÊ" (WASD + mouse)
+ *  - firstPerson: walking around as "YOU" (WASD + mouse)
  *  - agentView:   looking through an agent's eyes at its monitor (`viewAgentKey`)
  */
 export type ViewMode = 'overview' | 'firstPerson' | 'agentView';
@@ -190,15 +188,6 @@ const MAX_TALKS = 30;
 const MAX_IDEAS = 30;
 const SETTINGS_KEY = 'clawfice:settings:v1';
 
-function detectLocale(): Locale {
-  try {
-    const lang = (navigator.languages?.[0] ?? navigator.language ?? 'en').toLowerCase();
-    return lang.startsWith('pt') ? 'pt-BR' : 'en';
-  } catch {
-    return 'en';
-  }
-}
-
 function defaultQuality(): Quality {
   try {
     const coarse = window.matchMedia?.('(pointer: coarse)').matches;
@@ -215,12 +204,11 @@ export const DEFAULT_SETTINGS: Settings = {
   animationSpeed: 1,
   showLabels: true,
   autoRotate: false,
-  locale: 'en',
   sidebarOpen: true,
 };
 
 function loadSettings(): Settings {
-  const base: Settings = { ...DEFAULT_SETTINGS, quality: defaultQuality(), locale: detectLocale() };
+  const base: Settings = { ...DEFAULT_SETTINGS, quality: defaultQuality() };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return base;
@@ -232,7 +220,6 @@ function loadSettings(): Settings {
 
 const QUALITIES: readonly Quality[] = ['low', 'medium', 'high'];
 const LIGHTINGS: readonly Lighting[] = ['auto', 'day', 'sunset', 'night'];
-const LOCALES: readonly Locale[] = ['en', 'pt-BR'];
 
 /** Accept only well-typed values from storage; anything else falls back to the defaults. */
 export function sanitizeSettings(raw: unknown, base: Settings): Settings {
@@ -247,7 +234,6 @@ export function sanitizeSettings(raw: unknown, base: Settings): Settings {
     animationSpeed: speed,
     showLabels: bool(r.showLabels, base.showLabels),
     autoRotate: bool(r.autoRotate, base.autoRotate),
-    locale: LOCALES.includes(r.locale as Locale) ? (r.locale as Locale) : base.locale,
     sidebarOpen: bool(r.sidebarOpen, base.sidebarOpen),
   };
 }

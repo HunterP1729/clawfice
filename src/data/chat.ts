@@ -93,7 +93,7 @@ export async function sendChatMessage(key: string, text: string): Promise<void> 
     res = await fetch(`/api/chat/${encodeURIComponent(key)}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', [CHAT_TOKEN_HEADER]: info.token },
-      body: JSON.stringify({ message, history: prior, locale: useOfficeStore.getState().settings.locale }),
+      body: JSON.stringify({ message, history: prior }),
     });
   } catch {
     patch({ pending: false, error: chatErrorKey('network') });
@@ -160,8 +160,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Scripted, clearly-marked demo answer, "typed" a few characters at a time. */
 async function demoReply(agent: AgentSnapshot, message: string, patch: (p: Partial<ChatMessage>) => void): Promise<void> {
-  const locale = useOfficeStore.getState().settings.locale;
-  const t = (k: string, p?: Record<string, string | number>) => translate(locale, k, p);
+  const t = translate;
   const task = agent.currentTask ?? agent.currentTool ?? t('chat.demo.noTask');
   const asksStatus = /(o que|what|status|fazendo|doing|tarefa|task)/i.test(message);
   const text = asksStatus ? t('chat.demo.status', { name: agent.name, task }) : t('chat.demo.generic', { name: agent.name, task });

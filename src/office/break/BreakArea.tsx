@@ -7,7 +7,6 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { translate } from '../../i18n/index.ts';
-import { useOfficeStore } from '../../state/store.ts';
 import { LEFT_WALL, PLACES } from '../layout.ts';
 import { PALETTE } from '../materials.ts';
 import { animationsOn, animSpeed, useScene } from '../runtime.ts';
@@ -27,12 +26,11 @@ export function BreakArea() {
 }
 
 function Sign() {
-  const locale = useOfficeStore((s) => s.settings.locale);
   const b = PLACES.breakSign;
   const texture = useMemo(
     () =>
       canvasTexture(
-        `break-sign-${locale}`,
+        'break-sign',
         1024,
         320,
         (ctx, w, h) => {
@@ -47,11 +45,11 @@ function Sign() {
           ctx.fillStyle = '#ffd9e8';
           ctx.shadowColor = '#ff5c9d';
           ctx.shadowBlur = 28;
-          ctx.fillText(translate(locale, 'office.break'), w / 2, h / 2 + 6, w - 110);
+          ctx.fillText(translate('office.break'), w / 2, h / 2 + 6, w - 110);
         },
         { text: true, anisotropy: 8 },
       ),
-    [locale],
+    [],
   );
   return (
     <group position={[LEFT_WALL.x, b.y, b.z]}>
@@ -69,12 +67,11 @@ function Sign() {
 
 /** The area's name on the floor: the wall sign can be behind the sidebar. */
 function FloorName() {
-  const locale = useOfficeStore((s) => s.settings.locale);
   const f = PLACES.breakFloorName;
   const texture = useMemo(
     () =>
       canvasTexture(
-        `break-floor-${locale}`,
+        'break-floor',
         1024,
         220,
         (ctx, w, h) => {
@@ -83,11 +80,11 @@ function FloorName() {
           ctx.textBaseline = 'middle';
           ctx.font = `700 150px ${SANS}`;
           ctx.fillStyle = '#fff3e6';
-          ctx.fillText(translate(locale, 'office.break'), w / 2, h / 2 + 8, w - 20);
+          ctx.fillText(translate('office.break'), w / 2, h / 2 + 8, w - 20);
         },
         { text: true, anisotropy: 8 },
       ),
-    [locale],
+    [],
   );
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[f.x, 0.012, f.z]} receiveShadow>

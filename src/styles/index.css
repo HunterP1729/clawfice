@@ -29,6 +29,16 @@
   --color-ink-200: #c4cac4;
   --color-ink-100: #e7eae7;
 
+  /* Landing page: the light and materials of the office. */
+  --color-shade: #0b0a08;
+  --color-sand-100: #f4eadb;
+  --color-sand-200: #d8cab5;
+  --color-sand-300: #ab9d88;
+  --color-sun: #ffb04d;
+  --color-wall: #b9ab93;
+  --color-wall-ink: #17120c;
+  --color-wall-soft: #3b3225;
+
   --color-state-available: #77dd77;
   --color-state-working: #7fb8ff;
   --color-state-waiting: #ffd166;

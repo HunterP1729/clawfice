@@ -37,10 +37,12 @@ Transitive dependencies keep their own licenses; see `node_modules/<package>/LIC
 
 - **Space Grotesk** — © The Space Grotesk Project Authors, licensed under the
   [SIL Open Font License 1.1](https://openfontlicense.org/).
+- **Archivo** (website) — © The Archivo Project Authors, licensed under the
+  [SIL Open Font License 1.1](https://openfontlicense.org/).
 - **JetBrains Mono** — © The JetBrains Mono Project Authors, licensed under the
   [SIL Open Font License 1.1](https://openfontlicense.org/).
 
-Both fonts are self-hosted from the bundle (via Fontsource); no font is loaded from a CDN.
+All fonts are self-hosted from the bundle (via Fontsource); no font is loaded from a CDN.
 
 ## Development dependencies
 

@@ -15,8 +15,6 @@ driven by real events from Claude Code, Hermes, Codex and OpenClaw, entirely on 
 [![Live demo](https://img.shields.io/badge/demo-GitHub%20Pages-77DD77)](https://hunterp1729.github.io/clawfice/)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-77DD77.svg)](CONTRIBUTING.md)
 
-**English** · [Português (BR)](README.pt-BR.md)
-
 [Live demo](https://hunterp1729.github.io/clawfice/) ·
 [Quick start](#quick-start) ·
 [Claude Code integration](docs/claude-code-integration.md) ·
@@ -105,7 +103,6 @@ isometric office, so you can tell at a glance.
   (opt-in) talk to a read-only copy of them.
 - **Demo mode** — a fully client-side simulator, always labeled
   **“DEMO MODE — SIMULATED DATA”**. The hosted site runs demo mode only.
-- **English and Português (BR)** across the whole interface.
 - **More than Claude Code** — Hermes, Codex and OpenClaw join the same office, with proof of done,
   collisions and handoff checks. See [docs/other-agents.md](docs/other-agents.md) for how to connect
   them and how far each one has been tested.
@@ -177,7 +174,7 @@ Non-interactive: `npm run setup -- --yes --scope project --project ../my-app`.
 
 In the office: drag to orbit, scroll to zoom, click a character for details, and use the sidebar to
 filter by project or session. The top bar switches between **live** and **demo** mode and holds the
-settings (quality, animations, labels, language).
+settings (quality, animations, labels).
 
 ### Controls
 
@@ -353,7 +350,7 @@ Deep dive: [docs/architecture.md](docs/architecture.md) · adapters: [docs/adapt
 
 ## Roadmap
 
-- [x] Claude Code adapter with subagents, 3D office, demo mode, EN/PT-BR (v0.1)
+- [x] Claude Code adapter with subagents, 3D office, demo mode (v0.1)
 - [x] First person, see as the agent, opt-in chat with a read-only copy of the agent (v0.2)
 - [x] Hermes, Codex and OpenClaw, review desk, handoff check, replay (v0.3)
 - [ ] Google Antigravity, OpenCode and Gemini CLI
@@ -366,7 +363,7 @@ Ideas welcome in [issues](https://github.com/HunterP1729/clawfice/issues).
 
 ## Contributing
 
-Contributions of every size are welcome — bugs, adapters, translations, office props, docs.
+Contributions of every size are welcome — bugs, adapters, office props, docs.
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md), then run
 `npm run check` before opening a pull request.
 

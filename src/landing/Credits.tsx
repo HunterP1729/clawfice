@@ -1,54 +1,49 @@
 import { IS_PAGES_BUILD } from '../Router.tsx';
 import { useT } from '../i18n/index.ts';
-import { IconArrowUpRight, IconGitHub, IconGlobe, Logo } from './icons.tsx';
-import { AUTHOR, DOCS, ORIGINAL, REPO_URL } from './links.ts';
-import { buttonClass, CONTAINER, cx, ExternalLink, Reveal, Section } from './ui.tsx';
+import { ADAPTER_REQUEST_URL, AUTHOR, DOCS, ORIGINAL, REPO_URL } from './links.ts';
+import { ExternalLink, Heading } from './ui.tsx';
+import { Wordmark } from '../brand/Logo.tsx';
 
+const ADDED = ['proof', 'trouble', 'review', 'agents', 'team', 'look'] as const;
+
+/** Where Clawfice comes from, and what is new in it. */
 export function Credits() {
   const t = useT();
   const links = [
-    { href: REPO_URL, label: 'Clawfice', sub: 'HunterP1729/clawfice', icon: <IconGitHub size={18} /> },
-    { href: ORIGINAL.repo, label: 'Agent Office 3D', sub: 'vitormenoli/agent-office-3d', icon: <IconGitHub size={18} /> },
-    { href: ORIGINAL.site, label: ORIGINAL.name, sub: 'vitormenoli.com', icon: <IconGlobe size={18} /> },
+    { href: REPO_URL, label: t('landing.credits.source') },
+    { href: DOCS.contributing, label: t('landing.credits.contributing') },
+    { href: ADAPTER_REQUEST_URL, label: t('landing.credits.adapter') },
+    { href: ORIGINAL.repo, label: t('landing.credits.original') },
   ];
   return (
-    <Section id="credits" index="07" kicker={t('landing.credits.kicker')} title={t('landing.credits.title')}>
-      <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
-        <Reveal>
-          <p className="max-w-xl text-base leading-relaxed text-ink-300 sm:text-lg">{t('landing.credits.body')}</p>
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-300">{t('landing.credits.contribute')}</p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <ExternalLink href={REPO_URL} className={buttonClass('primary')}>
-              <IconGitHub size={17} />
-              {t('landing.credits.star')}
-            </ExternalLink>
-            <ExternalLink href={DOCS.contributing} className={buttonClass('secondary')}>
-              {t('landing.credits.contributing')}
-              <IconArrowUpRight size={15} />
-            </ExternalLink>
-          </div>
-        </Reveal>
-        <Reveal>
-          <ul className="space-y-3">
+    <section id="credits" aria-labelledby="credits-title" className="scroll-mt-16">
+      <div className="site-wrap grid gap-x-16 gap-y-10 py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-32">
+        <Heading as="h2" id="credits-title">
+          {t('landing.credits.title')}
+        </Heading>
+        <div>
+          <p className="max-w-prose text-lg leading-relaxed">{t('landing.credits.body')}</p>
+          <h3 className="mt-12 text-xl font-semibold">{t('landing.credits.new')}</h3>
+          <dl className="mt-5 grid gap-x-10 gap-y-7 sm:grid-cols-2">
+            {ADDED.map((id) => (
+              <div key={id}>
+                <dt className="font-semibold">{t(`landing.credits.${id}.title`)}</dt>
+                <dd className="mt-1 leading-relaxed text-wall-soft">{t(`landing.credits.${id}.body`)}</dd>
+              </div>
+            ))}
+          </dl>
+          <ul className="mt-12 flex flex-wrap gap-x-8 gap-y-3">
             {links.map((l) => (
               <li key={l.href}>
-                <ExternalLink
-                  href={l.href}
-                  className="group flex items-center gap-4 rounded-lg border border-ink-700 p-4 transition-colors hover:border-brand/40 hover:bg-ink-900"
-                >
-                  <span className="inline-flex size-10 items-center justify-center rounded-md bg-ink-800 text-ink-200 group-hover:text-brand">{l.icon}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-ink-100">{l.label}</span>
-                    <span className="block truncate font-mono text-xs text-ink-400">{l.sub}</span>
-                  </span>
-                  <IconArrowUpRight size={16} className="text-ink-500 group-hover:text-brand" />
+                <ExternalLink href={l.href} className="site-link">
+                  {l.label}
                 </ExternalLink>
               </li>
             ))}
           </ul>
-        </Reveal>
+        </div>
       </div>
-    </Section>
+    </section>
   );
 }
 
@@ -63,33 +58,32 @@ export function Footer() {
     { href: DOCS.attributions, label: t('landing.footer.attributions') },
   ];
   return (
-    <footer className="border-t border-ink-800">
-      <div className={cx(CONTAINER, 'py-12')}>
+    <footer className="bg-shade text-sand-300">
+      <div className="site-wrap py-14">
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
           <div className="max-w-md">
-            <div className="flex items-center gap-2.5">
-              <Logo size={22} />
-              <span className="font-semibold tracking-tight text-ink-100">Clawfice</span>
-              <span className="font-mono text-xs text-ink-400">v{__APP_VERSION__}</span>
+            <div className="flex items-end gap-3">
+              <Wordmark className="h-5" />
+              <span className="text-sm leading-none text-sand-300">{__APP_VERSION__}</span>
             </div>
-            <p className="mt-3 text-sm text-ink-400">
+            <p className="mt-3 text-sm">
               {t('landing.footer.madeBy')}{' '}
-              <ExternalLink href={AUTHOR.github} className="text-ink-200 underline-offset-4 hover:text-brand hover:underline">
+              <ExternalLink href={AUTHOR.github} className="text-sand-100 underline underline-offset-4 hover:text-sun">
                 {AUTHOR.name}
               </ExternalLink>
               . {t('landing.footer.basedOn')}{' '}
-              <ExternalLink href={ORIGINAL.repo} className="text-ink-200 underline-offset-4 hover:text-brand hover:underline">
+              <ExternalLink href={ORIGINAL.repo} className="text-sand-100 underline underline-offset-4 hover:text-sun">
                 {ORIGINAL.name}
               </ExternalLink>
               . {t('landing.footer.mit')}
             </p>
-            {IS_PAGES_BUILD && <p className="mt-2 font-mono text-xs text-ink-400">{t('landing.footer.pagesBuild')}</p>}
+            {IS_PAGES_BUILD && <p className="mt-2 text-sm">{t('landing.footer.pagesBuild')}</p>}
           </div>
           <nav aria-label={t('landing.footer.navLabel')}>
             <ul className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-3">
               {links.map((l) => (
                 <li key={l.href}>
-                  <ExternalLink href={l.href} className="text-sm text-ink-400 transition-colors hover:text-ink-100">
+                  <ExternalLink href={l.href} className="text-sm transition-colors hover:text-sand-100">
                     {l.label}
                   </ExternalLink>
                 </li>
@@ -97,7 +91,7 @@ export function Footer() {
             </ul>
           </nav>
         </div>
-        <p className="mt-10 border-t border-ink-800 pt-6 text-xs leading-relaxed text-ink-400">{t('landing.footer.disclaimer')}</p>
+        <p className="mt-10 max-w-prose text-sm leading-relaxed">{t('landing.footer.disclaimer')}</p>
       </div>
     </footer>
   );

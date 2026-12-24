@@ -7,7 +7,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Idea } from '../../../shared/protocol.ts';
 import { translate } from '../../i18n/index.ts';
-import { useOfficeStore, type Locale } from '../../state/store.ts';
+import { useOfficeStore } from '../../state/store.ts';
 import { PLACES } from '../layout.ts';
 import { animationsOn } from '../runtime.ts';
 import { fontsReady, MONO, SANS, wrapText } from '../textures.ts';
@@ -17,7 +17,7 @@ const H = 680;
 const CYAN = '#8be9ff';
 const MAX_SHOWN = 3;
 
-function draw(ctx: CanvasRenderingContext2D, ideas: readonly Idea[], locale: Locale): void {
+function draw(ctx: CanvasRenderingContext2D, ideas: readonly Idea[]): void {
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = 'rgba(8, 38, 54, 0.92)';
   ctx.fillRect(0, 0, W, H);
@@ -30,12 +30,12 @@ function draw(ctx: CanvasRenderingContext2D, ideas: readonly Idea[], locale: Loc
   ctx.textBaseline = 'alphabetic';
   ctx.font = `700 58px ${SANS}`;
   ctx.fillStyle = CYAN;
-  ctx.fillText(translate(locale, 'ideas.title'), 48, 88);
+  ctx.fillText(translate('ideas.title'), 48, 88);
 
   if (ideas.length === 0) {
     ctx.font = `500 38px ${SANS}`;
     ctx.fillStyle = 'rgba(214, 246, 255, 0.7)';
-    ctx.fillText(translate(locale, 'ideas.empty'), 48, 170);
+    ctx.fillText(translate('ideas.empty'), 48, 170);
     return;
   }
   let y = 160;
@@ -62,7 +62,6 @@ function draw(ctx: CanvasRenderingContext2D, ideas: readonly Idea[], locale: Loc
 export function IdeaHologram() {
   const allIdeas = useOfficeStore((s) => s.ideas);
   const project = useOfficeStore((s) => s.filters.project);
-  const locale = useOfficeStore((s) => s.settings.locale);
   const ideas = useMemo(() => (project ? allIdeas.filter((i) => i.projectName === project) : allIdeas), [allIdeas, project]);
   const panel = useRef<THREE.Group>(null);
 
@@ -81,7 +80,7 @@ export function IdeaHologram() {
     if (!ctx) return;
     let live = true;
     const paint = () => {
-      draw(ctx, ideas, locale);
+      draw(ctx, ideas);
       texture.needsUpdate = true;
     };
     paint();
@@ -90,7 +89,7 @@ export function IdeaHologram() {
     return () => {
       live = false;
     };
-  }, [ctx, texture, ideas, locale]);
+  }, [ctx, texture, ideas]);
 
   useFrame(({ clock }) => {
     if (panel.current) panel.current.position.y = h.y + (animationsOn() ? Math.sin(clock.elapsedTime * 1.1) * 0.03 : 0);

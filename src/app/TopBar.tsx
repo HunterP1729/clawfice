@@ -6,7 +6,6 @@ import { isActive, secondsUntil } from './format.ts';
 import { useNow, useOutsideClick, useRestoreFocus } from './hooks.ts';
 import { IconArrowUpRight, IconClose, IconCollapse, IconExpand, IconSettings, IconSidebar, } from './icons.tsx';
 import { ReplayButton, ReplayIndicator } from './ReplayBar.tsx';
-import { LanguageSelect } from './LanguageSelect.tsx';
 import { LogoMark, Wordmark } from '../brand/Logo.tsx';
 import { SettingsPopover } from './SettingsPopover.tsx';
 import { cx, IconButton, Segmented } from './ui.tsx';
@@ -101,10 +100,6 @@ export function TopBar({ mode, sidebarOpen, onToggleSidebar, openMenu, setOpenMe
           <LiveInfoDialog onClose={() => setOpenMenu(null)} />
         </div>
       )}
-
-      <div className="hidden sm:block">
-        <LanguageSelect />
-      </div>
 
       {fullscreen.supported && (
         <IconButton

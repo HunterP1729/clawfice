@@ -10,7 +10,6 @@ export interface ChatRequest {
   agent: AgentSnapshot;
   message: string;
   history: ChatTurn[];
-  locale: 'en' | 'pt-BR';
 }
 
 export interface AgentChatAdapter {

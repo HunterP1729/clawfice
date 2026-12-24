@@ -46,18 +46,19 @@ export function useHeldTrue(active: boolean, releaseMs: number): boolean {
   return active || held;
 }
 
-/** Reactive prefers-reduced-motion. */
-export function usePrefersReducedMotion(): boolean {
-  const query = '(prefers-reduced-motion: reduce)';
-  const subscribe = useCallback((cb: () => void) => {
-    if (typeof window === 'undefined' || !window.matchMedia) return () => {};
-    const mql = window.matchMedia(query);
-    mql.addEventListener?.('change', cb);
-    return () => mql.removeEventListener?.('change', cb);
-  }, []);
+/** Reactive media query. */
+export function useMediaQuery(query: string): boolean {
+  const subscribe = useCallback(
+    (cb: () => void) => {
+      const mql = window.matchMedia?.(query);
+      mql?.addEventListener?.('change', cb);
+      return () => mql?.removeEventListener?.('change', cb);
+    },
+    [query],
+  );
   return useSyncExternalStore(
     subscribe,
-    () => (typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(query).matches),
+    () => window.matchMedia?.(query).matches ?? false,
     () => false,
   );
 }

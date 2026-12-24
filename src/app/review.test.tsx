@@ -42,7 +42,7 @@ beforeEach(() => {
   root = createRoot(container);
   const s = useOfficeStore.getState();
   s.clearAll();
-  s.updateSettings({ locale: 'en', sidebarOpen: true });
+  s.updateSettings({ sidebarOpen: true });
   s.setConnection({ mode: 'live', status: 'open', attempts: 0, providers: [] });
   useOfficeStore.setState({ cameraCommand: null });
   useReviewed.setState({ reviewed: {}, tab: 'agents', drawer: false });
@@ -146,7 +146,7 @@ describe('handoff verdicts', () => {
     [receipt('failed', { claimed: true, checks: test('failed') }), 'Says tests pass, last run failed'],
     [receipt('stale', { claimed: true, checks: test('passed', true) }), 'Says tests pass, code changed since'],
     [receipt('no-changes'), 'No file changes seen'],
-  ])('says what was seen', (r, expected) => expect(translate('en', handoffText(r).key)).toBe(expected));
+  ])('says what was seen', (r, expected) => expect(translate(handoffText(r).key)).toBe(expected));
 
   it('are listed for the lead, also for subagents that left', () => {
     const s = useOfficeStore.getState();

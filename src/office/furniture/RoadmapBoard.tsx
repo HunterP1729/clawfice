@@ -1,12 +1,11 @@
 /**
- * "PRÓXIMAS VERSÕES" board on the left wall (between the door and the lounge window): the
+ * "NEXT VERSIONS" board on the left wall (between the door and the lounge window): the
  * roadmap ideas from ../roadmap.ts, drawn in the current language. Readable from the isometric
  * view and up close in first person. Ideas, not promises — the board says so.
  */
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { translate } from '../../i18n/index.ts';
-import { useOfficeStore, type Locale } from '../../state/store.ts';
 import { LEFT_WALL, PLACES } from '../layout.ts';
 import { plannedMaps } from '../maps/index.ts';
 import { BRAND, PALETTE } from '../materials.ts';
@@ -16,9 +15,9 @@ import { canvasTexture, MONO, SANS, wrapText } from '../textures.ts';
 const TEX_W = 1024;
 const TEX_H = 704;
 
-/** Board text for a locale (exported for tests). */
-export function roadmapLines(locale: Locale): { text: string; credit?: string }[] {
-  const t = (k: string, p?: Record<string, string>) => translate(locale, k, p);
+/** Board text (exported for tests). */
+export function roadmapLines(): { text: string; credit?: string }[] {
+  const t = (k: string, p?: Record<string, string>) => translate(k, p);
   const maps = plannedMaps()
     .map((m) => t(m.nameKey))
     .join(' · ');
@@ -28,9 +27,9 @@ export function roadmapLines(locale: Locale): { text: string; credit?: string }[
   }));
 }
 
-function roadmapTexture(locale: Locale): THREE.CanvasTexture {
+function roadmapTexture(): THREE.CanvasTexture {
   return canvasTexture(
-    `roadmap-${locale}`,
+    'roadmap',
     TEX_W,
     TEX_H,
     (ctx, w, h) => {
@@ -43,13 +42,13 @@ function roadmapTexture(locale: Locale): THREE.CanvasTexture {
       ctx.textAlign = 'left';
       ctx.font = `700 66px ${SANS}`;
       ctx.fillStyle = BRAND;
-      ctx.fillText(translate(locale, 'roadmap.title'), 56, 104);
+      ctx.fillText(translate('roadmap.title'), 56, 104);
       ctx.font = `500 26px ${MONO}`;
       ctx.fillStyle = '#9aa29a';
-      ctx.fillText(translate(locale, 'roadmap.subtitle'), 58, 148);
+      ctx.fillText(translate('roadmap.subtitle'), 58, 148);
 
       let y = 222;
-      for (const line of roadmapLines(locale)) {
+      for (const line of roadmapLines()) {
         // empty checkbox
         ctx.strokeStyle = '#cfd6cf';
         ctx.lineWidth = 4;
@@ -77,14 +76,13 @@ function roadmapTexture(locale: Locale): THREE.CanvasTexture {
 }
 
 export function RoadmapBoard() {
-  const locale = useOfficeStore((s) => s.settings.locale);
   const b = PLACES.roadmapBoard;
   const mats = useMemo(
     () => ({
-      face: new THREE.MeshStandardMaterial({ map: roadmapTexture(locale), roughness: 0.8 }),
+      face: new THREE.MeshStandardMaterial({ map: roadmapTexture(), roughness: 0.8 }),
       frame: new THREE.MeshStandardMaterial({ color: PALETTE.walnut, roughness: 0.6 }),
     }),
-    [locale],
+    [],
   );
   useEffect(
     () => () => {

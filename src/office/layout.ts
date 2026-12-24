@@ -320,7 +320,7 @@ export const PLACES = {
     { x: -3.2, z: 7.45, color: 'terracotta' },
     { x: -2.05, z: 7.5, color: 'mustard' },
   ] as const,
-  /** "Próximas versões" roadmap board on the left wall (flat, not an obstacle), centered at z. */
+  /** "Next versions" roadmap board on the left wall (flat, not an obstacle), centered at z. */
   roadmapBoard: { z: 1.6, y: 1.72, w: 1.7, h: 1.17 },
   /** Idea hologram: floor projector (radius r) with a floating panel centered at height y. */
   ideaHologram: { x: -4.4, z: -0.4, r: 0.42, y: 2.55, w: 4.2, h: 2.79, yaw: PI / 4 },

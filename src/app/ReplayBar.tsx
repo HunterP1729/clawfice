@@ -4,8 +4,8 @@
  */
 import { useEffect, type SVGProps } from 'react';
 import { activeReplay, momentCaption, openReplay } from '../data/replay.ts';
-import { useLocale, useT } from '../i18n/index.ts';
-import { useOfficeStore, type Locale, type ReplayState } from '../state/store.ts';
+import { useT } from '../i18n/index.ts';
+import { useOfficeStore, type ReplayState } from '../state/store.ts';
 import { isTypingTarget } from './hooks.ts';
 import { IconClose, IconPlay } from './icons.tsx';
 import { cx, IconButton } from './ui.tsx';
@@ -20,8 +20,8 @@ function span(ms: number): string {
 }
 
 /** Hour and minute of the replayed time. */
-export function storyClock(locale: Locale, ts: number): string {
-  return new Date(ts).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false });
+export function storyClock(ts: number): string {
+  return new Date(ts).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
 export function ReplayBar() {
@@ -42,7 +42,6 @@ export function ReplayBar() {
 /** "REPLAY 10:42 · not live", large enough to be seen in a screenshot. */
 function ReplayStamp({ replay }: { replay: ReplayState }) {
   const t = useT();
-  const locale = useLocale();
   return (
     <div className="pointer-events-none absolute top-3 left-3 z-20 rounded-md border border-state-waiting/70 bg-ink-950/90 px-2.5 py-1.5 font-mono text-state-waiting" data-replay="stamp">
       <span className="block text-[10px] tracking-wider uppercase">
@@ -50,7 +49,7 @@ function ReplayStamp({ replay }: { replay: ReplayState }) {
         {replay.simulated && ` · ${t('replay.simulated')}`}
       </span>
       <time dateTime={new Date(replay.now).toISOString()} className="block text-2xl leading-tight font-semibold tabular-nums">
-        {storyClock(locale, replay.now)}
+        {storyClock(replay.now)}
       </time>
     </div>
   );
@@ -58,11 +57,10 @@ function ReplayStamp({ replay }: { replay: ReplayState }) {
 
 function Panel({ replay, className }: { replay: ReplayState; className: string }) {
   const t = useT();
-  const locale = useLocale();
   const demo = useOfficeStore((s) => s.connection.mode === 'demo');
   const { moment, summary } = replay;
   const ended = replay.second >= replay.duration;
-  const caption = moment ? momentCaption(locale, moment) : ended ? t(`replay.end.${summary.unproven === 0 ? 'clear' : summary.unproven === 1 ? 'one' : 'many'}`, { count: summary.unproven }) : '';
+  const caption = moment ? momentCaption(moment) : ended ? t(`replay.end.${summary.unproven === 0 ? 'clear' : summary.unproven === 1 ? 'one' : 'many'}`, { count: summary.unproven }) : '';
   const back = demo ? t('replay.backDemo') : t('replay.backLive');
 
   return (
@@ -116,7 +114,6 @@ function Panel({ replay, className }: { replay: ReplayState; className: string }
 
 function Track({ replay }: { replay: ReplayState }) {
   const t = useT();
-  const locale = useLocale();
   const at = (second: number) => `${(second / replay.duration) * 100}%`;
   return (
     <div className="relative h-6">
@@ -139,7 +136,7 @@ function Track({ replay }: { replay: ReplayState }) {
         value={replay.second}
         onChange={(e) => activeReplay()?.seek(Number(e.target.value))}
         aria-label={t('replay.position')}
-        aria-valuetext={storyClock(locale, replay.now)}
+        aria-valuetext={storyClock(replay.now)}
         className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus-visible:opacity-40"
       />
     </div>

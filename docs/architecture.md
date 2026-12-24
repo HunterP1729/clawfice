@@ -39,7 +39,7 @@ Demo mode replaces the hook + service half with an in-browser simulator that fee
 | Office UI | `src/app/*` | Top bar, sidebar, detail panel, settings, offline overlay, keyboard shortcuts. |
 | 3D scene | `src/office/*` | Procedural office, characters, desk/lounge navigation (A* on a grid), camera. |
 | Landing | `src/landing/*` | Public site with a lazily loaded live demo preview. |
-| i18n | `src/i18n/*` | Tiny dictionary-based i18n (EN, PT-BR). |
+| Texts | `src/i18n/*` | UI texts, by key. |
 
 ## Data flow
 
@@ -127,7 +127,7 @@ clawfice/
 │  ├─ office/                          3D scene (procedural models, navigation, camera)
 │  ├─ data/                            live WebSocket client + demo simulator
 │  ├─ state/                           zustand store
-│  └─ i18n/                            EN + PT-BR dictionaries
+│  └─ i18n/                            UI texts, by key
 ├─ scripts/                            setup, start, dev, hooks, uninstall, simulate, build-server
 ├─ tests/                              Node tests + real anonymized Claude Code fixtures
 ├─ docs/                               documentation

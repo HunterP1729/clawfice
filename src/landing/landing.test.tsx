@@ -2,48 +2,18 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { landingMessages } from '../i18n/landing.ts';
-import { commonMessages } from '../i18n/common.ts';
-import { useOfficeStore } from '../state/store.ts';
-import { commandsFromLines, copyToClipboard } from './clipboard.ts';
+// @ts-expect-error plain JavaScript, without types
+import { sanitizePayload } from '../../integrations/claude-code/hook.mjs';
+import { copyToClipboard } from './clipboard.ts';
 import Landing from './Landing.tsx';
+import { ADDED, DROPPED, EVENT } from './Privacy.tsx';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
-
-describe('landing messages', () => {
-  const en = landingMessages.en;
-  const pt = landingMessages['pt-BR'];
-
-  it('has the same keys in English and Portuguese', () => {
-    expect(Object.keys(pt).sort()).toEqual(Object.keys(en).sort());
-  });
-
-  it('has non-empty strings with matching placeholders', () => {
-    for (const key of Object.keys(en)) {
-      expect(en[key].trim(), key).not.toBe('');
-      expect(pt[key].trim(), key).not.toBe('');
-      expect(placeholders(pt[key]), key).toEqual(placeholders(en[key]));
-    }
-  });
-
-  it('only defines landing.* keys and keeps the slogan in English in both locales', () => {
-    for (const key of Object.keys(en)) expect(key.startsWith('landing.'), key).toBe(true);
-    expect(commonMessages['pt-BR']['brand.slogan']).toBe('Your AI agents. Your virtual office.');
-  });
-});
 
 describe('clipboard helpers', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     Reflect.deleteProperty(navigator, 'clipboard');
-  });
-
-  it('strips prompts and comment lines from snippets', () => {
-    expect(commandsFromLines(['# comment', '> npm install', '$ npm start', 'cd clawfice', ''])).toBe(
-      'npm install\nnpm start\ncd clawfice',
-    );
   });
 
   it('uses the async Clipboard API when available', async () => {
@@ -75,7 +45,6 @@ describe('<Landing />', () => {
 
   beforeEach(async () => {
     window.location.hash = '';
-    useOfficeStore.getState().updateSettings({ locale: 'en' });
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -88,10 +57,10 @@ describe('<Landing />', () => {
   });
 
   it('renders every navigable section', () => {
-    for (const id of ['preview', 'features', 'how-it-works', 'install', 'claude-code', 'faq', 'roadmap', 'credits']) {
+    for (const id of ['features', 'install', 'privacy', 'faq', 'credits']) {
       expect(document.getElementById(id), id).not.toBeNull();
     }
-    expect(container.querySelector('h1')?.textContent).toContain('Clawfice');
+    expect(container.querySelectorAll('h1')).toHaveLength(1);
     // Nav anchors point at real sections.
     const hrefs = [...container.querySelectorAll('nav a[href^="#"]')].map((a) => a.getAttribute('href')!);
     for (const href of hrefs.filter((h) => h !== '#/' && h !== '#main')) {
@@ -99,31 +68,32 @@ describe('<Landing />', () => {
     }
   });
 
-  it('shows the demo badge on the preview frame', () => {
-    expect(document.getElementById('preview')?.textContent).toContain('DEMO MODE — SIMULATED DATA');
+  it('says that the agents on the page are simulated', () => {
+    expect(document.getElementById('features')?.textContent).toContain('The agents on this page are simulated');
   });
 
-  it('has no untranslated keys in either language', async () => {
-    expect(container.innerHTML).not.toMatch(/landing\.[a-z]/);
-    await act(async () => useOfficeStore.getState().updateSettings({ locale: 'pt-BR' }));
-    expect(container.innerHTML).not.toMatch(/landing\.[a-z]/);
-    expect(container.textContent).toContain('MODO DEMONSTRAÇÃO — DADOS SIMULADOS');
-    expect(container.textContent).toContain('Your AI agents. Your virtual office.');
-    expect(document.documentElement.lang).toBe('pt-BR');
+  it('shows the command that connects the chosen agent', async () => {
+    const install = document.getElementById('install')!;
+    expect(install.textContent).toContain('npm run setup');
+    await act(async () => install.querySelector<HTMLInputElement>('input[value="codex"]')!.click());
+    expect(install.textContent).toContain('npm run agents:install -- codex');
+    expect(install.textContent).not.toContain('npm run setup');
   });
 
-  it('switches language from the nav toggle', async () => {
-    const select = container.querySelector<HTMLSelectElement>('nav select')!;
-    await act(async () => {
-      select.value = 'pt-BR';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    expect(useOfficeStore.getState().settings.locale).toBe('pt-BR');
-    expect(container.textContent).toContain('Experimentar a demo');
+  it('tells the truth about what the hook passes on', () => {
+    const sent = sanitizePayload(EVENT, {}) as Record<string, unknown>;
+    const { tool_detail, ...rest } = sent;
+    const kept = Object.fromEntries(Object.entries(EVENT).filter(([k]) => !DROPPED.includes(k)));
+    expect(rest).toEqual(kept);
+    expect(tool_detail).toEqual(ADDED);
+  });
+
+  it('shows no text key in place of its text', () => {
+    expect(container.innerHTML).not.toMatch(/landing\.[a-z]/);
   });
 
   it('opens the demo office from the hero', async () => {
-    const button = [...container.querySelectorAll('button')].find((b) => b.textContent?.includes('Try Live Demo'));
+    const button = [...container.querySelectorAll('button')].find((b) => b.textContent?.includes('Walk into the demo'));
     expect(button).toBeDefined();
     await act(async () => button!.click());
     expect(window.location.hash).toBe('#/office?demo=1');

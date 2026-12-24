@@ -5,7 +5,6 @@
  * - follow mode: the orbit target tracks a character while the user can still zoom/rotate
  * - focus command: one smooth move + moderate zoom onto a character (tracks it while the tween
  *   runs, then leaves the camera free; never touches followKey)
- * - preview variant: gentle auto-rotation, no wheel zoom / pan (doesn't hijack page scroll)
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { OrbitControls } from '@react-three/drei';
@@ -15,31 +14,14 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useOfficeStore, type CameraCommandType } from '../../state/store.ts';
 import { useReducedMotion, useScene } from '../runtime.ts';
 import { clamp, damp } from '../util/random.ts';
+import { fitZoom, MAX_POLAR, MIN_POLAR, placeCamera } from './iso.ts';
 
 /** Orbit target of the default framing (app: nudged back-left so the cropped tips are balanced). */
 const DEFAULT_TARGET = new THREE.Vector3(-0.6, 0.95, -0.7);
-const PREVIEW_TARGET = new THREE.Vector3(0.4, 0.95, -0.4);
 /** A slightly lower elevation than true isometric: the wide office fits 16:9 better and characters read taller. */
 const DEFAULT_POLAR = THREE.MathUtils.degToRad(90 - 31);
 const DEFAULT_AZIMUTH = Math.PI / 4;
-const RADIUS = 48;
 const PAN_BOUNDS = { minX: -11.5, maxX: 11.5, minZ: -8, maxZ: 8 };
-const MIN_POLAR = THREE.MathUtils.degToRad(18);
-const MAX_POLAR = THREE.MathUtils.degToRad(72);
-
-/**
- * Default zoom (pixels per meter) for the viewport.
- * The projected diorama is ≈31.5 m wide and ≈20.5 m tall (incl. walls and slab) at the default angle.
- *  - app, landscape: framed ~1.2–1.25x closer than a full fit — only the empty tips of the diamond
- *    (back wall top, front floor corner, slab corners left/right) may be cropped;
- *  - app, portrait (phones): the whole width always fits;
- *  - preview (landing): full fit with a margin.
- */
-function fitZoom(w: number, h: number, preview: boolean): number {
-  const kw = preview ? 31 : w < h ? 32.5 : 30;
-  const kh = preview ? 20.5 : 19.2;
-  return Math.max(4, Math.min(w / kw, h / kh));
-}
 
 /** Zoom factors relative to the default framing. */
 const FOLLOW_ZOOM = 1.55;
@@ -57,9 +39,7 @@ interface Tween {
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 export function CameraRig() {
-  const { crowd, variant } = useScene();
-  const preview = variant === 'preview';
-  const home = preview ? PREVIEW_TARGET : DEFAULT_TARGET;
+  const { crowd } = useScene();
   const controls = useRef<OrbitControlsImpl>(null);
   // The isometric camera. Captured once: first person temporarily makes a perspective camera the
   // default (useThree's `camera`), and this rig must keep driving the orthographic one.
@@ -68,28 +48,27 @@ export function CameraRig() {
   const overview = useOfficeStore((s) => s.viewMode === 'overview');
   const size = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
-  const autoRotateSetting = useOfficeStore((s) => s.settings.autoRotate);
+  const autoRotate = useOfficeStore((s) => s.settings.autoRotate);
   const followKey = useOfficeStore((s) => s.followKey);
   const cameraCommand = useOfficeStore((s) => s.cameraCommand);
   const reduced = useReducedMotion();
 
-  const fit = useRef(fitZoom(size.width, size.height, preview));
+  const fit = useRef(fitZoom(size.width, size.height));
   const tween = useRef<Tween | null>(null);
   const handledNonce = useRef(useOfficeStore.getState().cameraCommand?.nonce ?? 0);
   const tmp = useRef({ v: new THREE.Vector3(), s: new THREE.Spherical(), desired: new THREE.Vector3() });
-  const finePointer = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia('(pointer: fine)').matches : true;
 
   // Initial placement.
   useLayoutEffect(() => {
-    const z = fitZoom(size.width, size.height, preview);
+    const z = fitZoom(size.width, size.height);
     fit.current = z;
     camera.zoom = z;
     camera.userData.baseZoom = z;
     camera.near = 0.1;
     camera.far = 400;
-    placeCamera(camera, home, DEFAULT_AZIMUTH, DEFAULT_POLAR);
+    placeCamera(camera, DEFAULT_TARGET, DEFAULT_AZIMUTH, DEFAULT_POLAR);
     camera.updateProjectionMatrix();
-    controls.current?.target.copy(home);
+    controls.current?.target.copy(DEFAULT_TARGET);
     controls.current?.update();
     // run once on mount; resize handled below
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -97,7 +76,7 @@ export function CameraRig() {
 
   // Keep framing proportional on resize.
   useEffect(() => {
-    const next = fitZoom(size.width, size.height, preview);
+    const next = fitZoom(size.width, size.height);
     const prev = fit.current;
     if (Math.abs(next - prev) < 1e-3) return;
     fit.current = next;
@@ -105,7 +84,7 @@ export function CameraRig() {
     camera.zoom = clamp(camera.zoom * (next / prev), next * 0.6, next * 5);
     camera.updateProjectionMatrix();
     invalidate();
-  }, [size.width, size.height, preview, camera, invalidate]);
+  }, [size.width, size.height, camera, invalidate]);
 
   // Bounded pan: clamp the orbit target (and shift the camera with it).
   useEffect(() => {
@@ -159,8 +138,8 @@ export function CameraRig() {
     s.setFromVector3(v);
     const az = s.theta;
     const f = fit.current;
-    const zoomMin = f * (preview ? 0.9 : 0.6);
-    const zoomMax = f * (preview ? 1.8 : 5);
+    const zoomMin = f * 0.6;
+    const zoomMax = f * 5;
     const type: CameraCommandType = cameraCommand.type;
     const viewW = size.width / camera.zoom;
     const step = viewW * 0.18;
@@ -169,7 +148,7 @@ export function CameraRig() {
     switch (type) {
       case 'reset':
         useOfficeStore.getState().follow(null);
-        startTween({ target: home.clone(), az: nearestAngle(az, DEFAULT_AZIMUTH), polar: DEFAULT_POLAR, zoom: f }, 0.9);
+        startTween({ target: DEFAULT_TARGET.clone(), az: nearestAngle(az, DEFAULT_AZIMUTH), polar: DEFAULT_POLAR, zoom: f }, 0.9);
         break;
       case 'zoomIn':
         startTween({ zoom: clamp(camera.zoom * 1.35, zoomMin, zoomMax) }, 0.35);
@@ -219,8 +198,8 @@ export function CameraRig() {
     if (!c) return;
     const delta = Math.min(deltaRaw, 0.1);
     const f = fit.current;
-    c.minZoom = f * (preview ? 0.9 : 0.6);
-    c.maxZoom = f * (preview ? 1.8 : 5);
+    c.minZoom = f * 0.6;
+    c.maxZoom = f * 5;
 
     const tw = tween.current;
     if (tw) {
@@ -255,8 +234,6 @@ export function CameraRig() {
     }
   });
 
-  const autoRotate = preview ? !reduced : autoRotateSetting;
-
   return (
     <OrbitControls
       ref={controls}
@@ -268,27 +245,14 @@ export function CameraRig() {
       rotateSpeed={0.55}
       zoomSpeed={0.9}
       panSpeed={0.9}
-      zoomToCursor={!preview}
+      zoomToCursor
       screenSpacePanning={false}
       minPolarAngle={MIN_POLAR}
       maxPolarAngle={MAX_POLAR}
-      enableZoom={!preview}
-      enablePan={!preview}
-      enableRotate={!preview || finePointer}
       autoRotate={autoRotate}
-      autoRotateSpeed={preview ? 0.35 : 0.5}
+      autoRotateSpeed={0.5}
     />
   );
-}
-
-function placeCamera(camera: THREE.Camera, target: THREE.Vector3, az: number, polar: number): void {
-  const p = clamp(polar, MIN_POLAR, MAX_POLAR);
-  camera.position.set(
-    target.x + RADIUS * Math.sin(p) * Math.sin(az),
-    target.y + RADIUS * Math.cos(p),
-    target.z + RADIUS * Math.sin(p) * Math.cos(az),
-  );
-  camera.lookAt(target);
 }
 
 /** The angle equivalent to `target` (mod 2π) closest to `from`, for shortest rotations. */

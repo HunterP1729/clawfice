@@ -6,14 +6,15 @@
  */
 import { useEffect } from 'react';
 import { useOfficeStore, type DataMode } from '../state/store.ts';
-import { DemoSimulator } from './demo.ts';
+import { DemoSimulator, type DemoOptions } from './demo.ts';
 import { setReplaySource } from './replay.ts';
 import { awayStoryReviews } from './replayStory.ts';
 import { LiveConnection, liveSocketUrl, setActiveConnection } from './live.ts';
 
 export { liveControls } from './live.ts';
 
-export function useDataSource(mode: DataMode): void {
+/** `demoEngine` must be a constant: a new object would restart the demo. */
+export function useDataSource(mode: DataMode, demoEngine?: DemoOptions['engine']): void {
   useEffect(() => {
     const store = useOfficeStore.getState();
     store.clearAll();
@@ -28,7 +29,7 @@ export function useDataSource(mode: DataMode): void {
     });
 
     if (mode === 'demo') {
-      const sim = new DemoSimulator({ sink: store });
+      const sim = new DemoSimulator({ sink: store, engine: demoEngine });
       store.setConnection({ status: 'open', providers: ['demo'], lastMessageAt: Date.now() });
       sim.start();
       setReplaySource({
@@ -65,5 +66,5 @@ export function useDataSource(mode: DataMode): void {
       setActiveConnection(null);
       useOfficeStore.getState().clearAll();
     };
-  }, [mode]);
+  }, [mode, demoEngine]);
 }

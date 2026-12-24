@@ -1,6 +1,6 @@
 /** "While you were away": what happened, with a button to watch it. Also says why a replay is not possible. */
 import { openReplay } from '../data/replay.ts';
-import { useLocale, useT } from '../i18n/index.ts';
+import { useT } from '../i18n/index.ts';
 import { useOfficeStore } from '../state/store.ts';
 import { IconClose } from './icons.tsx';
 import { IconReplay, storyClock } from './ReplayBar.tsx';
@@ -8,7 +8,6 @@ import { cx, Tag } from './ui.tsx';
 
 export function ReplayAwayCard() {
   const t = useT();
-  const locale = useLocale();
   const away = useOfficeStore((s) => s.away);
   const notice = useOfficeStore((s) => s.replayNotice);
   const replaying = useOfficeStore((s) => s.replay !== null);
@@ -30,7 +29,7 @@ export function ReplayAwayCard() {
       <div className="flex items-start justify-between gap-3">
         <h2 role="status" className="text-lg leading-tight font-semibold text-ink-100">
           {title}
-          {away && !notice && <span className="ml-2 font-mono text-xs font-normal text-ink-300">{t('replay.away.since', { time: storyClock(locale, away.from) })}</span>}
+          {away && !notice && <span className="ml-2 font-mono text-xs font-normal text-ink-300">{t('replay.away.since', { time: storyClock(away.from) })}</span>}
         </h2>
         <button type="button" onClick={close} aria-label={t('replay.away.dismiss')} title={t('replay.away.dismiss')} className="-mt-1 -mr-1 rounded p-1 text-ink-300 hover:text-ink-100">
           <IconClose size={16} />
@@ -50,7 +49,7 @@ export function ReplayAwayCard() {
               <Count label={t('replay.away.collisions')} n={away.summary.collisions} tone="text-state-error" />
             </dl>
             {away.missingUntil !== undefined && (
-              <p className="mt-3 text-xs text-ink-300">{t('replay.away.missing', { time: storyClock(locale, away.missingUntil) })}</p>
+              <p className="mt-3 text-xs text-ink-300">{t('replay.away.missing', { time: storyClock(away.missingUntil) })}</p>
             )}
             <button
               type="button"

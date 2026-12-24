@@ -322,7 +322,7 @@ export async function startServer(opts: StartServerOptions): Promise<RunningServ
     };
     logger.debug(`chat ${agent.provider}: message for ${agent.shortId}`);
     try {
-      await adapter.send({ agent, message: parsed.message, history: parsed.history, locale: parsed.locale }, emit, ac.signal);
+      await adapter.send({ agent, message: parsed.message, history: parsed.history }, emit, ac.signal);
     } catch {
       emit({ type: 'error', code: 'agent_failed' });
     } finally {

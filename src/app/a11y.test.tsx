@@ -58,7 +58,6 @@ beforeEach(() => {
   root = createRoot(container);
   const s = useOfficeStore.getState();
   s.clearAll();
-  s.updateSettings({ locale: 'en' });
   s.setConnection({ mode: 'live', status: 'open', attempts: 0, nextRetryAt: undefined, providers: [] });
   useOfficeStore.setState({ cameraCommand: null });
   s.upsertAgent(agent({ key: 'c:s1', sessionId: 's1', name: 'Ada', projectName: 'shop' }));

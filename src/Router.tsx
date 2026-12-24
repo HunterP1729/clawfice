@@ -6,7 +6,7 @@
  */
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { translate } from './i18n/index.ts';
-import { useOfficeStore, type DataMode } from './state/store.ts';
+import type { DataMode } from './state/store.ts';
 
 const Landing = lazy(() => import('./landing/Landing.tsx'));
 const OfficeApp = lazy(() => import('./app/OfficeApp.tsx'));
@@ -41,12 +41,10 @@ export function goToLanding(anchor?: string): void {
 }
 
 function Splash() {
-  // Rendered before the lazy chunks, so read the locale straight from the store.
-  const locale = useOfficeStore((s) => s.settings.locale);
   return (
     <div className="grid h-dvh place-items-center bg-ink-950 font-mono text-sm text-ink-300">
       <span>
-        <span className="text-brand">&gt;</span> {translate(locale, 'app.splash.loading')}<span className="animate-pulse">_</span>
+        <span className="text-brand">&gt;</span> {translate('app.splash.loading')}<span className="animate-pulse">_</span>
       </span>
     </div>
   );

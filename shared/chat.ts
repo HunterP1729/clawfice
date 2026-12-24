@@ -27,7 +27,6 @@ export interface ChatRequestBody {
   message: string;
   /** Earlier turns of this side chat (oldest first), so the fork keeps the conversation. */
   history?: ChatTurn[];
-  locale?: 'en' | 'pt-BR';
 }
 
 export interface ChatInfo {
@@ -57,7 +56,7 @@ export type ChatStreamEvent =
   | { type: 'error'; code: ChatErrorCode };
 
 /** Validate and normalize a request body. Returns null when invalid. */
-export function parseChatBody(raw: unknown): { message: string; history: ChatTurn[]; locale: 'en' | 'pt-BR' } | null {
+export function parseChatBody(raw: unknown): { message: string; history: ChatTurn[] } | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.message !== 'string') return null;
@@ -74,8 +73,7 @@ export function parseChatBody(raw: unknown): { message: string; history: ChatTur
       if (text) history.push({ role: t.role, text });
     }
   }
-  const locale = r.locale === 'pt-BR' ? 'pt-BR' : 'en';
-  return { message, history, locale };
+  return { message, history };
 }
 
 /** Strip control / bidi characters (keep newlines and tabs) and cap the length. */

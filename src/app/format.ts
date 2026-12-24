@@ -1,4 +1,4 @@
-/** Formatting helpers for the app shell (pure, locale-aware through the provided `t`). */
+/** Formatting helpers for the app shell (pure; texts come through the provided `t`). */
 import type { ActivityEntry, AgentState } from '../../shared/protocol.ts';
 
 export type TFn = (key: string, params?: Record<string, string | number>) => string;
@@ -24,7 +24,7 @@ export function formatElapsed(ms: number): string {
   return `${Math.floor(h / 24)}d`;
 }
 
-/** "just now" / "5s ago" / "há 5s". */
+/** "just now" / "5s ago". */
 export function formatAgo(t: TFn, ts: number, now: number): string {
   const ms = now - ts;
   if (ms < 2000) return t('time.justNow');

@@ -14,7 +14,6 @@
 - [ ] Focused change (one topic per PR)
 - [ ] Tests added or updated for behavior changes
 - [ ] Docs and `CHANGELOG.md` (**Unreleased**) updated for user-visible changes
-- [ ] New UI strings exist in **both** `en` and `pt-BR`
 - [ ] **Privacy:** no prompts, tool inputs/outputs, file contents, commands or raw errors are forwarded or logged
 - [ ] **No runtime network requests** (no CDN, remote fonts, models or HDRs); no telemetry
 - [ ] Tests use temp dirs (`CLAWFICE_HOME`, `CLAUDE_CONFIG_DIR`) and never touch real settings

@@ -9,14 +9,10 @@ describe('roadmap board + maps registry', () => {
   });
 
   it('board lists Antigravity, other agents, maps and credits @vellosuite', () => {
-    const pt = roadmapLines('pt-BR');
-    expect(pt.map((l) => l.text)).toEqual([
-      'Suporte ao Google Antigravity',
-      'Outros agentes de IA',
-      'Mais mapas: escritório futurista · casa · nave espacial',
-      'Andares por pasta, salas por projeto',
-    ]);
-    expect(pt[3].credit).toBe('sugestão de @vellosuite');
-    expect(roadmapLines('en')[2].text).toBe('More maps: futuristic office · house · spaceship');
+    const lines = roadmapLines();
+    expect(lines).toHaveLength(4);
+    expect(lines[0].text).toContain('Antigravity');
+    expect(lines[2].text).toBe('More maps: futuristic office · house · spaceship');
+    expect(lines[3].credit).toContain('@vellosuite');
   });
 });

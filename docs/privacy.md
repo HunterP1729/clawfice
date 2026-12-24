@@ -100,7 +100,7 @@ no call keys; repeated calls are then no longer noticed, while the other signs s
 
 - All JavaScript, CSS, fonts (Space Grotesk, JetBrains Mono) and 3D content are bundled. There are
   no CDN requests, remote fonts, remote models or HDR environments.
-- Settings (language, quality, animations…), what you marked as reviewed and when you last looked are
+- Settings (quality, animations…), what you marked as reviewed and when you last looked are
   stored in your browser's `localStorage`.
 - In live mode the app only talks to the local service (`/ws` on the same origin).
 - The project folder path is used locally for grouping; the UI shows only the folder name by default.

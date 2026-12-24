@@ -158,7 +158,6 @@ async function main() {
   console.log('');
   console.log('  ==============================================');
   console.log('   SIMULATED EVENTS — not a real agent');
-  console.log('   EVENTOS SIMULADOS — não é um agente real');
   console.log('  ==============================================');
   console.log('');
 

@@ -1,5 +1,5 @@
 /**
- * "Próximas versões" — what the board in the office lists. Ideas, not promises: nothing here
+ * "Next versions" — what the board in the office lists. Ideas, not promises: nothing here
  * is implemented yet. Keep in sync with ROADMAP.md. `credit` names who suggested the idea.
  */
 export interface RoadmapItem {

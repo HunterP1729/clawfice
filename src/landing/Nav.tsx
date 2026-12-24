@@ -2,18 +2,15 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { goToLanding, goToOffice, IS_PAGES_BUILD } from '../Router.tsx';
 import { useT } from '../i18n/index.ts';
 import { IconClose, IconGitHub, IconMenu, Logo } from './icons.tsx';
-import { LanguageSelect } from '../app/LanguageSelect.tsx';
 import { Wordmark } from '../brand/Logo.tsx';
 import { REPO_URL } from './links.ts';
 import { buttonClass, cx, ExternalLink } from './ui.tsx';
 
 export const NAV_SECTIONS = [
   { id: 'features', key: 'landing.nav.features' },
-  { id: 'how-it-works', key: 'landing.nav.how' },
   { id: 'install', key: 'landing.nav.install' },
-  { id: 'claude-code', key: 'landing.nav.claude' },
+  { id: 'privacy', key: 'landing.nav.privacy' },
   { id: 'faq', key: 'landing.nav.faq' },
-  { id: 'roadmap', key: 'landing.nav.roadmap' },
 ] as const;
 
 /**
@@ -71,8 +68,8 @@ export function Nav() {
   return (
     <header
       className={cx(
-        'sticky top-0 z-50 border-b transition-colors duration-200',
-        scrolled || open ? 'border-ink-800 bg-ink-950/90 backdrop-blur-md' : 'border-transparent bg-ink-950/0',
+        'fixed inset-x-0 top-0 z-50 transition-colors duration-200',
+        scrolled || open ? 'bg-shade' : 'bg-shade lg:bg-transparent',
       )}
     >
       <a
@@ -81,11 +78,11 @@ export function Nav() {
           e.preventDefault();
           document.getElementById('main')?.focus();
         }}
-        className="sr-only rounded bg-brand px-3 py-2 text-sm font-medium text-ink-950 focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+        className="sr-only rounded bg-sun px-3 py-2 text-sm font-medium text-shade focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
       >
         {t('landing.nav.skip')}
       </a>
-      <nav aria-label={t('landing.nav.label')} className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-5 sm:px-8">
+      <nav aria-label={t('landing.nav.label')} className="site-wrap flex h-16 items-center gap-3">
         <a
           href="#/"
           onClick={(e) => {
@@ -98,7 +95,7 @@ export function Nav() {
           aria-label={t('landing.nav.home')}
         >
           <Logo size={26} />
-          <Wordmark className="h-4 text-ink-100" />
+          <Wordmark className="h-4" />
         </a>
 
         <ul className="ml-6 hidden items-center gap-1 lg:flex">
@@ -107,7 +104,7 @@ export function Nav() {
               <a
                 href={`#${s.id}`}
                 onClick={(e) => onAnchorClick(e, s.id)}
-                className="rounded-md px-2.5 py-1.5 text-sm text-ink-300 transition-colors hover:text-ink-100"
+                className="px-3 py-2 text-sand-200 transition-colors hover:text-sun"
               >
                 {t(s.key)}
               </a>
@@ -116,19 +113,16 @@ export function Nav() {
         </ul>
 
         <div className="ml-auto flex items-center gap-2">
-          <div className="hidden sm:block">
-            <LanguageSelect />
-          </div>
           {!IS_PAGES_BUILD && (
             <div className="hidden md:block">
-              <button type="button" onClick={() => goToOffice('live')} className={buttonClass('secondary', 'px-3 py-1.5')}>
+              <button type="button" onClick={() => goToOffice('live')} className={buttonClass('secondary', 'h-9 px-3')}>
                 {t('landing.nav.openOffice')}
               </button>
             </div>
           )}
           <ExternalLink
             href={REPO_URL}
-            className="inline-flex size-9 items-center justify-center rounded-md text-ink-300 transition-colors hover:bg-ink-800 hover:text-ink-100"
+            className="inline-flex size-9 items-center justify-center text-sand-200 transition-colors hover:text-sun"
             aria-label={`${t('landing.nav.github')} (${t('landing.a11y.newTab')})`}
             title="GitHub"
           >
@@ -137,7 +131,7 @@ export function Nav() {
           <button
             ref={toggleRef}
             type="button"
-            className="inline-flex size-9 items-center justify-center rounded-md text-ink-200 hover:bg-ink-800 lg:hidden"
+            className="inline-flex size-9 items-center justify-center text-sand-100 lg:hidden"
             aria-expanded={open}
             aria-controls="landing-mobile-menu"
             aria-label={open ? t('landing.nav.closeMenu') : t('landing.nav.openMenu')}
@@ -152,38 +146,34 @@ export function Nav() {
         id="landing-mobile-menu"
         ref={panelRef}
         hidden={!open}
-        className="border-t border-ink-800 bg-ink-950/95 backdrop-blur-md lg:hidden"
+        className="bg-shade lg:hidden"
       >
-        <ul className="mx-auto flex max-w-6xl flex-col px-5 py-3 sm:px-8">
+        <ul className="site-wrap flex flex-col py-3">
           {NAV_SECTIONS.map((s) => (
             <li key={s.id}>
               <a
                 href={`#${s.id}`}
                 onClick={(e) => onAnchorClick(e, s.id, () => setOpen(false))}
-                className="flex items-center justify-between rounded-md px-2 py-3 text-base text-ink-200 hover:bg-ink-900 hover:text-ink-100"
+                className="block py-3 text-lg text-sand-100 hover:text-sun"
               >
                 {t(s.key)}
-                <span className="font-mono text-xs text-ink-400">#{s.id}</span>
               </a>
             </li>
           ))}
-          <li className={cx('mt-2 flex flex-wrap items-center gap-3 border-t border-ink-800 px-2 pt-4 pb-2', IS_PAGES_BUILD && 'sm:hidden')}>
-            <div className="sm:hidden">
-              <LanguageSelect />
-            </div>
-            {!IS_PAGES_BUILD && (
+          {!IS_PAGES_BUILD && (
+            <li className="pt-3 pb-2">
               <button
                 type="button"
                 onClick={() => {
                   setOpen(false);
                   goToOffice('live');
                 }}
-                className={buttonClass('secondary', 'px-3 py-1.5')}
+                className={buttonClass('secondary', 'h-9 px-3')}
               >
                 {t('landing.nav.openOffice')}
               </button>
-            )}
-          </li>
+            </li>
+          )}
         </ul>
       </div>
     </header>

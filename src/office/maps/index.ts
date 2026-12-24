@@ -1,6 +1,6 @@
 /**
  * Registry of maps. Only 'office' is implemented (its geometry lives in ../layout.ts and the
- * furniture renderers). The others are roadmap entries: listed so the "Próximas versões" board
+ * furniture renderers). The others are roadmap entries: listed so the "Next versions" board
  * and future settings can read one source, not working maps.
  */
 import { DESK_COUNT } from '../../../shared/protocol.ts';

@@ -33,33 +33,6 @@ export function IconGitHub({ size = 18, ...rest }: IconProps) {
   );
 }
 
-export const IconBranches = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M6 3v12M18 9a9 9 0 0 1-9 9M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
-  </Svg>
-);
-
-export const IconHistory = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5M12 8v4.5l3 1.8" />
-  </Svg>
-);
-
-export const IconArrowRight = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M5 12h14M13 6l6 6-6 6" />
-  </Svg>
-);
-export const IconArrowUpRight = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M7 17 17 7M8 7h9v9" />
-  </Svg>
-);
-export const IconPlay = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M7 5v14l11-7z" />
-  </Svg>
-);
 export const IconCopy = (p: IconProps) => (
   <Svg {...p}>
     <rect x="9" y="9" width="11" height="11" rx="2" />
@@ -81,84 +54,8 @@ export const IconClose = (p: IconProps) => (
     <path d="M6 6l12 12M18 6 6 18" />
   </Svg>
 );
-export const IconGlobe = (p: IconProps) => (
-  <Svg {...p}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
-  </Svg>
-);
 export const IconPlus = (p: IconProps) => (
   <Svg {...p}>
     <path d="M12 5v14M5 12h14" />
-  </Svg>
-);
-export const IconWindows = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M3 5.5 10.5 4.5v7H3zM13 4.2 21 3v8.5h-8zM3 12.5h7.5v7L3 18.5zM13 12.5h8V21l-8-1.2z" />
-  </Svg>
-);
-export const IconTerminal = (p: IconProps) => (
-  <Svg {...p}>
-    <rect x="3" y="4" width="18" height="16" rx="2" />
-    <path d="m7 9 3 3-3 3M13 15h4" />
-  </Svg>
-);
-export const IconAlert = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M12 3 2 20h20z" />
-    <path d="M12 10v4M12 17h.01" />
-  </Svg>
-);
-
-/* Feature icons */
-export const IconBolt = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
-  </Svg>
-);
-export const IconUsers = (p: IconProps) => (
-  <Svg {...p}>
-    <circle cx="9" cy="8" r="3.5" />
-    <path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5" />
-    <circle cx="17.5" cy="9" r="2.5" />
-    <path d="M16.5 14.6c2.6.2 4.4 1.9 5 5.4" />
-  </Svg>
-);
-export const IconSignal = (p: IconProps) => (
-  <Svg {...p}>
-    <circle cx="6" cy="12" r="2" />
-    <circle cx="12" cy="12" r="2" />
-    <circle cx="18" cy="12" r="2" />
-    <path d="M6 6v2M12 4v4M18 7v1M6 16v2M12 16v4M18 16v1" />
-  </Svg>
-);
-export const IconLayers = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="m12 3 9 5-9 5-9-5z" />
-    <path d="m3 13 9 5 9-5" />
-  </Svg>
-);
-export const IconShield = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z" />
-    <path d="m9 12 2 2 4-4" />
-  </Svg>
-);
-export const IconLanguages = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M4 5h8M8 3v2M6 5c0 4 2.5 7 6 8M10 5c0 3.5-2.5 7-6.5 8.5" />
-    <path d="m13 21 4-9 4 9M14.5 18h5" />
-  </Svg>
-);
-export const IconCamera = (p: IconProps) => (
-  <Svg {...p}>
-    <circle cx="12" cy="12" r="3" />
-    <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
-    <circle cx="12" cy="12" r="8" />
-  </Svg>
-);
-export const IconCode = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />
   </Svg>
 );

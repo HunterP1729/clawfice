@@ -1,5 +1,5 @@
 /**
- * First-person overlay: the "Entrar no escritório" button (overview), and while walking the
+ * First-person overlay: the "Enter the office" button (overview), and while walking the
  * crosshair, control hints, the "near an agent" prompt and the agent-view banner.
  * Pure DOM on top of the canvas; the 3D side lives in src/office/fp/*.
  */

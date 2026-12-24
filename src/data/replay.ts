@@ -9,7 +9,7 @@
 import type { EngineChange } from '../../shared/engine.ts';
 import type { OfficeSnapshot } from '../../shared/protocol.ts';
 import { translate } from '../i18n/index.ts';
-import { useOfficeStore, type Filters, type Locale, type ReplayNotice } from '../state/store.ts';
+import { useOfficeStore, type Filters, type ReplayNotice } from '../state/store.ts';
 import { setClock } from './clock.ts';
 import { fetchHistory } from './history.ts';
 import { planReplay, storyTimeAt, StoryRunner, type ReplayMoment, type ReplayPlan } from './replayPlan.ts';
@@ -311,14 +311,14 @@ export async function openReplay(from?: number): Promise<void> {
 /* --------------------------------- captions -------------------------------- */
 
 /** What happened at a moment, in one plain sentence. */
-export function momentCaption(locale: Locale, m: ReplayMoment): string {
+export function momentCaption(m: ReplayMoment): string {
   let detail = '';
   if ((m.kind === 'clash' || m.kind === 'merge') && m.file) detail = '.file';
   else if (m.kind === 'untested' && (m.files ?? 0) > 1) detail = '.files';
   else if (m.kind === 'error' && m.reason === 'rate_limit') detail = '.rate_limit';
   else if (m.kind === 'stuck' && m.reason === 'checks') detail = '.checks';
   else if (m.kind === 'stuck' && m.reason === 'silent') detail = '.silent';
-  return translate(locale, `replay.moment.${m.kind}${detail}`, {
+  return translate(`replay.moment.${m.kind}${detail}`, {
     name: m.agentName,
     other: m.other ?? '?',
     file: m.file ?? '',

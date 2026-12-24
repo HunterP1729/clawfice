@@ -25,6 +25,8 @@ export interface DemoSink {
 }
 
 export interface DemoOptions {
+  /** Changes to DEMO_ENGINE_OPTIONS. */
+  engine?: Partial<EngineOptions>;
   /** Receives every engine change (normally the zustand store). Optional for tests. */
   sink?: DemoSink;
   /** PRNG seed; the same seed always produces the same story. */
@@ -193,7 +195,7 @@ export class DemoSimulator {
     this.rand = mulberry32(opts.seed ?? 0x0ff1ce);
     this.sink = opts.sink;
     this.tickMs = opts.tickMs ?? 500;
-    this.engine = new OfficeEngine(DEMO_ENGINE_OPTIONS, () => this.clock);
+    this.engine = new OfficeEngine({ ...DEMO_ENGINE_OPTIONS, ...opts.engine }, () => this.clock);
     if (this.sink) {
       const sink = this.sink;
       this.unsubscribe = this.engine.subscribe((c: EngineChange) => {

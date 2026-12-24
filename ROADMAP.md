@@ -2,7 +2,7 @@
 
 Ideas for the next versions of Clawfice. **Nothing here has a date or a promise** —
 it is the list we work from, and it changes as people use the project. The same list hangs on
-the **“Próximas versões / Next versions”** board inside the office (left wall, next to the door).
+the **“Next versions”** board inside the office (left wall, next to the door).
 
 Want something? Open an [issue](https://github.com/HunterP1729/clawfice/issues) — ideas that
 come from the community are credited here with the author's handle.
@@ -15,7 +15,7 @@ come from the community are credited here with the author's handle.
   (the agent's monitor shows its live task, tool and log), and talking to an agent (opt-in, through
   a read-only copy of its Claude Code session). Office code split so maps and agent adapters can
   be added later.
-- **v0.1** — Claude Code adapter with subagents, isometric 3D office, demo mode, EN / PT-BR.
+- **v0.1** — Claude Code adapter with subagents, isometric 3D office, demo mode.
 
 ## Next
 

@@ -1,6 +1,6 @@
 /**
  * Chat adapter registry. Claude Code is implemented; the others are listed as "coming soon"
- * (they show on the PRÓXIMAS VERSÕES board) and are never used.
+ * (they show on the NEXT VERSIONS board) and are never used.
  *
  * Adding one: create server/chat/<provider>.ts exporting an AgentChatAdapter with
  * implemented: true (see claude-code.ts and docs/agent-chat.md), then register it here in

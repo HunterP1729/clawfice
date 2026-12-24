@@ -61,12 +61,12 @@ describe('agent chat (client)', () => {
     useOfficeStore.getState().setConnection({ mode: 'demo' });
     useOfficeStore.getState().upsertAgent(agent({ simulated: true }));
 
-    const done = sendChatMessage(KEY, '  o que você está fazendo?  ');
+    const done = sendChatMessage(KEY, '  what are you doing?  ');
     await vi.runAllTimersAsync();
     await done;
 
     const [user, reply] = messages();
-    expect(user).toMatchObject({ role: 'user', text: 'o que você está fazendo?' });
+    expect(user).toMatchObject({ role: 'user', text: 'what are you doing?' });
     expect(reply).toMatchObject({ role: 'agent', pending: false, demo: true });
     expect(reply.text).toContain('Ada');
     expect(fetchMock).not.toHaveBeenCalled();

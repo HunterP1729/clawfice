@@ -1,6 +1,6 @@
 /**
  * The first-person player's body: a regular office character (same style as the agents) in
- * its own color, labelled "VOCÊ"/"YOU". It is visible from the agent's eyes and during the
+ * its own color, labelled "YOU". It is visible from the agent's eyes and during the
  * camera blends, and hidden while the camera sits inside its head.
  */
 import { useMemo } from 'react';

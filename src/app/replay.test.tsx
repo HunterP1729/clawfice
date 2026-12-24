@@ -23,7 +23,6 @@ const part = (name: string) => container.querySelector(`[data-replay="${name}"]`
 
 beforeEach(() => {
   store().clearAll();
-  store().updateSettings({ locale: 'en' });
   store().setConnection({ mode: 'demo', status: 'open', attempts: 0, providers: [] });
   container = document.body.appendChild(document.createElement('div'));
   root = createRoot(container);
@@ -57,8 +56,6 @@ describe('replay on screen', () => {
     }
     act(() => activeReplay()?.seek(99));
     expect(part('caption')).toBe('That was it. 2 pieces of work still need a look.');
-    act(() => store().updateSettings({ locale: 'pt-BR' }));
-    expect(part('stamp')).toContain('não é ao vivo');
   });
 
   it('works from the keyboard, but not while typing', () => {

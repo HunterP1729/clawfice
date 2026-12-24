@@ -80,7 +80,7 @@ beforeEach(() => {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  useOfficeStore.getState().updateSettings({ locale: 'en', quality: 'high' });
+  useOfficeStore.getState().updateSettings({ quality: 'high' });
   act(() => root.render(<OfficeCanvas variant="app" />));
 });
 

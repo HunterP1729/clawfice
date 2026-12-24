@@ -1,23 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentSnapshot, NormalizedEventKind } from '../../shared/protocol.ts';
 import { appMessages } from '../i18n/app.ts';
-import { commonMessages } from '../i18n/common.ts';
-import { messages } from '../i18n/index.ts';
+import { messages, translate } from '../i18n/index.ts';
 import { activityText, formatAgo, formatClock, formatElapsed, labelFor, reasonLabel, secondsUntil, type Lookup, type TFn } from './format.ts';
 import { activityMatches, filterOptions, groupAgents } from './grouping.ts';
 import { shortcutFor } from './useKeyboardShortcuts.ts';
 
-type Locale = 'en' | 'pt-BR';
-const dict = (l: Locale) => ({ ...commonMessages[l], ...appMessages[l] });
-const makeT =
-  (l: Locale): TFn =>
-  (key, params) => {
-    const raw = dict(l)[key] ?? dict('en')[key] ?? key;
-    return params ? raw.replace(/\{(\w+)\}/g, (_, n: string) => (params[n] !== undefined ? String(params[n]) : `{${n}}`)) : raw;
-  };
-const lookup: Lookup = (key) => dict('en')[key];
-const tEn = makeT('en');
-const tPt = makeT('pt-BR');
+const tEn: TFn = translate;
+const lookup: Lookup = (key) => messages[key];
 
 const KINDS: NormalizedEventKind[] = [
   'session.start', 'session.end', 'prompt.submit', 'tool.start', 'tool.end', 'tool.error',
@@ -25,24 +15,15 @@ const KINDS: NormalizedEventKind[] = [
   'subagent.start', 'subagent.stop', 'compact', 'task.created', 'task.completed',
 ];
 
-const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
-
-describe('i18n (app dictionary)', () => {
-  it('has the same keys and placeholders in en and pt-BR', () => {
-    const en = appMessages.en;
-    const pt = appMessages['pt-BR'];
-    expect(Object.keys(pt).sort()).toEqual(Object.keys(en).sort());
-    for (const k of Object.keys(en)) expect(placeholders(pt[k]), k).toEqual(placeholders(en[k]));
-  });
-
+describe('app texts', () => {
   it('has an activity template for every NormalizedEventKind', () => {
-    for (const k of KINDS) expect(appMessages.en[`activity.${k}`], k).toBeDefined();
+    for (const k of KINDS) expect(appMessages[`activity.${k}`], k).toBeDefined();
   });
 
   it('defines every key referenced by the app shell', () => {
     const sources = import.meta.glob(['./*.tsx', './*.ts', '!./*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     expect(Object.keys(sources).length).toBeGreaterThan(8);
-    const all = messages.en;
+    const all = messages;
     const missing: string[] = [];
     let checked = 0;
     for (const [file, src] of Object.entries(sources)) {
@@ -63,7 +44,6 @@ describe('i18n (app dictionary)', () => {
 describe('activityText', () => {
   it('renders templates with tool params', () => {
     expect(activityText(tEn, lookup, { kind: 'tool.start', messageKey: 'activity.tool.start', params: { tool: 'Read' } })).toBe('Using Read');
-    expect(activityText(tPt, lookup, { kind: 'tool.start', messageKey: 'activity.tool.start', params: { tool: 'Read' } })).toBe('Usando Read');
   });
 
   it('appends optional detail / type / reason without leaking placeholders', () => {
@@ -82,7 +62,7 @@ describe('activityText', () => {
     expect(activityText(tEn, lookup, { kind: 'task.created', messageKey: 'activity.task.created' })).toBe('New task');
     expect(activityText(tEn, lookup, { kind: 'tool.start', messageKey: 'activity.tool.start' })).toBe('Using a tool');
     for (const kind of KINDS) {
-      const text = activityText(tPt, lookup, { kind, messageKey: `activity.${kind}` });
+      const text = activityText(tEn, lookup, { kind, messageKey: `activity.${kind}` });
       expect(text, kind).not.toMatch(/\{\w+\}/);
     }
   });
@@ -111,7 +91,7 @@ describe('format helpers', () => {
     expect(formatElapsed(2 * 3_600_000)).toBe('2h');
     expect(formatElapsed(50 * 3_600_000)).toBe('2d');
     expect(formatAgo(tEn, 1000, 1500)).toBe('just now');
-    expect(formatAgo(tPt, 0, 65_000)).toBe('há 1m');
+    expect(formatAgo(tEn, 0, 65_000)).toBe('1m ago');
     expect(secondsUntil(10_500, 9_000)).toBe(2);
     expect(secondsUntil(undefined, 9_000)).toBe(0);
   });
@@ -120,8 +100,8 @@ describe('format helpers', () => {
     expect(reasonLabel(tEn, lookup, 'tool.start')).toBe('running a tool');
     expect(reasonLabel(tEn, lookup, 'brand.new')).toBe('brand.new');
     expect(reasonLabel(tEn, lookup, undefined)).toBeNull();
-    expect(labelFor(tPt, lookup, 'errorKind', 'rate_limit')).toBe('limite de requisições');
-    expect(labelFor(tPt, lookup, 'errorKind', 'weird')).toBe('weird');
+    expect(labelFor(tEn, lookup, 'errorKind', 'rate_limit')).toBe('rate limit');
+    expect(labelFor(tEn, lookup, 'errorKind', 'weird')).toBe('weird');
   });
 });
 

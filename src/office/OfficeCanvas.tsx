@@ -7,7 +7,6 @@ import { Component, useCallback, useEffect, useMemo, useRef, useState, type Erro
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { AgentSnapshot } from '../../shared/protocol.ts';
-import { useLocale } from '../i18n/index.ts';
 import { useOfficeStore } from '../state/store.ts';
 import { Crowd } from './characters/crowd.ts';
 import { BACKGROUND } from './materials.ts';
@@ -24,20 +23,19 @@ export interface OfficeCanvasProps {
 }
 
 function Fallback({ title, body, onRetry }: { title: OfficeStringKey; body: OfficeStringKey; onRetry?: () => void }) {
-  const locale = useLocale();
   return (
     <div role="alert" className="flex h-full w-full items-center justify-center bg-ink-950 p-6">
       <div className="max-w-md rounded-2xl border border-white/10 bg-ink-900/80 p-6 text-center shadow-xl">
         <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-xl border border-brand/30 bg-brand/10 font-mono text-lg text-brand">3D</div>
-        <h2 className="font-sans text-lg font-semibold text-ink-100">{officeString(locale, title)}</h2>
-        <p className="mt-2 text-sm leading-relaxed text-ink-300">{officeString(locale, body)}</p>
+        <h2 className="font-sans text-lg font-semibold text-ink-100">{officeString(title)}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink-300">{officeString(body)}</p>
         {onRetry && (
           <button
             type="button"
             onClick={onRetry}
             className="mt-5 rounded-lg border border-brand/40 bg-brand/15 px-4 py-2 font-mono text-sm text-brand transition-colors hover:bg-brand/25"
           >
-            {officeString(locale, 'retry')}
+            {officeString('retry')}
           </button>
         )}
       </div>
@@ -80,7 +78,6 @@ class SceneErrorBoundary extends Component<BoundaryProps, { error: Error | null 
 
 export default function OfficeCanvas({ variant, className }: OfficeCanvasProps) {
   const quality = useOfficeStore((s) => s.settings.quality);
-  const locale = useLocale();
   const [software] = useState(() => typeof document !== 'undefined' && softwareRendering());
   const config = useMemo(() => qualityConfig(quality, software), [quality, software]);
   // One crowd per OfficeCanvas: survives quality changes (canvas remount) and store updates.
@@ -157,7 +154,7 @@ export default function OfficeCanvas({ variant, className }: OfficeCanvasProps) 
             gl={{ antialias: !config.postFx, powerPreference: 'high-performance', alpha: false, stencil: false }}
             ref={watchCanvas}
             role="img"
-            aria-label={officeString(locale, 'canvasLabel')}
+            aria-label={officeString('canvasLabel')}
             style={{ touchAction: variant === 'preview' ? 'pan-y' : 'none' }}
             onCreated={({ gl }) => {
               gl.setClearColor(BACKGROUND, 1);

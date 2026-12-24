@@ -125,22 +125,21 @@ describe('agent chat endpoint', () => {
   });
 
   it('streams the reply as NDJSON', async () => {
-    const r = await chat(`claude-code:${SESSION}`, { message: 'olá', history: [{ role: 'user', text: 'oi' }], locale: 'pt-BR' });
+    const r = await chat(`claude-code:${SESSION}`, { message: 'hello', history: [{ role: 'user', text: 'hi' }] });
     expect(r.status).toBe(200);
     expect(r.headers['content-type']).toContain('application/x-ndjson');
     const ev = events(r.body);
     expect(ev[0]).toEqual({ type: 'start' });
-    expect(ev.filter((e) => e.type === 'delta').map((e) => (e as { text: string }).text).join('')).toBe('echo: olá');
-    expect(ev.at(-1)).toEqual({ type: 'done', text: 'echo: olá' });
+    expect(ev.filter((e) => e.type === 'delta').map((e) => (e as { text: string }).text).join('')).toBe('echo: hello');
+    expect(ev.at(-1)).toEqual({ type: 'done', text: 'echo: hello' });
   });
 });
 
 describe('parseChatBody', () => {
   it('cleans control characters, caps lengths and keeps only valid turns', () => {
-    const p = parseChatBody({ message: ' hi\u0007‮ ', history: [{ role: 'agent', text: 'a' }, { role: 'user', text: 'b'.repeat(5000) }], locale: 'xx' });
+    const p = parseChatBody({ message: ' hi\u0007‮ ', history: [{ role: 'agent', text: 'a' }, { role: 'user', text: 'b'.repeat(5000) }] });
     expect(p?.message).toBe('hi');
     expect(p?.history[1].text.length).toBe(2000);
-    expect(p?.locale).toBe('en');
     expect(parseChatBody({ message: 'x', history: [{ role: 'system', text: 'x' }] })).toBeNull();
     expect(parseChatBody(null)).toBeNull();
   });
@@ -207,7 +206,7 @@ const agentFor = (cwd: string, over: Partial<AgentSnapshot> = {}): AgentSnapshot
 
 async function run(adapter: AgentChatAdapter, agent: AgentSnapshot, signal = new AbortController().signal) {
   const out: ChatStreamEvent[] = [];
-  await adapter.send({ agent, message: 'what are you doing?', history: [{ role: 'agent', text: 'hello' }], locale: 'pt-BR' }, (e) => out.push(e), signal);
+  await adapter.send({ agent, message: 'what are you doing?', history: [{ role: 'agent', text: 'hello' }] }, (e) => out.push(e), signal);
   return out;
 }
 
@@ -220,16 +219,16 @@ describe('Claude Code chat adapter', () => {
         [
           { type: 'system', subtype: 'init' },
           'not json',
-          { type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Estou ' } } },
-          { type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'testando.' } } },
-          { type: 'result', is_error: false, result: 'Estou testando.' },
+          { type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'I am ' } } },
+          { type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'testing.' } } },
+          { type: 'result', is_error: false, result: 'I am testing.' },
         ],
         rec,
       ),
     });
     const out = await run(adapter, agentFor(projectDir));
     expect(rec.cmd).toBe('/usr/bin/claude');
-    expect(rec.args).toEqual(claudeArgs(SESSION, 'pt-BR'));
+    expect(rec.args).toEqual(claudeArgs(SESSION));
     for (const flag of ['--fork-session', '--no-session-persistence', '--strict-mcp-config']) expect(rec.args).toContain(flag);
     expect(rec.args?.[rec.args.indexOf('--tools') + 1]).toBe('Read,Grep,Glob');
     expect(rec.args?.[rec.args.indexOf('--resume') + 1]).toBe(SESSION);
@@ -241,9 +240,9 @@ describe('Claude Code chat adapter', () => {
     expect(rec.args?.join(' ')).not.toContain('what are you doing');
     expect(out).toEqual([
       { type: 'start' },
-      { type: 'delta', text: 'Estou ' },
-      { type: 'delta', text: 'testando.' },
-      { type: 'done', text: 'Estou testando.' },
+      { type: 'delta', text: 'I am ' },
+      { type: 'delta', text: 'testing.' },
+      { type: 'done', text: 'I am testing.' },
     ]);
   });
 

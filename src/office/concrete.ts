@@ -7,9 +7,9 @@ import { canvasTexture } from './textures.ts';
 import { mulberry32 } from './util/random.ts';
 
 /** Meters covered by one tile of the pattern. */
-const TILE = 4;
+export const TILE = 4;
 
-function pattern(): THREE.CanvasTexture {
+export function concretePattern(): THREE.CanvasTexture {
   return canvasTexture(
     'concrete',
     1024,
@@ -79,7 +79,7 @@ function pattern(): THREE.CanvasTexture {
 export function concreteMaterial(color: THREE.ColorRepresentation = '#ffffff', roughness = 0.93): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color, roughness });
   m.onBeforeCompile = (shader) => {
-    shader.uniforms.concreteMap = { value: pattern() };
+    shader.uniforms.concreteMap = { value: concretePattern() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vConcreteP;\nvarying vec3 vConcreteN;')
       .replace(

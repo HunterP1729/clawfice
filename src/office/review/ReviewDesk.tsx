@@ -8,7 +8,6 @@ import * as THREE from 'three';
 import type { RiskLevel } from '../../../shared/review.ts';
 import { translate } from '../../i18n/index.ts';
 import { useReviewed, useReviewLists } from '../../state/reviewed.ts';
-import { useOfficeStore } from '../../state/store.ts';
 import { PLACES } from '../layout.ts';
 import { fontsReady, SANS } from '../textures.ts';
 import { folderLevels, MAX_FOLDERS } from './folders.ts';
@@ -87,7 +86,6 @@ function Folders({ levels }: { levels: string }) {
 
 /** Name of the desk and number of open items, set into its front. */
 function Sign({ count }: { count: number }) {
-  const locale = useOfficeStore((s) => s.settings.locale);
   const { texture, ctx } = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 704;
@@ -107,8 +105,8 @@ function Sign({ count }: { count: number }) {
       ctx.fillStyle = '#ffb765';
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'left';
-      ctx.font = `700 ${locale === 'en' ? 104 : 86}px ${SANS}`;
-      ctx.fillText(translate(locale, 'review.sign'), 8, height / 2);
+      ctx.font = `700 104px ${SANS}`;
+      ctx.fillText(translate('review.sign'), 8, height / 2);
       ctx.textAlign = 'right';
       ctx.font = `700 200px ${SANS}`;
       ctx.fillText(count > 99 ? '99' : String(count), width - 8, height / 2 + 10);
@@ -119,7 +117,7 @@ function Sign({ count }: { count: number }) {
     return () => {
       live = false;
     };
-  }, [ctx, texture, count, locale]);
+  }, [ctx, texture, count]);
   return (
     <mesh position={[0, P.h * 0.45, P.d / 2 - 0.02]} raycast={noRaycast}>
       <planeGeometry args={[1.3, 0.473]} />

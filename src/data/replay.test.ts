@@ -24,7 +24,6 @@ const test = (minute: number, s: string, result: 'passed' | 'failed' = 'passed')
 beforeEach(() => {
   setReplaySource(null);
   store().clearAll();
-  store().updateSettings({ locale: 'en' });
   store().setConnection({ mode: 'live', status: 'open', attempts: 0, providers: [] });
   localStorage.clear();
 });
@@ -50,7 +49,7 @@ describe('replay planner', () => {
     ]) as ReplayPlan;
     expect(p.moments.map((m) => [m.kind, m.agentName])).toEqual([['untested', 'bad'], ['error', 'dead']]);
     expect(p.summary).toEqual({ finished: 3, unproven: 1, errors: 1, collisions: 0 });
-    expect(momentCaption('en', p.moments[1])).toBe('dead hit a rate limit and stopped.');
+    expect(momentCaption(p.moments[1])).toBe('dead hit a rate limit and stopped.');
   });
 
   it('uses what happened before the absence only to set the scene', () => {
@@ -95,7 +94,7 @@ describe('replay planner', () => {
     const p = planReplay([ev(0, 'a', 'prompt.submit'), ev(1, 'a', 'tool.start', { toolName: 'Bash' }), ev(30, 'b', 'prompt.submit')]) as ReplayPlan;
     expect(p.moments).toMatchObject([{ kind: 'stuck', agentName: 'a' }]);
     expect(p.moments[0].ts).toBeLessThan(T0 + 30 * MIN);
-    expect(momentCaption('en', p.moments[0])).toBe('a went quiet in the middle of a task.');
+    expect(momentCaption(p.moments[0])).toBe('a went quiet in the middle of a task.');
   });
 
   it('takes events that arrived out of order', () => {

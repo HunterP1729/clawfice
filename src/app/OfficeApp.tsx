@@ -29,7 +29,6 @@ import { cx } from './ui.tsx';
 export default function OfficeApp({ mode }: { mode: DataMode }) {
   useDataSource(mode);
   const t = useT();
-  const locale = useOfficeStore((s) => s.settings.locale);
   const sidebarSetting = useOfficeStore((s) => s.settings.sidebarOpen);
   const updateSettings = useOfficeStore((s) => s.updateSettings);
   const selectedKey = useOfficeStore((s) => s.selectedKey);
@@ -86,8 +85,7 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
   useEffect(() => watchAway(), [mode]);
 
   useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
+  }, []);
 
   useEffect(() => {
     const prev = document.title;

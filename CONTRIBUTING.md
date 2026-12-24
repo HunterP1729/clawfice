@@ -1,7 +1,7 @@
 # Contributing to Clawfice
 
 Thanks for wanting to help! Contributions of every size are welcome: bug reports, fixes, new
-provider adapters, translations, office props, documentation and ideas.
+provider adapters, office props, documentation and ideas.
 
 By participating you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 Questions and ideas are also welcome in the [issues](https://github.com/HunterP1729/clawfice/issues).
@@ -20,8 +20,7 @@ These are non-negotiable, because they are why people can trust this project:
    session are waited for), exit `0`, print nothing to stdout and
    time out quickly.
 4. **Honest states.** `error` only for real failure events; missing information is `unknown`.
-5. **Demo data is always labeled** "DEMO MODE — SIMULATED DATA" / "MODO DEMONSTRAÇÃO — DADOS
-   SIMULADOS".
+5. **Demo data is always labeled** "DEMO MODE — SIMULATED DATA".
 6. **Never touch real user settings in tests.** Use temp dirs via `CLAWFICE_HOME` and
    `CLAUDE_CONFIG_DIR` (see `tests/helpers/tmp.ts`).
 7. **Original assets only.** 3D models are procedural code. Do not add third-party models,
@@ -86,11 +85,9 @@ document installation and the exact fields sent. Open an
 [adapter request](https://github.com/HunterP1729/clawfice/issues/new?template=adapter_request.yml)
 first so we can discuss the event mapping.
 
-### Translations
+### Texts
 
-UI strings live in `src/i18n/common.ts`, `src/i18n/app.ts` and `src/i18n/landing.ts`
-(`en` and `pt-BR`). Every key must exist in every locale; tests check this. The slogan
-"Your AI agents. Your virtual office." stays in English on purpose.
+UI texts live in `src/i18n/`, by key. Every key used in the source must exist; a test checks this.
 
 ### 3D office
 

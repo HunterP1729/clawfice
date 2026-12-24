@@ -1,5 +1,5 @@
 /**
- * First-person player ("VOCÊ"): mutable pose + pure movement/collision helpers.
+ * First-person player ("YOU"): mutable pose + pure movement/collision helpers.
  *
  * Conventions match the characters: yaw 0 faces +z, forward = (sin yaw, cos yaw).
  * Collision uses the shared NavGrid, whose cells are already inflated by AGENT_RADIUS, so a

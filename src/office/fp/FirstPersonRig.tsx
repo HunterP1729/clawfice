@@ -1,5 +1,5 @@
 /**
- * First-person camera + controls ("Entrar no escritório").
+ * First-person camera + controls ("Enter the office").
  *
  *  - Owns a perspective camera that becomes R3F's default camera while first person is on;
  *    the isometric orthographic camera (CameraRig) is restored when leaving.

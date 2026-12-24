@@ -1,10 +1,10 @@
 /**
- * Map ("cenário") definitions.
+ * Map definitions.
  *
  * Today there is exactly one playable map: the office described by ../layout.ts (walls, desks,
  * furniture, points of interest, obstacles). This interface is the seam for more maps later
  * (futuristic office, house, spaceship...). Nothing here promises they work: `status: 'planned'`
- * maps are shown on the "Próximas versões" board only and cannot be selected.
+ * maps are shown on the "Next versions" board only and cannot be selected.
  */
 export type MapStatus = 'available' | 'planned';
 

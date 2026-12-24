@@ -34,8 +34,7 @@ Maintainer checklist for publishing Clawfice to GitHub and releasing a version.
 3. Open <https://hunterp1729.github.io/clawfice/> and verify:
    - the landing page loads with no console errors and no external network requests
      (DevTools → Network, filter by domain);
-   - **Try Live Demo** opens `#/office?demo=1` and shows **DEMO MODE — SIMULATED DATA**;
-   - switching to PT-BR shows **MODO DEMONSTRAÇÃO — DADOS SIMULADOS**;
+   - **Walk into the demo** opens `#/office?demo=1` and shows **DEMO MODE — SIMULATED DATA**;
    - the "live" option explains that live mode needs the local install;
    - deep links like `#install` scroll to the right section.
 

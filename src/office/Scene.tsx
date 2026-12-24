@@ -1,5 +1,6 @@
 import { useOfficeStore } from '../state/store.ts';
 import { CameraRig } from './camera/CameraRig.tsx';
+import { TourRig } from './camera/TourRig.tsx';
 import { Characters } from './characters/Characters.tsx';
 import { CollisionLinks } from './collisions/CollisionLinks.tsx';
 import { PostFX } from './effects/PostFX.tsx';
@@ -24,6 +25,7 @@ import { AdaptiveResolution } from './AdaptiveResolution.tsx';
 import { ShadowThrottle } from './ShadowThrottle.tsx';
 import { BreakArea } from './break/BreakArea.tsx';
 import { IdeaHologram } from './ideas/IdeaHologram.tsx';
+import { Palace } from './Palace.tsx';
 import { PerfOverlay, perfEnabled } from './PerfOverlay.tsx';
 import { Receipts } from './receipts/Receipts.tsx';
 import { ReviewDesk } from './review/ReviewDesk.tsx';
@@ -45,7 +47,8 @@ export function Scene() {
       <LightWells mood={mood} shadows={config.shadows} />
       <AdaptiveResolution />
       {config.shadows && <ShadowThrottle key={mood} />}
-      <CameraRig />
+      {variant === 'preview' ? <TourRig /> : <CameraRig />}
+      {variant === 'preview' && <Palace mood={mood} />}
       <StaticFurniture detail={config.detail} glow={config.glow} />
       <Floor onEmptyClick={deselect} />
       <Windows glow={config.glow} mood={mood} />

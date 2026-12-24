@@ -107,8 +107,8 @@ function frame(ctx: CanvasRenderingContext2D, agent: AgentSnapshot, title: strin
   ctx.textAlign = 'left';
 }
 
-function drawSummary(p: Panel, agent: AgentSnapshot, locale: 'en' | 'pt-BR', floating: boolean, now: number, withLog: boolean) {
-  const t = (k: string, params?: Record<string, string | number>) => translate(locale, k, params);
+function drawSummary(p: Panel, agent: AgentSnapshot, floating: boolean, now: number, withLog: boolean) {
+  const t = (k: string, params?: Record<string, string | number>) => translate(k, params);
   const { ctx } = p;
   frame(ctx, agent, t('fp.monitor.title'), floating);
   // state chip
@@ -142,7 +142,7 @@ function drawSummary(p: Panel, agent: AgentSnapshot, locale: 'en' | 'pt-BR', flo
     ctx.fillText(ellipsize(ctx, value, W - 64), 32, y + 36);
     y += 88;
   }
-  if (withLog) drawLogLines(ctx, agent, locale, y - 8, 3, now);
+  if (withLog) drawLogLines(ctx, agent, y - 8, 3, now);
   else {
     ctx.font = `400 20px ${MONO}`;
     ctx.fillStyle = '#6f776f';
@@ -151,8 +151,8 @@ function drawSummary(p: Panel, agent: AgentSnapshot, locale: 'en' | 'pt-BR', flo
   p.texture.needsUpdate = true;
 }
 
-function drawLogLines(ctx: CanvasRenderingContext2D, agent: AgentSnapshot, locale: 'en' | 'pt-BR', top: number, max: number, now: number) {
-  const t = (k: string, params?: Record<string, string | number>) => translate(locale, k, params);
+function drawLogLines(ctx: CanvasRenderingContext2D, agent: AgentSnapshot, top: number, max: number, now: number) {
+  const t = (k: string, params?: Record<string, string | number>) => translate(k, params);
   const lineH = 40;
   const entries = agent.recent.slice(0, max);
   if (!entries.length) {
@@ -173,10 +173,10 @@ function drawLogLines(ctx: CanvasRenderingContext2D, agent: AgentSnapshot, local
   });
 }
 
-function drawLog(p: Panel, agent: AgentSnapshot, locale: 'en' | 'pt-BR', floating: boolean, now: number) {
+function drawLog(p: Panel, agent: AgentSnapshot, floating: boolean, now: number) {
   const { ctx } = p;
-  frame(ctx, agent, translate(locale, 'fp.monitor.log'), floating);
-  drawLogLines(ctx, agent, locale, 92, 12, now);
+  frame(ctx, agent, translate('fp.monitor.log'), floating);
+  drawLogLines(ctx, agent, 92, 12, now);
   // blinking cursor
   if (Math.floor(now / 500) % 2 === 0) {
     ctx.fillStyle = agent.color;
@@ -243,10 +243,9 @@ export function AgentMonitor() {
     s.wait = REDRAW_S;
     s.key = key!;
     const now = clock.now();
-    const locale = st.settings.locale;
     const dual = look.screens.length > 1;
-    drawSummary(panels[0], agent, locale, floating, now, !dual);
-    if (dual) drawLog(panels[1], agent, locale, floating, now);
+    drawSummary(panels[0], agent, floating, now, !dual);
+    if (dual) drawLog(panels[1], agent, floating, now);
   });
 
   return (

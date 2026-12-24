@@ -40,11 +40,3 @@ function legacyCopy(text: string): boolean {
     previousFocus?.focus?.({ preventScroll: true });
   }
 }
-
-/** Text that should be copied from a terminal snippet: drops prompts ("> ", "$ ") and comment-only lines. */
-export function commandsFromLines(lines: readonly string[]): string {
-  return lines
-    .map((l) => l.replace(/^\s*(?:>|\$|PS>)\s+/, ''))
-    .filter((l) => l.trim() !== '' && !/^\s*#/.test(l))
-    .join('\n');
-}

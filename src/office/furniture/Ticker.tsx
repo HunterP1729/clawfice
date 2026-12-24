@@ -68,7 +68,6 @@ function draw(ctx: CanvasRenderingContext2D, items: Item[]): void {
 }
 
 export function Ticker({ glow }: { glow: number }) {
-  const locale = useOfficeStore((s) => s.settings.locale);
   // A string, so the tape is only redrawn when something on it changes.
   const tape = useOfficeStore((s) =>
     JSON.stringify(
@@ -76,7 +75,7 @@ export function Ticker({ glow }: { glow: number }) {
         const stuck = !!a.stuck && a.state !== 'waiting';
         return {
           name: a.name.toUpperCase().slice(0, 24),
-          text: (stuck ? translate(locale, 'app.stuck.short') : translate(locale, `state.${a.state}`)).toUpperCase(),
+          text: (stuck ? translate('app.stuck.short') : translate(`state.${a.state}`)).toUpperCase(),
           color: stuck ? '#ffc84a' : (COLOR[a.state] ?? '#a39a8c'),
         };
       }),

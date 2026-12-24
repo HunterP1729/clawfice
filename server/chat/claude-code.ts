@@ -37,13 +37,12 @@ export interface ClaudeChatOptions {
   timeoutMs?: number;
 }
 
-export function systemPrompt(locale: 'en' | 'pt-BR'): string {
-  const lang = locale === 'pt-BR' ? 'Brazilian Portuguese' : 'English';
+export function systemPrompt(): string {
   return [
     'You are answering a side chat opened from Clawfice, a 3D view of the user\'s coding agents.',
     'This is a temporary copy of your session: you remember the work so far, but nothing said or done here reaches your main session.',
     'You can only read (Read, Grep, Glob). Do not try to edit files or run commands.',
-    `Answer conversationally and briefly (at most about 120 words), in ${lang} unless the user writes in another language.`,
+    'Answer conversationally and briefly (at most about 120 words), in English unless the user writes in another language.',
   ].join(' ');
 }
 
@@ -59,7 +58,7 @@ export function buildPrompt(req: Pick<ChatRequest, 'message' | 'history'>): stri
   return lines.join('\n');
 }
 
-export function claudeArgs(sessionId: string, locale: 'en' | 'pt-BR'): string[] {
+export function claudeArgs(sessionId: string): string[] {
   return [
     '-p',
     '--resume',
@@ -76,7 +75,7 @@ export function claudeArgs(sessionId: string, locale: 'en' | 'pt-BR'): string[] 
     '--include-partial-messages',
     '--verbose',
     '--append-system-prompt',
-    systemPrompt(locale),
+    systemPrompt(),
   ];
 }
 
@@ -154,7 +153,7 @@ export function createClaudeCodeChat(opts: ClaudeChatOptions = {}): AgentChatAda
 
         let child: ChildProcessWithoutNullStreams;
         try {
-          child = spawnFn(bin, claudeArgs(agent.sessionId, req.locale), {
+          child = spawnFn(bin, claudeArgs(agent.sessionId), {
             cwd,
             env: { ...process.env, CLAWFICE_DISABLED: '1' },
             windowsHide: true,

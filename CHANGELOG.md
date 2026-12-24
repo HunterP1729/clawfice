@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **New website.** It opens on the office as a model on a stone table in a desert palace, and
+  scrolling moves the camera into the room and from one feature to the next. Phones and computers
+  without 3D see pictures of the same places.
+
+### Removed
+
+- The Brazilian Portuguese version. Clawfice is in English only.
+
 ## [0.3.0] — 2026-12-24
 
 First release as Clawfice.
