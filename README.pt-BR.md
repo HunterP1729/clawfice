@@ -94,8 +94,7 @@ personagem num escritório isométrico, para você entender tudo num relance.
   conflitos e trabalhos sem teste.
 - **Radar de colisões entre worktrees** — o mesmo arquivo alterado em worktrees do git separadas
   aparece como *risco de merge*.
-- **Mais que o Claude Code** — Hermes, Codex e OpenClaw entram no mesmo escritório. Codex e
-  OpenClaw ainda não foram testados em uma sessão real. Veja
+- **Mais que o Claude Code** — Hermes, Codex e OpenClaw entram no mesmo escritório. Veja
   [docs/other-agents.md](docs/other-agents.md) (em inglês).
 
 ## Início rápido
@@ -316,8 +315,7 @@ Aprofundamento: [docs/architecture.md](docs/architecture.md) · adaptadores:
 
 - [x] Adaptador do Claude Code com subagentes, escritório 3D, modo demonstração, EN/PT-BR (v0.1)
 - [x] Primeira pessoa, ver como o agente, conversa opcional com uma cópia somente leitura (v0.2)
-- [x] Codex e OpenClaw, feitos a partir da documentação e ainda não testados em uma sessão real (ainda não lançado)
-- [x] Hermes, mesa de revisão, checagem de entregas e replay (ainda não lançado)
+- [x] Hermes, Codex e OpenClaw, mesa de revisão, checagem de entregas e replay (ainda não lançado)
 - [ ] Google Antigravity, OpenCode e Gemini CLI
 - [ ] Mais mapas: escritório futurista, casa, nave espacial
 - [ ] Andares por pasta, salas por projeto — sugestão de [@vellosuite](https://github.com/vellosuite) ([#9](https://github.com/vitormenoli/agent-office-3d/issues/9))

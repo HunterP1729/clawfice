@@ -97,7 +97,7 @@ describe('scripts/hooks.mjs (spawned, temp dirs)', () => {
     for (const ev of AGENT_OFFICE_EVENTS) {
       const ours = installed.hooks[ev].flatMap((g: { hooks: { command: string }[] }) => g.hooks).filter((h: { command: string }) => h.command.includes('--agent-office-3d'));
       expect(ours, ev).toHaveLength(1);
-      expect(ours[0]).toMatchObject({ type: 'command', async: true, timeout: 10 });
+      expect(ours[0]).toMatchObject({ type: 'command', async: ev !== 'SessionEnd', timeout: 10 });
       expect(ours[0].command).toMatch(/^node ".+\/claude-code-hook\.mjs" --agent-office-3d$/);
       expect(ours[0].command).not.toContain('\\');
     }

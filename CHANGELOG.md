@@ -30,8 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Hermes, Codex and OpenClaw** join the office, with the same proof of done, collisions and stuck
-  detection as Claude Code. Codex and OpenClaw are built from their docs and have not been tried in a
-  real session yet. See `docs/other-agents.md`.
+  detection as Claude Code. See `docs/other-agents.md`.
 - **Collision radar across git worktrees**: agents that change the same file in separate worktrees
   are flagged as a merge risk, also a lead and its own subagent. Tests now only prove work in the
   worktree they ran in.

@@ -33,6 +33,8 @@ Claude Code ──(hook event JSON on stdin)──► node claude-code-hook.mjs 
    Claude Code settings file you choose.
 2. Claude Code runs the hook in the background for each event. `async: true` means Claude Code
    never waits for it, so it cannot slow you down.
+   The one exception is `SessionEnd`: Claude Code waits for it (about 0.1 s), because it exits right
+   after and would kill a background hook.
 3. The hook reads the event from stdin, keeps only whitelisted fields, and POSTs them to the local
    service with a 1.5 s timeout. If the service is not running, the hook silently exits.
 4. The service's Claude Code adapter

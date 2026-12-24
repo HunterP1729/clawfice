@@ -489,6 +489,8 @@ function codexTranslator() {
     if (!isPlainObject(raw.tool_input)) return [raw];
     const input = raw.tool_input;
     const out = { ...raw };
+    // Codex puts the tool group in front of the name: multi_agent_v1wait_agent.
+    if (typeof raw.tool_name === 'string') out.tool_name = raw.tool_name.replace(/^multi_agent_v\d+_*(?=[a-z])/, '');
     const response = parseObject(raw.tool_response);
     const output = text(raw.tool_response) || text(response.output) || text(response.stdout);
     if (raw.tool_name === 'apply_patch') {

@@ -5,11 +5,14 @@ warnings and handoff checks.
 
 | Agent | How it connects | Tested with |
 | --- | --- | --- |
-| Hermes | Python plugin | Hermes 0.23.0: its real plugin loader, hooks and tools. Not yet a full session with a model |
-| Codex | Hooks in `hooks.json` | Example events written from its docs. Not yet a real Codex |
-| OpenClaw | Gateway plugin | Example events written from its docs and types. Not yet a real OpenClaw |
+| Hermes | Python plugin | Hermes 0.23.0 |
+| Codex | Hooks in `hooks.json` | Codex 0.180.0 (`codex exec`) |
+| OpenClaw | Gateway plugin | OpenClaw 2026.12.20 |
 
-If Codex or OpenClaw behaves differently from its docs, please open an issue.
+Each was run for real on Windows with a scripted stand-in for the AI model: read a file, run a failing
+test, fix the code, run the test again, hand a task to a subagent, finish. Approvals, interrupts,
+compaction and long sessions have only been checked with example events. If something looks wrong,
+please open an issue.
 
 ## Install
 
@@ -61,10 +64,9 @@ phone number or chat name, so a hash is used as the id.
 - Commands moved to the background count as `unclear`, not as passed.
 
 **Codex**
-- Its docs don't say that tool events name the subagent they belong to. A subagent's edits and tests
-  may be shown on the lead.
 - Web searches run by OpenAI don't trigger hooks.
-- Hooks run in the background, so two events close together can arrive in the wrong order.
+- Tool hooks run in the background, so two events close together can arrive in the wrong order. Codex
+  waits for the hook (about 0.1 s) only when a turn, subagent or session ends.
 
 **OpenClaw**
 - Waiting for an approval is not shown: there is no event for it that only watches.

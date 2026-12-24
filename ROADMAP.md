@@ -19,8 +19,8 @@ come from the community are credited here with the author's handle.
 
 ### More agents
 
-- [x] **Hermes, OpenAI Codex, OpenClaw** — sessions show up in the office (event adapters). Codex and
-  OpenClaw still need a try in a real session, and chatting with them is open.
+- [x] **Hermes, OpenAI Codex, OpenClaw** — sessions show up in the office (event adapters). Chatting
+  with them is still open.
 - [ ] **Google Antigravity** — same, for Antigravity agents.
 - [ ] **Other agents** — OpenCode, Gemini CLI… The seams already exist:
   `server/adapters/` (events) and `server/chat/` (`AgentChatAdapter`, chat). The Codex and

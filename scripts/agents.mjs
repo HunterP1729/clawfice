@@ -171,17 +171,17 @@ const AGENTS = {
     plan: () => [
       ['Adds:', `a plugin in ${openclawPluginDir()}`],
       ['Runs:', `openclaw plugins install --link "${openclawPluginDir()}" --force`],
-      ['Asks:', 'OpenClaw will ask you to allow conversation access. It is used to see when a turn ends and'],
+      ['Asks:', 'OpenClaw will ask you to allow conversation access (--yes allows it). It is used to see when a turn ends and'],
       ['', 'whether the last message says that tests pass. The message itself is not sent.'],
     ],
-    install() {
+    install({ yes }) {
       assertOurs(openclawPluginDir());
       const config = path.join(fromEnv('OPENCLAW_STATE_DIR') ?? path.join(os.homedir(), '.openclaw'), 'openclaw.json');
       const backup = fs.existsSync(config) ? backupFile(config) : undefined;
       if (backup) ok(`Backup saved: ${backup}`);
       copyPlugin('openclaw', OPENCLAW_FILES, openclawPluginDir());
       ok(`Plugin copied to ${openclawPluginDir()}`);
-      if (!run(which('openclaw'), ['plugins', 'install', '--link', openclawPluginDir(), '--force'])) {
+      if (!run(which('openclaw'), ['plugins', 'install', '--link', openclawPluginDir(), '--force', ...(yes ? ['--accept-capabilities'] : [])])) {
         throw new SettingsError('OpenClaw did not install the plugin (see above). The files were copied; the plugin is off.', { code: 'CLI' });
       }
       return { backup, next: 'If OpenClaw did not ask about conversation access, run: openclaw plugins enable clawfice' };
@@ -218,7 +218,7 @@ export async function installAgent(id, { yes = false, dryRun = false } = {}) {
     info('Cancelled. Nothing was changed.');
     return { status: 'cancelled' };
   }
-  const { backup, next } = agent.install();
+  const { backup, next } = agent.install({ yes });
   log();
   ok(c.bold(`${agent.name} is connected.`));
   hint(next);

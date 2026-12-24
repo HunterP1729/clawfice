@@ -109,7 +109,7 @@ isometric office, so you can tell at a glance.
   **“DEMO MODE — SIMULATED DATA”**. The hosted site runs demo mode only.
 - **English and Português (BR)** across the whole interface.
 - **More than Claude Code** — Hermes, Codex and OpenClaw join the same office, with proof of done,
-  collisions and handoff checks. Codex and OpenClaw have not been tried in a real session yet. See [docs/other-agents.md](docs/other-agents.md) for how to connect
+  collisions and handoff checks. See [docs/other-agents.md](docs/other-agents.md) for how to connect
   them and how far each one has been tested.
 
 ## Quick start
@@ -355,8 +355,7 @@ Deep dive: [docs/architecture.md](docs/architecture.md) · adapters: [docs/adapt
 
 - [x] Claude Code adapter with subagents, 3D office, demo mode, EN/PT-BR (v0.1)
 - [x] First person, see as the agent, opt-in chat with a read-only copy of the agent (v0.2)
-- [x] Hermes, review desk, handoff check, replay (unreleased)
-- [x] Codex and OpenClaw, built from their docs and not yet tried in a real session (unreleased)
+- [x] Hermes, Codex and OpenClaw, review desk, handoff check, replay (unreleased)
 - [ ] Google Antigravity, OpenCode and Gemini CLI
 - [ ] More maps: futuristic office, house, spaceship
 - [ ] Floors per folder, rooms per project — suggested by [@vellosuite](https://github.com/vellosuite) ([#9](https://github.com/vitormenoli/agent-office-3d/issues/9))

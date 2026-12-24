@@ -416,7 +416,10 @@ describe('agents installer', () => {
     expect(run('install', 'codex', '--yes').status).toBe(0);
     const { hooks } = JSON.parse(fs.readFileSync(file, 'utf8'));
     expect(hooks.Stop).toHaveLength(2);
-    expect(hooks.Stop[1].hooks[0]).toMatchObject({ async: true, timeout: 10, command: expect.stringMatching(/codex-hook\.mjs" --provider=codex --agent-office-3d$/) });
+    // Codex exits right after these and would kill a background hook.
+    for (const ev of ['Stop', 'SubagentStop', 'SessionEnd']) expect(hooks[ev].at(-1).hooks[0].async, ev).toBe(false);
+    expect(hooks.PreToolUse[0].hooks[0].async).toBe(true);
+    expect(hooks.Stop[1].hooks[0]).toMatchObject({ timeout: 10, command: expect.stringMatching(/codex-hook\.mjs" --provider=codex --agent-office-3d$/) });
     expect(hooks.Interrupt[0].hooks[0].timeout).toBe(3);
     expect(fs.existsSync(path.join(env.home, 'bin/codex-hook.mjs'))).toBe(true);
     expect(fs.readdirSync(path.join(env.home, 'backups')).length).toBeGreaterThan(0);

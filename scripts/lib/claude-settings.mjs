@@ -57,8 +57,14 @@ export const CODEX_EVENTS = Object.freeze([
   'Stop',
   'Interrupt',
 ]);
-/** Codex allows an Interrupt hook at most this long. */
-const CODEX_INTERRUPT_TIMEOUT_SECONDS = 3;
+/** Codex allows these hooks at most this long. */
+const CODEX_SHORT_EVENTS = new Set(['Interrupt', 'SessionEnd']);
+const CODEX_SHORT_TIMEOUT_SECONDS = 3;
+/**
+ * The agent waits for these (about 0.1 s): it may exit right after, which kills background hooks.
+ * Codex drops the end of a turn that way, Claude Code the end of a session.
+ */
+const AWAITED = { codex: new Set(['Stop', 'SubagentStop', 'SessionEnd']), 'claude-code': new Set(['SessionEnd']) };
 
 export class SettingsError extends Error {
   /**
@@ -226,8 +232,9 @@ export function removeAgentOfficeHooks(settings) {
 
 /** The handler group we add for every event. */
 export function agentOfficeHookGroup(command, event) {
-  const timeout = event === 'Interrupt' ? CODEX_INTERRUPT_TIMEOUT_SECONDS : HOOK_TIMEOUT_SECONDS;
-  return { hooks: [{ type: 'command', command, async: true, timeout }] };
+  const provider = command.includes('--provider=codex') ? 'codex' : 'claude-code';
+  const timeout = provider === 'codex' && CODEX_SHORT_EVENTS.has(event) ? CODEX_SHORT_TIMEOUT_SECONDS : HOOK_TIMEOUT_SECONDS;
+  return { hooks: [{ type: 'command', command, async: !AWAITED[provider].has(event), timeout }] };
 }
 
 /**
@@ -260,7 +267,7 @@ export function addAgentOfficeHooks(settings, command, events = AGENT_OFFICE_EVE
 /** Just the "hooks" entries Clawfice adds (for --dry-run / docs). */
 export function agentOfficeHooksBlock(command) {
   const hooks = {};
-  for (const event of AGENT_OFFICE_EVENTS) hooks[event] = [agentOfficeHookGroup(command)];
+  for (const event of AGENT_OFFICE_EVENTS) hooks[event] = [agentOfficeHookGroup(command, event)];
   return { hooks };
 }
 
