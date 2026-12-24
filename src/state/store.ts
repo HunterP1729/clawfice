@@ -5,7 +5,7 @@
  *  - the app shell (src/app/*): reads everything, dispatches UI actions
  */
 import { create } from 'zustand';
-import type { ActivityEntry, AgentSnapshot, OfficeSnapshot, ProviderId } from '../../shared/protocol.ts';
+import type { ActivityEntry, AgentSnapshot, Collision, OfficeSnapshot, ProviderId } from '../../shared/protocol.ts';
 
 export type DataMode = 'live' | 'demo';
 export type ConnectionStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'offline';
@@ -87,6 +87,8 @@ export interface OfficeStore {
   connection: ConnectionInfo;
   agents: Record<string, AgentSnapshot>;
   activity: ActivityEntry[];
+  /** Files that several agents changed recently, newest first. */
+  collisions: Collision[];
   selectedKey: string | null;
   followKey: string | null;
   hoveredKey: string | null;
@@ -111,6 +113,7 @@ export interface OfficeStore {
   upsertAgent: (agent: AgentSnapshot) => void;
   removeAgent: (key: string) => void;
   pushActivity: (entry: ActivityEntry) => void;
+  setCollisions: (collisions: Collision[]) => void;
   clearAll: () => void;
 
   // UI actions
@@ -206,6 +209,7 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
   connection: { mode: 'demo', status: 'idle', attempts: 0, providers: [] },
   agents: {},
   activity: [],
+  collisions: [],
   selectedKey: null,
   followKey: null,
   hoveredKey: null,
@@ -230,6 +234,7 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
       return {
         agents,
         activity: snapshot.activity.slice(0, MAX_ACTIVITY),
+        collisions: snapshot.collisions ?? [],
         selectedKey: selectedKey && agents[selectedKey] ? selectedKey : null,
         followKey: followKey && agents[followKey] ? followKey : null,
         nearbyKey: nearbyKey && agents[nearbyKey] ? nearbyKey : null,
@@ -264,11 +269,14 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
       return { activity };
     }),
 
+  setCollisions: (collisions) => set({ collisions }),
+
   // Filters refer to projects/sessions of the previous source, so they are reset too.
   clearAll: () =>
     set((s) => ({
       agents: {},
       activity: [],
+      collisions: [],
       selectedKey: null,
       followKey: null,
       hoveredKey: null,

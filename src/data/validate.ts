@@ -9,6 +9,7 @@ import {
   type ActivityEntry,
   type ActivityLevel,
   type AgentSnapshot,
+  type Collision,
   type OfficeSnapshot,
   type ProviderId,
   type ServerMessage,
@@ -109,11 +110,26 @@ export function sanitizeAgent(raw: unknown): AgentSnapshot | null {
   };
 }
 
+export function sanitizeCollisions(raw: unknown): Collision[] {
+  if (!Array.isArray(raw)) return [];
+  const out: Collision[] = [];
+  for (const c of raw) {
+    if (!isObj(c)) continue;
+    const id = str(c.id);
+    const agentKeys = Array.isArray(c.agentKeys) ? [...new Set(c.agentKeys.filter((k): k is string => typeof k === 'string'))] : [];
+    if (!id || agentKeys.length < 2) continue;
+    const since = num(c.since) ?? 0;
+    out.push({ id, agentKeys, since, lastAt: num(c.lastAt) ?? since, fileName: str(c.fileName), projectName: str(c.projectName) });
+  }
+  return out;
+}
+
 export function sanitizeSnapshot(raw: unknown): OfficeSnapshot | null {
   if (!isObj(raw) || !Array.isArray(raw.agents) || !Array.isArray(raw.activity)) return null;
   return {
     agents: raw.agents.map(sanitizeAgent).filter((a): a is AgentSnapshot => a !== null),
     activity: raw.activity.map(sanitizeActivity).filter((e): e is ActivityEntry => e !== null),
+    collisions: sanitizeCollisions(raw.collisions),
     serverTime: num(raw.serverTime) ?? Date.now(),
   };
 }
@@ -156,6 +172,8 @@ export function parseServerMessage(data: unknown): ServerMessage | null {
       const entry = sanitizeActivity(raw.entry);
       return entry ? { type: 'activity', entry } : null;
     }
+    case 'collisions':
+      return { type: 'collisions', collisions: sanitizeCollisions(raw.collisions) };
     case 'pong':
       return { type: 'pong', serverTime: num(raw.serverTime) ?? 0 };
     default:

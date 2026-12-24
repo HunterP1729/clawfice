@@ -193,7 +193,7 @@ export const landingMessages: Messages = {
     'landing.claude.privacy.sentBody':
       'The hook whitelists these fields, validates each one and drops everything else. The service validates them again.',
     'landing.claude.privacy.detailNote':
-      'tool_detail exists only for the Agent/Task tool: the subagent description (max 100 chars) and type. File names are never sent unless you opt in with "shareFileNames": true, and then only the base name.',
+      'tool_detail exists only for the Agent/Task tool: the subagent description (max 100 chars) and type. File names are never sent unless you opt in with "shareFileNames": true, and then only the base name. After a file edit it also carries a keyed hash of the path, never the path itself.',
     'landing.claude.privacy.neverTitle': 'Never sent',
     'landing.claude.privacy.never.prompts': 'Your prompts',
     'landing.claude.privacy.never.toolInputs': 'Tool inputs: commands, file contents, edits, search patterns, URLs',
@@ -479,7 +479,7 @@ export const landingMessages: Messages = {
     'landing.claude.privacy.sentBody':
       'O hook mantém só estes campos, valida cada um e descarta todo o resto. O serviço valida tudo de novo.',
     'landing.claude.privacy.detailNote':
-      'tool_detail existe apenas para a ferramenta Agent/Task: a descrição do subagente (até 100 caracteres) e o tipo. Nomes de arquivo nunca são enviados, a não ser que você ative "shareFileNames": true — e mesmo assim, só o nome, sem a pasta.',
+      'tool_detail existe apenas para a ferramenta Agent/Task: a descrição do subagente (até 100 caracteres) e o tipo. Nomes de arquivo nunca são enviados, a não ser que você ative "shareFileNames": true — e mesmo assim, só o nome, sem a pasta. Após editar um arquivo, inclui também um hash com chave do caminho, nunca o caminho em si.',
     'landing.claude.privacy.neverTitle': 'Nunca enviado',
     'landing.claude.privacy.never.prompts': 'Seus prompts',
     'landing.claude.privacy.never.toolInputs': 'Entradas das ferramentas: comandos, conteúdo de arquivos, edições, buscas, URLs',

@@ -80,6 +80,11 @@ export interface NormalizedEvent {
   toolUseId?: string;
   /** Short, privacy-safe, human readable detail (e.g. subagent task description). Max 120 chars. */
   detail?: string;
+  /**
+   * tool.end of a file-changing tool: opaque key of the file (a keyed hash, never the path).
+   * Equal keys mean the same file. `detail` holds the file name when the user shares names.
+   */
+  fileKey?: string;
   /** For tool.start of a subagent-launching tool (Claude Code "Agent"/"Task"): requested subagent type. */
   subagentType?: string;
   /** notification: provider notification type (Claude Code: notification_type). */
@@ -102,6 +107,20 @@ export interface NormalizedEvent {
   simulated?: boolean;
 }
 
+/** Two or more agents changed the same file recently. */
+export interface Collision {
+  id: string;
+  /** Agents involved, in the order they first changed the file. */
+  agentKeys: string[];
+  /** Epoch ms when the file became contested. */
+  since: number;
+  /** Epoch ms of the latest change by one of these agents. */
+  lastAt: number;
+  /** Base name, only when the user opted in to `shareFileNames`. */
+  fileName?: string;
+  projectName?: string;
+}
+
 export type ActivityLevel = 'info' | 'success' | 'warning' | 'error';
 
 export interface ActivityEntry {
@@ -111,7 +130,8 @@ export interface ActivityEntry {
   agentName: string;
   sessionId: string;
   projectName?: string;
-  kind: NormalizedEventKind;
+  /** 'collision' is derived by the engine, never sent by a provider. */
+  kind: NormalizedEventKind | 'collision';
   level: ActivityLevel;
   /** Stable i18n-friendly message key, e.g. "activity.toolStart". */
   messageKey: string;
@@ -165,6 +185,8 @@ export interface AgentSnapshot {
 export interface OfficeSnapshot {
   agents: AgentSnapshot[];
   activity: ActivityEntry[];
+  /** Absent when talking to a service without the collision radar. */
+  collisions?: Collision[];
   serverTime: number;
 }
 
@@ -182,6 +204,8 @@ export type ServerMessage =
   | { type: 'agent.upsert'; agent: AgentSnapshot }
   | { type: 'agent.remove'; key: string }
   | { type: 'activity'; entry: ActivityEntry }
+  /** Full list of current collisions, sent whenever it changes. */
+  | { type: 'collisions'; collisions: Collision[] }
   | { type: 'pong'; serverTime: number };
 
 /** The UI can only ping. The server never executes anything requested by clients. */

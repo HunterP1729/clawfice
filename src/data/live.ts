@@ -12,7 +12,7 @@
  * The class is framework-free (React glue lives in useDataSource.ts) so it can be unit tested
  * with a mock WebSocket and fake timers.
  */
-import type { ActivityEntry, AgentSnapshot, ClientMessage, OfficeSnapshot } from '../../shared/protocol.ts';
+import type { ActivityEntry, AgentSnapshot, ClientMessage, Collision, OfficeSnapshot } from '../../shared/protocol.ts';
 import type { ConnectionInfo } from '../state/store.ts';
 import { parseServerMessage } from './validate.ts';
 
@@ -23,6 +23,7 @@ export interface LiveSink {
   upsertAgent(agent: AgentSnapshot): void;
   removeAgent(key: string): void;
   pushActivity(entry: ActivityEntry): void;
+  setCollisions?(collisions: Collision[]): void;
 }
 
 /** Minimal WebSocket surface used by LiveConnection (the browser WebSocket satisfies it). */
@@ -207,6 +208,9 @@ export class LiveConnection {
         break;
       case 'activity':
         this.sink.pushActivity(msg.entry);
+        break;
+      case 'collisions':
+        this.sink.setCollisions?.(msg.collisions);
         break;
       case 'pong':
         break;

@@ -1,6 +1,7 @@
 import { useOfficeStore } from '../state/store.ts';
 import { CameraRig } from './camera/CameraRig.tsx';
 import { Characters } from './characters/Characters.tsx';
+import { CollisionLinks } from './collisions/CollisionLinks.tsx';
 import { PostFX } from './effects/PostFX.tsx';
 import { Door, PingPongBall, ServerLeds, Steam } from './furniture/Animated.tsx';
 import { Floor } from './furniture/Floor.tsx';
@@ -35,6 +36,7 @@ export function Scene() {
       <Door />
       <PingPongBall />
       <Characters />
+      <CollisionLinks />
       {variant === 'app' && <FirstPersonRig />}
       {variant === 'app' && <AgentMonitor />}
       {config.postFx && <PostFX vignette={variant === 'app'} />}

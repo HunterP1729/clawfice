@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Collision radar**: a red link between agents that changed the same file in the last 15 minutes,
+  a sidebar alert and an activity entry. The hook identifies files by a keyed hash, never a path;
+  `"collisionRadar": false` turns it off. Run `npm run hooks:install` again to update the hook.
+
 ## [0.2.0] — 2026-12-15
 
 ### Added

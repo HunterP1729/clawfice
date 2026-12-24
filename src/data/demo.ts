@@ -11,13 +11,14 @@
  * start() drives step() from a 500ms wall-clock interval.
  */
 import { OfficeEngine, type EngineChange, type EngineOptions } from '../../shared/engine.ts';
-import type { ActivityEntry, AgentSnapshot, NormalizedEvent, OfficeSnapshot } from '../../shared/protocol.ts';
+import type { ActivityEntry, AgentSnapshot, Collision, NormalizedEvent, OfficeSnapshot } from '../../shared/protocol.ts';
 
 export interface DemoSink {
   applySnapshot(snapshot: OfficeSnapshot): void;
   upsertAgent(agent: AgentSnapshot): void;
   removeAgent(key: string): void;
   pushActivity(entry: ActivityEntry): void;
+  setCollisions?(collisions: Collision[]): void;
 }
 
 export interface DemoOptions {
@@ -42,6 +43,8 @@ export const DEMO_ENGINE_OPTIONS: Partial<EngineOptions> = {
   // A long-frozen tab jumps the clock forward (pause()); the story must resume, not reset.
   inactiveRemoveMs: 0,
   toolErrorBadgeMs: 5_000,
+  // Short, so collisions come and go while someone is watching.
+  collisionWindowMs: 30_000,
 };
 
 interface DemoProfile {
@@ -55,6 +58,8 @@ interface DemoProfile {
   /** Weighted tool pool for regular steps. */
   tools: string[];
   permissionTools: string[];
+  /** Fictional files its Edit/Write calls go through in order. */
+  files: string[];
 }
 
 export const DEMO_PROFILES: readonly DemoProfile[] = [
@@ -68,6 +73,7 @@ export const DEMO_PROFILES: readonly DemoProfile[] = [
     tasks: ['Build checkout page', 'Polish product grid', 'Fix cart badge overflow', 'Add dark mode toggle', 'Refactor header navigation'],
     tools: ['Read', 'Read', 'Edit', 'Edit', 'Edit', 'Write', 'Grep', 'Glob', 'Bash'],
     permissionTools: ['Bash', 'Write'],
+    files: ['checkout.tsx', 'ProductGrid.tsx', 'cart.css', 'Header.tsx'],
   },
   {
     id: 'backend',
@@ -79,6 +85,7 @@ export const DEMO_PROFILES: readonly DemoProfile[] = [
     tasks: ['Add /orders endpoint', 'Optimize product search query', 'Add rate limiting middleware', 'Write invoices migration', 'Harden webhook signature check'],
     tools: ['Read', 'Read', 'Edit', 'Edit', 'Bash', 'Grep', 'Grep', 'WebSearch'],
     permissionTools: ['Bash', 'WebSearch'],
+    files: ['orders.ts', 'search.ts', 'rateLimit.ts'],
   },
   {
     id: 'qa',
@@ -90,6 +97,8 @@ export const DEMO_PROFILES: readonly DemoProfile[] = [
     tasks: ['Run e2e suite', 'Write checkout tests', 'Verify /orders contract', 'Triage flaky login test', 'Check accessibility of forms'],
     tools: ['Bash', 'Bash', 'Read', 'Read', 'Grep', 'Glob', 'Write', 'Edit'],
     permissionTools: ['Bash'],
+    // Shares checkout.tsx with the frontend: shows the collision radar.
+    files: ['checkout.tsx', 'checkout.test.tsx', 'login.test.tsx'],
   },
 ];
 
@@ -153,6 +162,7 @@ export class DemoSimulator {
   private seq = 0;
   private toolSeq = 0;
   private subagentSeq = 0;
+  private fileSeq = new Map<string, number>();
   private lastTask = new Map<string, string>();
   private unsubscribe: (() => void) | null = null;
   private interval: ReturnType<typeof setInterval> | null = null;
@@ -169,7 +179,8 @@ export class DemoSimulator {
       this.unsubscribe = this.engine.subscribe((c: EngineChange) => {
         if (c.type === 'agent.upsert') sink.upsertAgent(c.agent);
         else if (c.type === 'agent.remove') sink.removeAgent(c.key);
-        else sink.pushActivity(c.entry);
+        else if (c.type === 'activity') sink.pushActivity(c.entry);
+        else sink.setCollisions?.(c.collisions);
       });
       sink.applySnapshot(this.engine.snapshot());
     }
@@ -306,7 +317,16 @@ export class DemoSimulator {
     const [min, max] = TOOL_DURATION[tool] ?? [600, 1500];
     tl.do(() => this.emit(p, 'tool.start', { toolName: tool, toolUseId, agentId }));
     tl.wait(this.range(min, max));
-    tl.do(() => this.emit(p, 'tool.end', { toolName: tool, toolUseId, agentId }));
+    tl.do(() => this.emit(p, 'tool.end', { toolName: tool, toolUseId, agentId, ...this.editedFile(p, tool) }));
+  }
+
+  /** The file an Edit/Write call changed (names are fictional, so they are always shown). */
+  private editedFile(p: DemoProfile, tool: string): Partial<NormalizedEvent> {
+    if (tool !== 'Edit' && tool !== 'Write') return {};
+    const n = this.fileSeq.get(p.id) ?? 0;
+    this.fileSeq.set(p.id, n + 1);
+    const file = p.files[n % p.files.length];
+    return { fileKey: `${p.projectName}/${file}`, detail: file };
   }
 
   /** One full turn for an agent, ending with the scheduling of the next one. */

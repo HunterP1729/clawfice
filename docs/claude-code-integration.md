@@ -88,7 +88,7 @@ service):
 | `notification_type` | e.g. `permission_prompt` |
 | `permission_mode`, `is_interrupt`, `model`, `session_title` | Short metadata (title cut at 80 chars) |
 | `error_kind` | `StopFailure`: Claude Code's error category. `PostToolUseFailure`: a coarse **local** classification (`not_found`, `permission`, `timeout`, `interrupted`, `invalid_input`, `other`) — the raw error text never leaves the hook process |
-| `tool_detail` | Only for the `Agent`/`Task` tool: `description` (max 100 chars) and `subagent_type`. Optionally a file **basename** (see below) |
+| `tool_detail` | Only for the `Agent`/`Task` tool: `description` (max 100 chars) and `subagent_type`. Optionally a file **basename** (see below). After a completed file edit, also `file_key`: a keyed hash of the path, never the path itself ([details](privacy.md#collision-radar-file-keys)) |
 
 **Never sent:** prompts, tool inputs (commands, file contents, edits, search patterns, URLs…), tool
 outputs, assistant messages (`last_assistant_message`), notification messages, transcript paths and
@@ -182,7 +182,8 @@ backup back over the settings file.
 ## Configuration and environment
 
 `~/.agent-office-3d/config.json` (see [`examples/config.example.json`](../examples/config.example.json)):
-`port` (default 4317), `token` (generated), optional `shareFileNames`.
+`port` (default 4317), `token` (generated), optional `shareFileNames`, optional
+`collisionRadar` (default `true`).
 
 | Variable | Effect |
 | --- | --- |

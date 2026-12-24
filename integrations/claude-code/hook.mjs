@@ -12,6 +12,8 @@
 //   - every error is swallowed; if the service is not running nothing happens
 //   - prompts, tool inputs/outputs, messages, transcript paths and raw error
 //     texts NEVER leave this process
+//   - file paths never leave it either: a completed edit sends a hash of the
+//     path, keyed with the local token, so the office can tell "same file"
 //
 // Config: $AGENT_OFFICE_HOME/config.json, else <this script dir>/../config.json
 // when installed in <data dir>/bin, else ~/.agent-office-3d/config.json.
@@ -20,6 +22,7 @@
 //
 // The trailing "--agent-office-3d" argument in the installed command is only an
 // ownership marker for the uninstaller; argv is ignored here.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -35,6 +38,7 @@ const PROVIDER = 'claude-code';
 
 const SUBAGENT_TOOLS = new Set(['Agent', 'Task']);
 const FILE_TOOLS = new Set(['Read', 'Edit', 'Write', 'NotebookEdit', 'MultiEdit']);
+const WRITE_TOOLS = new Set(['Edit', 'Write', 'NotebookEdit', 'MultiEdit']);
 
 const RE_EVENT = /^[A-Za-z]{1,64}$/;
 const RE_ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -69,6 +73,22 @@ function fileBasename(p) {
 }
 
 /**
+ * Opaque key of a file: HMAC of its canonical path. The same file always gives the same
+ * key on this machine, however the path was written (relative, symlink, letter case).
+ */
+export function fileKeyOf(file, cwd, secret) {
+  if (typeof file !== 'string' || !file || !secret) return undefined;
+  let full = path.resolve(typeof cwd === 'string' && cwd ? cwd : '.', file);
+  try {
+    full = fs.realpathSync.native(full);
+  } catch {
+    // Deleted or unreadable since the edit: the resolved path is good enough.
+  }
+  if (process.platform === 'win32' || process.platform === 'darwin') full = full.toLowerCase();
+  return crypto.createHmac('sha256', secret).update(full).digest('hex').slice(0, 32);
+}
+
+/**
  * Coarse, local classification of a tool failure. The raw error text is only
  * inspected here and never forwarded.
  */
@@ -93,7 +113,7 @@ export function classifyToolError(error, isInterrupt) {
  * Anything not explicitly listed here is dropped.
  *
  * @param {unknown} raw  hook event JSON from Claude Code
- * @param {{ shareFileNames?: boolean }} [options]
+ * @param {{ shareFileNames?: boolean, fileKeySecret?: string }} [options]
  * @returns {Record<string, unknown> | null} null when the input is not a usable hook event
  */
 export function sanitizePayload(raw, options = {}) {
@@ -142,6 +162,10 @@ export function sanitizePayload(raw, options = {}) {
       const file = fileBasename(input.file_path ?? input.notebook_path);
       if (file) detail.file = file;
     }
+    if (event === 'PostToolUse' && WRITE_TOOLS.has(toolName)) {
+      const key = fileKeyOf(input.file_path ?? input.notebook_path, raw.cwd, options.fileKeySecret);
+      if (key) detail.file_key = key;
+    }
     if (Object.keys(detail).length > 0) out.tool_detail = detail;
   }
 
@@ -182,7 +206,7 @@ function loadConfig() {
     let port = Number.isInteger(cfg.port) && cfg.port > 0 && cfg.port < 65536 ? cfg.port : 4317;
     const envPort = Number(process.env.AGENT_OFFICE_PORT);
     if (Number.isInteger(envPort) && envPort > 0 && envPort < 65536) port = envPort;
-    return { port, token: cfg.token, shareFileNames: cfg.shareFileNames === true };
+    return { port, token: cfg.token, shareFileNames: cfg.shareFileNames === true, collisionRadar: cfg.collisionRadar !== false };
   }
   return null;
 }
@@ -271,7 +295,10 @@ async function main() {
   }
   const cfg = loadConfig();
   if (!cfg) return debug('no valid config.json found (run "npm run setup")');
-  const payload = sanitizePayload(raw, { shareFileNames: cfg.shareFileNames });
+  const payload = sanitizePayload(raw, {
+    shareFileNames: cfg.shareFileNames,
+    fileKeySecret: cfg.collisionRadar ? cfg.token : undefined,
+  });
   if (!payload) return debug('not a recognizable hook event');
   await post(cfg.port, cfg.token, { v: 1, source: 'hook', ts: Date.now(), payload });
 }

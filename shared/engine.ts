@@ -12,6 +12,7 @@
  *    agent's current state never changes the state (it is still logged).
  *  - No Node.js or DOM APIs. Time is injected for tests.
  */
+import { CollisionTracker } from './collisions.ts';
 import {
   AGENT_COLORS,
   DESK_COUNT,
@@ -19,6 +20,7 @@ import {
   type ActivityLevel,
   type AgentSnapshot,
   type AgentState,
+  type Collision,
   type NormalizedEvent,
   type OfficeSnapshot,
 } from './protocol.ts';
@@ -42,6 +44,8 @@ export interface EngineOptions {
   inactiveRemoveMs: number;
   /** Duration of the transient red badge after a real tool failure. */
   toolErrorBadgeMs: number;
+  /** Two agents changing the same file within this long of each other collide. */
+  collisionWindowMs: number;
   maxActivity: number;
   maxRecentPerAgent: number;
   deskCount: number;
@@ -55,6 +59,7 @@ export const DEFAULT_ENGINE_OPTIONS: EngineOptions = {
   staleWorkingMs: 5 * 60_000,
   inactiveRemoveMs: 3 * 60 * 60_000,
   toolErrorBadgeMs: 6_000,
+  collisionWindowMs: 15 * 60_000,
   maxActivity: 300,
   maxRecentPerAgent: 25,
   deskCount: DESK_COUNT,
@@ -63,7 +68,8 @@ export const DEFAULT_ENGINE_OPTIONS: EngineOptions = {
 export type EngineChange =
   | { type: 'agent.upsert'; agent: AgentSnapshot }
   | { type: 'agent.remove'; key: string }
-  | { type: 'activity'; entry: ActivityEntry };
+  | { type: 'activity'; entry: ActivityEntry }
+  | { type: 'collisions'; collisions: Collision[] };
 
 export type EngineListener = (change: EngineChange) => void;
 
@@ -139,12 +145,16 @@ export class OfficeEngine {
   private subagentMeta = new Map<string, SubagentMeta>();
   /** main key -> subagent key whose permission prompt put the main in "waiting". */
   private waitingForChild = new Map<string, string>();
+  private collisions: CollisionTracker;
+  /** Last list sent to listeners (serialized), to emit only real changes. */
+  private sentCollisions = '[]';
   private seq = 0;
   private now: () => number;
 
   constructor(options: Partial<EngineOptions> = {}, now: () => number = () => Date.now()) {
     this.options = { ...DEFAULT_ENGINE_OPTIONS, ...options };
     this.now = now;
+    this.collisions = new CollisionTracker(this.options.collisionWindowMs, (key) => this.agents.get(key)?.parentKey);
   }
 
   subscribe(listener: EngineListener): () => void {
@@ -156,6 +166,7 @@ export class OfficeEngine {
     return {
       agents: [...this.agents.values()].map((a) => ({ ...a, recent: [...a.recent] })),
       activity: [...this.activity],
+      collisions: this.collisions.list(),
       serverTime: this.now(),
     };
   }
@@ -175,6 +186,8 @@ export class OfficeEngine {
     this.pendingSubagents.clear();
     this.subagentMeta.clear();
     this.waitingForChild.clear();
+    this.collisions.clear();
+    this.emitCollisions();
   }
 
   /* ------------------------------------------------------------------------ */
@@ -284,6 +297,7 @@ export class OfficeEngine {
         if (canChangeState && (target.state === 'waiting' || target.state === 'unknown' || target.state === 'available')) {
           this.setState(target, 'working', 'tool.end', ts);
         }
+        if (e.fileKey) this.recordWrite(target, e, e.fileKey);
         break;
 
       case 'tool.error':
@@ -432,6 +446,7 @@ export class OfficeEngine {
     }
 
     for (const a of changed) this.emit({ type: 'agent.upsert', agent: this.clone(a) });
+    this.emitCollisions();
   }
 
   /**
@@ -480,6 +495,8 @@ export class OfficeEngine {
       any = true;
     }
     if (this.assignFreeDesks()) any = true;
+    this.collisions.prune(now);
+    if (this.emitCollisions()) any = true;
     return any;
   }
 
@@ -495,6 +512,31 @@ export class OfficeEngine {
     }
   }
 
+  /** Broadcast the collision list if it changed since the last broadcast. */
+  private emitCollisions(): boolean {
+    const collisions = this.collisions.list();
+    const serialized = JSON.stringify(collisions);
+    if (serialized === this.sentCollisions) return false;
+    this.sentCollisions = serialized;
+    this.emit({ type: 'collisions', collisions });
+    return true;
+  }
+
+  private recordWrite(a: AgentSnapshot, e: NormalizedEvent, fileKey: string): void {
+    // Hooks can arrive out of order: a write reported after its agent left is history.
+    if (hasLeft(a)) return;
+    const others = this.collisions.record(
+      { agentKey: a.key, fileKey, ts: e.ts, fileName: e.detail, projectName: a.projectName },
+      this.now(),
+    );
+    if (others.length === 0) return;
+    const params: Record<string, string> = {
+      other: others.map((k) => this.agents.get(k)?.name ?? '?').join(', '),
+    };
+    if (e.detail) params.detail = e.detail;
+    this.pushActivity(a, { ...this.makeActivity(a, e, 'warning', params), kind: 'collision', messageKey: 'activity.collision' });
+  }
+
   private clone(a: AgentSnapshot): AgentSnapshot {
     return { ...a, recent: [...a.recent], lastError: a.lastError ? { ...a.lastError } : undefined };
   }
@@ -503,6 +545,7 @@ export class OfficeEngine {
     const a = this.agents.get(key);
     if (!a) return;
     this.agents.delete(key);
+    this.collisions.release(key);
     this.pendingSubagents.delete(key);
     this.subagentMeta.delete(key);
     this.waitingForChild.delete(key);
@@ -511,6 +554,7 @@ export class OfficeEngine {
       for (const child of [...this.agents.values()]) {
         if (child.parentKey === key) {
           this.agents.delete(child.key);
+          this.collisions.release(child.key);
           this.subagentMeta.delete(child.key);
           this.emit({ type: 'agent.remove', key: child.key });
         }
@@ -578,6 +622,7 @@ export class OfficeEngine {
     if (a.state !== state) a.stateSince = ts;
     a.state = state;
     a.stateReason = reason;
+    if (hasLeft(a)) this.collisions.release(a.key);
   }
 
   private ensureMain(e: NormalizedEvent): AgentSnapshot {
@@ -720,6 +765,11 @@ export class OfficeEngine {
     if (a.recent.length > this.options.maxRecentPerAgent) a.recent.length = this.options.maxRecentPerAgent;
     this.emit({ type: 'activity', entry });
   }
+}
+
+/** Finished subagents and ended sessions will not touch their files again. */
+function hasLeft(a: AgentSnapshot): boolean {
+  return a.state === 'disconnected' || (a.kind === 'subagent' && a.state === 'done');
 }
 
 function mainKeyOf(e: NormalizedEvent): string {

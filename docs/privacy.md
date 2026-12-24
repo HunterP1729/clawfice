@@ -27,6 +27,7 @@ characters, length) and drops everything else **before** anything leaves the pro
 | `session_title` | Session title if Claude Code provides one, cut at 80 characters |
 | `error_kind` | `StopFailure`: Claude Code's error category. `PostToolUseFailure`: a coarse **local** classification (`not_found`, `permission`, `timeout`, `interrupted`, `invalid_input`, `other`) |
 | `tool_detail` | Only for the `Agent` / `Task` tool: the subagent `description` (max 100 chars) and `subagent_type`. Optionally a file **base name** (see below) |
+| `tool_detail.file_key` | Only after a completed `Edit`, `MultiEdit`, `Write` or `NotebookEdit`: a keyed hash of the file path (see *Collision radar* below) |
 
 ### Never sent
 
@@ -42,6 +43,17 @@ characters, length) and drops everything else **before** anything leaves the pro
 With `"shareFileNames": true` in `~/.agent-office-3d/config.json`, the hook also sends the **base
 name** (e.g. `app.ts`, never the folder) of files used by `Read`, `Edit`, `MultiEdit`, `Write`
 and `NotebookEdit`. It is **off** by default.
+
+### Collision radar: file keys
+
+To tell you that two agents changed the same file, the office must recognise a file without
+learning its path. The hook computes an HMAC-SHA256 of the path, keyed with your local token, and
+sends 32 hex characters of it. Equal keys mean the same file; the path is not sent. Someone who
+already has both your token and a guess of the path could confirm the guess, so keep the token
+private. Keys stay in the service's memory and are never sent to the browser.
+
+This is **on** by default. Set `"collisionRadar": false` in `~/.agent-office-3d/config.json` to
+send no keys at all.
 
 ## What the service keeps
 

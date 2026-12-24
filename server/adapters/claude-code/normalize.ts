@@ -34,9 +34,12 @@ export const CLAUDE_EVENT_MAP: Readonly<Record<string, NormalizedEventKind>> = O
 });
 
 const SUBAGENT_TOOLS = new Set(['Agent', 'Task']);
+/** Tools that change the file they are given. */
+const WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 
 const RE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const RE_TOOL = /^[A-Za-z0-9_.:-]{1,128}$/;
+const RE_FILE_KEY = /^[a-f0-9]{32}$/;
 const RE_CATEGORY = /^[a-z_]{1,40}$/;
 const RE_NOTIFICATION = /^[a-z_]{1,64}$/;
 // eslint-disable-next-line no-control-regex
@@ -150,6 +153,10 @@ export function normalizeClaudeCode(body: unknown, receivedAt: number): Normaliz
       if (!ev.detail && typeof d.file === 'string') {
         const file = cleanString(basename(d.file), 120);
         if (file) ev.detail = file;
+      }
+      if (kind === 'tool.end' && toolName && WRITE_TOOLS.has(toolName)) {
+        const fileKey = matching(d.file_key, RE_FILE_KEY);
+        if (fileKey) ev.fileKey = fileKey;
       }
     }
 
