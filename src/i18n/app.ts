@@ -55,6 +55,11 @@ export const appMessages: Messages = {
 
     /* settings */
     'app.settings.title': 'Settings',
+    'app.settings.lighting': 'Lighting',
+    'app.settings.lighting.auto': 'Auto',
+    'app.settings.lighting.day': 'Day',
+    'app.settings.lighting.sunset': 'Sunset',
+    'app.settings.lighting.night': 'Night',
     'app.settings.quality': 'Graphics quality',
     'app.settings.quality.low': 'Low',
     'app.settings.quality.medium': 'Med',
@@ -384,6 +389,11 @@ export const appMessages: Messages = {
 
     /* settings */
     'app.settings.title': 'Configurações',
+    'app.settings.lighting': 'Iluminação',
+    'app.settings.lighting.auto': 'Auto',
+    'app.settings.lighting.day': 'Dia',
+    'app.settings.lighting.sunset': 'Entardecer',
+    'app.settings.lighting.night': 'Noite',
     'app.settings.quality': 'Qualidade gráfica',
     'app.settings.quality.low': 'Baixa',
     'app.settings.quality.medium': 'Média',

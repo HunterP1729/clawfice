@@ -7,7 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Much smoother 3D**: desk monitors no longer stall the graphics chip, characters are drawn with a
+  third of the objects, shadows refresh only when needed, and the render resolution adapts to what
+  the machine can keep up with. `?perf=1` in the address shows frame rate and graphics chip.
+- A notice explains how to turn on graphics acceleration when the browser draws 3D on the processor,
+  and the office switches to a light version meanwhile.
+
 ### Added
+
+- **Lighting** setting: Auto (follows your clock), Day, Sunset and Night, with lamp glow, window
+  beams, drifting dust and contact shadows. First person now has a ceiling and four walls.
 
 - **Proof of done**: a finished agent gets a green tick only when tests passed after its last code
   change. A folder on its desk, the sidebar and the detail panel show the verdict and its evidence.

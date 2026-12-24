@@ -8,7 +8,7 @@
  *   error    – red banner + red trace lines
  *   done     – green check
  */
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { DESKS } from '../layout.ts';
@@ -275,10 +275,12 @@ export function Screens({ glow }: { glow: number }) {
         const canvas = document.createElement('canvas');
         canvas.width = CW;
         canvas.height = CH;
-        const ctx = canvas.getContext('2d')!;
+        // Kept in main memory: copying a GPU-backed 2D canvas into WebGL stalls some graphics chips.
+        const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
         const texture = new THREE.CanvasTexture(canvas);
         texture.colorSpace = THREE.SRGBColorSpace;
-        texture.anisotropy = 4;
+        texture.generateMipmaps = false;
+        texture.minFilter = THREE.LinearFilter;
         const material = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false });
         material.color.setScalar(glow > 1 ? 1.9 : 1);
         return { canvas, ctx, texture, material, mode: null, color: '#77DD77', dual: d.monitors === 2, wait: 0, t: 0, scroll: 0 };
@@ -296,10 +298,15 @@ export function Screens({ glow }: { glow: number }) {
     [screens],
   );
 
+  const next = useRef(0);
   useFrame((_, delta) => {
     const animate = animationsOn();
     const dt = Math.min(delta, 0.1) * animSpeed();
-    for (let i = 0; i < screens.length; i++) {
+    // At most one animated repaint per frame, so uploads never pile up in the same one.
+    let painted = false;
+    const start = next.current;
+    for (let n = 0; n < screens.length; n++) {
+      const i = (start + n) % screens.length;
       const s = screens[i];
       const owner = crowd.deskOwner(i);
       let mode: Mode = 'off';
@@ -331,7 +338,9 @@ export function Screens({ glow }: { glow: number }) {
       }
       s.wait -= dt;
       const fps = FPS[mode];
-      if (changed || (animate && fps > 0 && s.wait <= 0)) {
+      if (changed || (!painted && animate && fps > 0 && s.wait <= 0)) {
+        painted = true;
+        next.current = (i + 1) % screens.length;
         s.mode = mode;
         s.wait = fps > 0 ? 1 / fps : Infinity;
         paint(s, mode, DESKS[i].slot * 0.137 + 0.05);

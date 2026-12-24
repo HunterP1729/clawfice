@@ -65,7 +65,7 @@ vi.mock('./Scene.tsx', () => ({
     return null;
   },
 }));
-vi.mock('./webgl.ts', () => ({ detectWebGL: () => true }));
+vi.mock('./webgl.ts', () => ({ detectWebGL: () => true, softwareRendering: () => false }));
 
 const { default: OfficeCanvas } = await import('./OfficeCanvas.tsx');
 

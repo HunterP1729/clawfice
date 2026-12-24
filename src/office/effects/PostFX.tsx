@@ -1,4 +1,4 @@
-import { Bloom, EffectComposer, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { Bloom, BrightnessContrast, EffectComposer, HueSaturation, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 
 /**
@@ -8,11 +8,16 @@ import { ToneMappingMode } from 'postprocessing';
 export function PostFX({ vignette }: { vignette: boolean }) {
   const bloom = <Bloom mipmapBlur luminanceThreshold={1.05} luminanceSmoothing={0.25} intensity={0.55} radius={0.68} />;
   const tone = <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />;
+  // Gentle grade; merged into the same pass as the rest.
+  const contrast = <BrightnessContrast brightness={0} contrast={0.06} />;
+  const saturation = <HueSaturation saturation={0.08} />;
   if (vignette) {
     return (
       <EffectComposer multisampling={0} enableNormalPass={false}>
         {bloom}
         {tone}
+        {contrast}
+        {saturation}
         <Vignette offset={0.32} darkness={0.42} />
         <SMAA />
       </EffectComposer>
@@ -22,6 +27,8 @@ export function PostFX({ vignette }: { vignette: boolean }) {
     <EffectComposer multisampling={0} enableNormalPass={false}>
       {bloom}
       {tone}
+      {contrast}
+      {saturation}
       <SMAA />
     </EffectComposer>
   );

@@ -1,15 +1,17 @@
 /**
- * Lighting: warm late-afternoon sun through the left-wall windows (soft PCF shadows),
+ * Lighting for the time of day: sun or moon through the left-wall windows (soft PCF shadows),
  * hemisphere + ambient fill, a cool front fill light, a couple of warm practical lights and a
  * Lightformer-based environment (no presets / no network).
  */
 import { useEffect, useRef } from 'react';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
-import { PLACES } from './layout.ts';
+import { MOODS, type Mood } from './atmosphere/mood.ts';
+import { DESK_CLUSTERS, PLACES } from './layout.ts';
 import type { QualityConfig } from './runtime.ts';
 
-export function Lights({ config }: { config: QualityConfig }) {
+export function Lights({ config, mood }: { config: QualityConfig; mood: Mood }) {
+  const m = MOODS[mood];
   const sun = useRef<THREE.DirectionalLight>(null);
 
   useEffect(() => {
@@ -32,24 +34,27 @@ export function Lights({ config }: { config: QualityConfig }) {
     l.shadow.map?.dispose();
     l.shadow.map = null;
     l.shadow.needsUpdate = true;
-  }, [config]);
+  }, [config, mood]);
 
   const lamp = PLACES.floorLamp;
   const island = PLACES.island;
 
   return (
     <>
-      <ambientLight intensity={0.32} color="#fff4e6" />
-      <hemisphereLight args={['#eef3ff', '#7a6450', 1.05]} />
-      <directionalLight ref={sun} position={[-15, 13, 6]} intensity={3.3} color="#ffe2c2" castShadow={config.shadows} />
-      <directionalLight position={[14, 10, 16]} intensity={0.55} color="#d6e4ff" />
+      <ambientLight intensity={m.ambient.intensity} color={m.ambient.color} />
+      <hemisphereLight color={m.sky.top} groundColor={m.sky.bottom} intensity={m.sky.intensity} />
+      <directionalLight ref={sun} position={m.sun.at} intensity={m.sun.intensity} color={m.sun.color} castShadow={config.shadows} />
+      <directionalLight position={[14, 10, 16]} intensity={m.fill.intensity} color={m.fill.color} />
       {config.pointLights && (
         <>
-          <pointLight position={[lamp.x, 1.5, lamp.z]} intensity={2.6} distance={5.5} decay={2} color="#ffc98a" />
-          <pointLight position={[island.x, 2.0, island.z]} intensity={2.2} distance={5} decay={2} color="#ffd9a0" />
+          <pointLight position={[lamp.x, 1.5, lamp.z]} intensity={2 + m.lamps * 5} distance={6.5} decay={2} color="#ffc98a" />
+          <pointLight position={[island.x, 2.0, island.z]} intensity={1.6 + m.lamps * 4} distance={6} decay={2} color="#ffd9a0" />
+          {DESK_CLUSTERS.map((c) => (
+            <pointLight key={c.id} position={[c.cx, 2.1, c.cz]} intensity={m.lamps * 7} distance={6.5} decay={2} color="#ffc890" />
+          ))}
         </>
       )}
-      <Environment resolution={64} frames={1} environmentIntensity={0.55}>
+      <Environment resolution={128} frames={1} environmentIntensity={m.environment}>
         <color attach="background" args={['#2a2723']} />
         <Lightformer form="rect" intensity={2.2} color="#fff1dc" position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[20, 14, 1]} />
         <Lightformer form="rect" intensity={1.4} color="#ffd9b0" position={[-10, 3, 0]} rotation-y={Math.PI / 2} scale={[14, 4, 1]} />

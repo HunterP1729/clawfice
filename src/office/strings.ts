@@ -10,6 +10,9 @@ const STRINGS = {
     contextLostBody: 'The graphics context was lost (the GPU may have been reset).',
     retry: 'Reload 3D view',
     canvasLabel: '3D office with your agents',
+    softwareTitle: 'Graphics acceleration is off in your browser',
+    softwareBody: 'The office is being drawn by your processor, so it is slow and shown in low detail. In Chrome or Edge, open Settings → System, turn on “Use graphics acceleration when available” and relaunch the browser.',
+    dismiss: 'Dismiss',
   },
   'pt-BR': {
     noWebglTitle: 'Visualização 3D indisponível',
@@ -19,6 +22,9 @@ const STRINGS = {
     contextLostBody: 'O contexto gráfico foi perdido (a GPU pode ter sido reiniciada).',
     retry: 'Recarregar visualização 3D',
     canvasLabel: 'Escritório 3D com seus agentes',
+    softwareTitle: 'A aceleração gráfica está desligada no navegador',
+    softwareBody: 'O escritório está sendo desenhado pelo processador, por isso fica lento e com poucos detalhes. No Chrome ou Edge, abra Configurações → Sistema, ative “Usar aceleração gráfica quando disponível” e reinicie o navegador.',
+    dismiss: 'Fechar',
   },
 } satisfies Record<Locale, Record<string, string>>;
 

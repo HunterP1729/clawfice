@@ -15,7 +15,8 @@ import { getNavGrid } from './nav/index.ts';
 import { qualityConfig, SceneContext, type SceneCtx, type Variant } from './runtime.ts';
 import { Scene } from './Scene.tsx';
 import { officeString, type OfficeStringKey } from './strings.ts';
-import { detectWebGL } from './webgl.ts';
+import { SlowGraphicsNotice } from './SlowGraphicsNotice.tsx';
+import { detectWebGL, softwareRendering } from './webgl.ts';
 
 export interface OfficeCanvasProps {
   variant: Variant;
@@ -80,7 +81,8 @@ class SceneErrorBoundary extends Component<BoundaryProps, { error: Error | null 
 export default function OfficeCanvas({ variant, className }: OfficeCanvasProps) {
   const quality = useOfficeStore((s) => s.settings.quality);
   const locale = useLocale();
-  const config = useMemo(() => qualityConfig(quality), [quality]);
+  const [software] = useState(() => typeof document !== 'undefined' && softwareRendering());
+  const config = useMemo(() => qualityConfig(quality, software), [quality, software]);
   // One crowd per OfficeCanvas: survives quality changes (canvas remount) and store updates.
   const [crowd] = useState(() => new Crowd<AgentSnapshot>(getNavGrid()));
   const [webgl] = useState(() => (typeof document === 'undefined' ? false : detectWebGL()));
@@ -140,6 +142,7 @@ export default function OfficeCanvas({ variant, className }: OfficeCanvasProps) 
 
   return (
     <div ref={wrap} className={`relative isolate h-full w-full overflow-hidden bg-ink-950 ${className ?? ''}`}>
+      {software && variant === 'app' && <SlowGraphicsNotice />}
       {contextLost ? (
         <Fallback title="crashTitle" body="contextLostBody" onRetry={reset} />
       ) : (
@@ -147,7 +150,7 @@ export default function OfficeCanvas({ variant, className }: OfficeCanvasProps) 
           <Canvas
             key={`${quality}:${generation}`}
             orthographic
-            dpr={config.dpr}
+            dpr={config.software ? 0.5 : 1}
             shadows={config.shadows ? { enabled: true, type: THREE.PCFShadowMap } : false}
             frameloop={inView ? 'always' : 'never'}
             camera={{ position: [30, 30, 30], zoom: 30, near: 0.1, far: 400 }}

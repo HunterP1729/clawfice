@@ -13,9 +13,15 @@ import { Windows } from './furniture/Windows.tsx';
 import { AgentMonitor } from './fp/AgentMonitor.tsx';
 import { FirstPersonRig } from './fp/FirstPersonRig.tsx';
 import { Lights } from './Lights.tsx';
-import { BACKGROUND } from './materials.ts';
+import { Atmosphere } from './atmosphere/Atmosphere.tsx';
+import { MOODS } from './atmosphere/mood.ts';
+import { RoomShell } from './atmosphere/RoomShell.tsx';
+import { useMood } from './atmosphere/useMood.ts';
+import { AdaptiveResolution } from './AdaptiveResolution.tsx';
+import { ShadowThrottle } from './ShadowThrottle.tsx';
 import { BreakArea } from './break/BreakArea.tsx';
 import { IdeaHologram } from './ideas/IdeaHologram.tsx';
+import { PerfOverlay, perfEnabled } from './PerfOverlay.tsx';
 import { Receipts } from './receipts/Receipts.tsx';
 import { useScene } from './runtime.ts';
 import { Talks } from './talk/Talks.tsx';
@@ -23,20 +29,26 @@ import { Talks } from './talk/Talks.tsx';
 /** The whole office diorama. Must be rendered inside <Canvas> with a SceneContext provider. */
 export function Scene() {
   const { config, variant } = useScene();
+  const mood = useMood();
   const deselect = () => useOfficeStore.getState().select(null);
   return (
     <>
-      <color attach="background" args={[BACKGROUND]} />
-      <Lights config={config} />
+      <color attach="background" args={[MOODS[mood].background]} />
+      <Lights config={config} mood={mood} />
+      <Atmosphere mood={mood} />
+      {variant === 'app' && <RoomShell mood={mood} glow={config.glow} />}
+      <AdaptiveResolution />
+      {config.shadows && <ShadowThrottle key={mood} />}
       <CameraRig />
       <StaticFurniture detail={config.detail} glow={config.glow} />
       <Floor onEmptyClick={deselect} />
-      <Windows glow={config.glow} />
+      <Windows glow={config.glow} mood={mood} />
       <WallDecor glow={config.glow} />
       <RoadmapBoard />
       <Screens glow={config.glow} />
       <ServerLeds glow={config.glow} />
       <Steam />
+      {perfEnabled() && <PerfOverlay />}
       <Door />
       <PingPongBall />
       <BreakArea />

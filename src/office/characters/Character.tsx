@@ -18,8 +18,9 @@ import { AgentLabel } from './AgentLabel.tsx';
 import { ChatBubble } from './ChatBubble.tsx';
 import { Confetti } from './Confetti.tsx';
 import type { AgentSim } from './crowd.ts';
-import { ARM_LEN, charGeo, HEAD_OFFSET, HEAD_R, HIP_Y, LEG_X, NECK_Y, SHOULDER_X, SHOULDER_Y } from './geometry.ts';
-import { lookFor, type Look } from './look.ts';
+import { bodyMaterial, buildBody, disposeBody, EYES_Y, type BodyMaterial } from './body.ts';
+import { ARM_LEN, charGeo, HIP_Y, LEG_X, NECK_Y, SHOULDER_X, SHOULDER_Y } from './geometry.ts';
+import { lookFor } from './look.ts';
 
 const GLYPHS = ['</>', '{ }', '01', '=>'];
 const SUBAGENT_SCALE = 0.86;
@@ -27,18 +28,10 @@ const SUBAGENT_SCALE = 0.86;
 const CHARACTER_SCALE = 1.32;
 
 interface CharMats {
-  shirt: THREE.MeshStandardMaterial;
+  /** Whole body (vertex colours); `list` holds the hand props. */
+  body: BodyMaterial;
   list: THREE.MeshStandardMaterial[];
   base: THREE.Color[];
-  pants: THREE.MeshStandardMaterial;
-  skin: THREE.MeshStandardMaterial;
-  hair: THREE.MeshStandardMaterial;
-  hat: THREE.MeshStandardMaterial;
-  shoes: THREE.MeshStandardMaterial;
-  dark: THREE.MeshStandardMaterial;
-  white: THREE.MeshStandardMaterial;
-  cheek: THREE.MeshStandardMaterial;
-  accent: THREE.MeshStandardMaterial;
   prop: THREE.MeshStandardMaterial;
   paper: THREE.MeshStandardMaterial;
   book: THREE.MeshStandardMaterial;
@@ -54,40 +47,21 @@ interface CharMats {
   glyphs: THREE.SpriteMaterial[];
 }
 
-function createMats(color: string, look: Look): CharMats {
+function createMats(color: string): CharMats {
   const std = (c: string, rough = 0.7) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0 });
-  const shirt = std(color, 0.75);
-  const pants = std(look.pants, 0.85);
-  const skin = std(look.skin, 0.6);
-  const hair = std(look.hairColor, 0.8);
-  const hat = std(look.hatColor, 0.9);
-  const shoes = std(look.shoes, 0.6);
-  const dark = std('#1b1d1c', 0.35);
-  const white = std('#ffffff', 0.3);
-  const cheek = std('#f0968a', 0.8);
-  const accent = std('#2b2f2c', 0.5);
   const prop = std('#c7714d', 0.35);
   const paper = std('#f2f1ec', 0.8);
   const book = std('#4e7f78', 0.8);
   const paddle = std('#d84b3b', 0.6);
   const laptop = std('#a9b0ad', 0.35);
-  const list = [shirt, pants, skin, hair, hat, shoes, dark, white, cheek, accent, prop, paper, book, paddle, laptop];
+  const list = [prop, paper, book, paddle, laptop];
   const laptopScreen = new THREE.MeshBasicMaterial({ color, toneMapped: false });
   const flat = (c: string, map: THREE.Texture, opacity: number) =>
     new THREE.MeshBasicMaterial({ color: c, map, transparent: true, opacity, depthWrite: false, toneMapped: false });
   return {
-    shirt,
+    body: bodyMaterial(),
     list,
     base: list.map((m) => m.color.clone()),
-    pants,
-    skin,
-    hair,
-    hat,
-    shoes,
-    dark,
-    white,
-    cheek,
-    accent,
     prop,
     paper,
     book,
@@ -105,6 +79,7 @@ function createMats(color: string, look: Look): CharMats {
 }
 
 function disposeMats(m: CharMats) {
+  m.body.dispose();
   m.list.forEach((x) => x.dispose());
   [m.laptopScreen, m.shadow, m.ringSel, m.ringHover, m.ringErr, m.badge, m.toolBadge, ...m.glyphs].forEach((x) => x.dispose());
 }
@@ -180,7 +155,9 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
   const { crowd } = useScene();
   const look = useMemo(() => lookFor(key), [key]);
   const g = charGeo();
-  const mats = useMemo(() => createMats(agent.color, look), [agent.color, look]);
+  const mats = useMemo(() => createMats(agent.color), [agent.color]);
+  const parts = useMemo(() => buildBody(look, agent.color), [look, agent.color]);
+  useEffect(() => () => disposeBody(parts), [parts]);
   useEffect(() => () => disposeMats(mats), [mats]);
   const baseScale = CHARACTER_SCALE * look.height * (agent.kind === 'subagent' ? SUBAGENT_SCALE : 1);
 
@@ -195,8 +172,7 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
       armL: createRef<THREE.Group>(),
       armR: createRef<THREE.Group>(),
       head: createRef<THREE.Group>(),
-      eyeL: createRef<THREE.Group>(),
-      eyeR: createRef<THREE.Group>(),
+      eyes: createRef<THREE.Mesh>(),
       mug: createRef<THREE.Group>(),
       cup: createRef<THREE.Group>(),
       paddle: createRef<THREE.Group>(),
@@ -229,8 +205,7 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
 
   // Selection glow on the shirt.
   useEffect(() => {
-    mats.shirt.emissive.set(selected ? agent.color : '#000000');
-    mats.shirt.emissiveIntensity = selected ? 0.22 : 0;
+    mats.body.glow.value.set(selected ? agent.color : '#000000').multiplyScalar(0.22);
   }, [selected, agent.color, mats]);
 
   // Reset the hover cursor if we unmount while hovered.
@@ -500,8 +475,7 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
         else eyes = Math.min(eyes, 0.1);
       }
     }
-    rig.eyeL.current?.scale.set(1, eyes, 1);
-    rig.eyeR.current?.scale.set(1, eyes, 1);
+    rig.eyes.current?.scale.set(1, eyes, 1);
 
     // props
     const settledEnough = st.w > 0.5;
@@ -517,6 +491,13 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
       st.fade = fade;
       st.grey = s.grey;
       const transparent = fade < 0.995;
+      mats.body.grey.value = s.grey;
+      mats.body.opacity = fade;
+      if (mats.body.transparent !== transparent) {
+        mats.body.transparent = transparent;
+        mats.body.depthWrite = !transparent;
+        mats.body.needsUpdate = true;
+      }
       for (let i = 0; i < mats.list.length; i++) {
         const m = mats.list[i];
         const c = mats.base[i];
@@ -613,9 +594,6 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
     }
   });
 
-  const hairCapRot: [number, number, number] = [-0.5, 0, 0];
-  const headY = HEAD_OFFSET;
-
   return (
     <group ref={rig.root} name={`agent:${key}`}>
       {/* floor decals */}
@@ -629,30 +607,20 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
 
       <group ref={rig.figure}>
         <group ref={rig.body}>
-          {/* legs */}
           <group ref={rig.legL} position={[LEG_X, HIP_Y, 0]}>
-            <mesh geometry={g.leg} material={mats.pants} castShadow={shadows} />
-            <mesh geometry={g.sphere} material={mats.shoes} position={[0, -0.33, 0.035]} scale={[0.075, 0.05, 0.11]} castShadow={shadows} />
+            <mesh geometry={parts.leg} material={mats.body} castShadow={shadows} />
           </group>
           <group ref={rig.legR} position={[-LEG_X, HIP_Y, 0]}>
-            <mesh geometry={g.leg} material={mats.pants} castShadow={shadows} />
-            <mesh geometry={g.sphere} material={mats.shoes} position={[0, -0.33, 0.035]} scale={[0.075, 0.05, 0.11]} castShadow={shadows} />
+            <mesh geometry={parts.leg} material={mats.body} castShadow={shadows} />
           </group>
-          {/* torso */}
           <group ref={rig.torso} position={[0, 0.37, 0]}>
-            <mesh geometry={g.torso} material={mats.shirt} position={[0, 0.29, 0]} scale={[1, 1, 0.86]} castShadow={shadows} />
-            <mesh geometry={g.belt} material={mats.pants} position={[0, 0.06, 0]} scale={[1, 1, 0.86]} />
-            {/* little ID badge */}
-            <mesh geometry={g.box} material={mats.white} position={[0.09, 0.4, 0.176]} scale={[0.05, 0.065, 0.012]} />
+            <mesh geometry={parts.torso} material={mats.body} castShadow={shadows} />
           </group>
-          {/* arms */}
           <group ref={rig.armL} position={[SHOULDER_X, SHOULDER_Y, 0]}>
-            <mesh geometry={g.arm} material={mats.shirt} castShadow={shadows} />
-            <mesh geometry={g.sphere} material={mats.skin} position={[0, -ARM_LEN, 0]} scale={0.06} />
+            <mesh geometry={parts.arm} material={mats.body} castShadow={shadows} />
           </group>
           <group ref={rig.armR} position={[-SHOULDER_X, SHOULDER_Y, 0]}>
-            <mesh geometry={g.arm} material={mats.shirt} castShadow={shadows} />
-            <mesh geometry={g.sphere} material={mats.skin} position={[0, -ARM_LEN, 0]} scale={0.06} />
+            <mesh geometry={parts.arm} material={mats.body} castShadow={shadows} />
             {/* hand props */}
             <group ref={rig.mug} position={[0, -ARM_LEN - 0.02, 0.06]} rotation={[1.25, 0, 0]} visible={false}>
               <mesh geometry={g.mug} material={mats.prop} />
@@ -680,36 +648,8 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
           </group>
           {/* head */}
           <group ref={rig.head} name={`head:${key}`} position={[0, NECK_Y, 0]}>
-            <mesh geometry={g.head} material={mats.skin} position={[0, headY, 0]} scale={[1, 0.95, 0.96]} castShadow={shadows} />
-            {/* face */}
-            <group ref={rig.eyeL} position={[0.09, headY + 0.035, HEAD_R * 0.93]}>
-              <mesh geometry={g.sphere} material={mats.dark} scale={[0.036, 0.05, 0.02]} />
-              <mesh geometry={g.sphere} material={mats.white} position={[0.011, 0.018, 0.016]} scale={0.011} />
-            </group>
-            <group ref={rig.eyeR} position={[-0.09, headY + 0.035, HEAD_R * 0.93]}>
-              <mesh geometry={g.sphere} material={mats.dark} scale={[0.036, 0.05, 0.02]} />
-              <mesh geometry={g.sphere} material={mats.white} position={[0.011, 0.018, 0.016]} scale={0.011} />
-            </group>
-            <mesh geometry={g.sphere} material={mats.cheek} position={[0.15, headY - 0.04, HEAD_R * 0.84]} scale={[0.04, 0.024, 0.012]} />
-            <mesh geometry={g.sphere} material={mats.cheek} position={[-0.15, headY - 0.04, HEAD_R * 0.84]} scale={[0.04, 0.024, 0.012]} />
-            <mesh geometry={g.smile} material={mats.dark} position={[0, headY - 0.06, HEAD_R * 0.95]} rotation={[0, 0, Math.PI]} />
-            <Hair look={look} mats={mats} headY={headY} capRot={hairCapRot} />
-            {look.accessory === 'headset' && (
-              <group position={[0, headY, 0]}>
-                <mesh geometry={g.band} material={mats.accent} />
-                <mesh geometry={g.cup} material={mats.accent} position={[HEAD_R + 0.01, 0, 0]} rotation={[0, 0, Math.PI / 2]} />
-                <mesh geometry={g.cup} material={mats.accent} position={[-HEAD_R - 0.01, 0, 0]} rotation={[0, 0, Math.PI / 2]} />
-                <mesh geometry={g.box} material={mats.accent} position={[HEAD_R - 0.02, -0.1, 0.12]} rotation={[0.5, -0.5, 0]} scale={[0.012, 0.012, 0.2]} />
-                <mesh geometry={g.sphere} material={mats.shirt} position={[HEAD_R - 0.08, -0.15, 0.2]} scale={0.022} />
-              </group>
-            )}
-            {look.accessory === 'glasses' && (
-              <group position={[0, headY + 0.035, HEAD_R * 0.97]}>
-                <mesh geometry={g.rim} material={mats.dark} position={[0.09, 0, 0]} />
-                <mesh geometry={g.rim} material={mats.dark} position={[-0.09, 0, 0]} />
-                <mesh geometry={g.box} material={mats.dark} scale={[0.08, 0.01, 0.01]} />
-              </group>
-            )}
+            <mesh geometry={parts.head} material={mats.body} castShadow={shadows} />
+            <mesh ref={rig.eyes} geometry={parts.eyes} material={mats.body} position={[0, EYES_Y, 0]} />
           </group>
           {/* emblems (sprites face the camera) */}
           <sprite ref={rig.badge} material={mats.badge} position={[0, 1.68, 0]} scale={[0.34, 0.34, 1]} visible={false} renderOrder={10} />
@@ -725,55 +665,3 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
     </group>
   );
 });
-
-function Hair({ look, mats, headY, capRot }: { look: Look; mats: CharMats; headY: number; capRot: [number, number, number] }) {
-  const g = charGeo();
-  switch (look.hair) {
-    case 'bald':
-      return null;
-    case 'beanie':
-      return (
-        <group position={[0, headY, 0]}>
-          <mesh geometry={g.hairCap} material={mats.hat} rotation={[-0.32, 0, 0]} scale={1.04} />
-          <mesh geometry={g.sphere} material={mats.hat} position={[0, HEAD_R + 0.05, -0.04]} scale={0.06} />
-        </group>
-      );
-    case 'cap':
-      return (
-        <group position={[0, headY, 0]}>
-          <mesh geometry={g.hairCap} material={mats.hat} rotation={[-0.4, 0, 0]} scale={1.03} />
-          <mesh geometry={g.brim} material={mats.hat} position={[0, 0.11, 0.2]} rotation={[0.25, 0, 0]} scale={[1, 1, 0.9]} />
-        </group>
-      );
-    case 'curly':
-      return (
-        <group position={[0, headY, 0]}>
-          <mesh geometry={g.hairCap} material={mats.hair} rotation={capRot} />
-          {[0, 1, 2, 3, 4, 5, 6].map((i) => {
-            const a = (i / 7) * Math.PI * 2;
-            return <mesh key={i} geometry={g.sphere} material={mats.hair} position={[Math.cos(a) * 0.17, 0.19, Math.sin(a) * 0.17 - 0.03]} scale={0.085} />;
-          })}
-        </group>
-      );
-    case 'bun':
-      return (
-        <group position={[0, headY, 0]}>
-          <mesh geometry={g.hairCap} material={mats.hair} rotation={capRot} />
-          <mesh geometry={g.sphere} material={mats.hair} position={[0, 0.25, -0.1]} scale={0.1} />
-        </group>
-      );
-    case 'long':
-      return (
-        <group position={[0, headY, 0]}>
-          <mesh geometry={g.hairCap} material={mats.hair} rotation={capRot} />
-          <mesh geometry={g.sphere} material={mats.hair} position={[0, -0.12, -0.12]} scale={[0.25, 0.26, 0.16]} />
-        </group>
-      );
-    default:
-      return (
-        <group position={[0, headY, 0]}>
-          <mesh geometry={g.hairCap} material={mats.hair} rotation={capRot} />
-        </group>
-      );
-  }
-}

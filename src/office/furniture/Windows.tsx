@@ -1,16 +1,17 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { BACK_WALL, BACK_WALL_OPENINGS, GLASS_WALLS, LEFT_WALL, LEFT_WALL_OPENINGS, WALL } from '../layout.ts';
+import type { Mood } from '../atmosphere/mood.ts';
 import { skyTexture } from '../textures.ts';
 
 /**
  * Window glass + bright daylight panels behind each window, and the meeting room glass panes.
  * None of these cast shadows, so the sun shines through the window openings.
  */
-export function Windows({ glow }: { glow: number }) {
+export function Windows({ glow, mood }: { glow: number; mood: Mood }) {
   const mats = useMemo(() => {
-    const sky = new THREE.MeshBasicMaterial({ map: skyTexture(), toneMapped: false });
-    sky.color.setScalar(glow > 1 ? 1.35 : 1);
+    const sky = new THREE.MeshBasicMaterial({ map: skyTexture(mood), toneMapped: false });
+    sky.color.setScalar(glow > 1 && mood !== 'night' ? 1.35 : 1);
     const glass = new THREE.MeshStandardMaterial({
       color: '#d4ecf7',
       transparent: true,
@@ -30,7 +31,7 @@ export function Windows({ glow }: { glow: number }) {
       side: THREE.DoubleSide,
     });
     return { sky, glass, partition };
-  }, [glow]);
+  }, [glow, mood]);
   useEffect(
     () => () => {
       mats.sky.dispose();

@@ -23,7 +23,7 @@ export function EnterOfficeButton({ className }: { className?: string }) {
       type="button"
       onClick={() => setView('firstPerson')}
       className={cx(
-        'pointer-events-auto inline-flex items-center gap-2 rounded-xl border border-brand/50 bg-ink-900/85 px-3.5 py-2 font-sans text-sm font-semibold text-ink-100 shadow-lg shadow-black/40 backdrop-blur-sm transition-colors hover:border-brand hover:bg-brand/15',
+        'pointer-events-auto inline-flex items-center gap-2 rounded-xl border border-brand/50 bg-ink-900/85 px-3.5 py-2 font-sans text-sm font-semibold text-ink-100 shadow-lg shadow-black/40 transition-colors hover:border-brand hover:bg-brand/15',
         className,
       )}
       title={t('fp.enter.title')}
@@ -52,7 +52,7 @@ export function FirstPersonHud() {
   if (viewMode === 'agentView') {
     return (
       <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex flex-col items-center gap-2" role="status">
-        <div className="flex items-center gap-2 rounded-full border border-white/15 bg-ink-950/80 px-3.5 py-1.5 font-sans text-sm text-ink-100 shadow-lg backdrop-blur-sm">
+        <div className="flex items-center gap-2 rounded-full border border-white/15 bg-ink-950/80 px-3.5 py-1.5 font-sans text-sm text-ink-100 shadow-lg">
           <span className="size-2.5 rounded-full" style={{ backgroundColor: viewed?.color, boxShadow: `0 0 8px ${viewed?.color ?? '#fff'}` }} />
           {t('fp.agentView.banner', { name: viewed?.name ?? '' })}
         </div>
@@ -75,7 +75,7 @@ export function FirstPersonHud() {
 
       {nearby && (
         <div className="absolute top-[58%] left-1/2 flex -translate-x-1/2 flex-col items-center gap-1.5" role="status">
-          <span className="rounded-full border border-white/15 bg-ink-950/80 px-3 py-1 font-sans text-sm font-semibold text-ink-100 shadow-lg backdrop-blur-sm">
+          <span className="rounded-full border border-white/15 bg-ink-950/80 px-3 py-1 font-sans text-sm font-semibold text-ink-100 shadow-lg">
             <span className="mr-1.5 inline-block size-2 rounded-full align-middle" style={{ backgroundColor: nearby.color }} />
             {nearby.name}
           </span>

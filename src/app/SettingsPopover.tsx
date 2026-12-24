@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useT } from '../i18n/index.ts';
-import { DEFAULT_SETTINGS, useOfficeStore, type Locale, type Quality } from '../state/store.ts';
+import { DEFAULT_SETTINGS, useOfficeStore, type Lighting, type Locale, type Quality } from '../state/store.ts';
 import { useRestoreFocus } from './hooks.ts';
 import { IconClose } from './icons.tsx';
 import { Kbd, Segmented, Switch } from './ui.tsx';
@@ -66,6 +66,17 @@ export function SettingsPopover({ onClose }: { onClose: () => void }) {
               { value: 'medium', label: t('app.settings.quality.medium') },
               { value: 'high', label: t('app.settings.quality.high') },
             ]}
+          />
+        </div>
+
+        <div className="space-y-2 py-2">
+          <span className={`block ${label}`}>{t('app.settings.lighting')}</span>
+          <Segmented<Lighting>
+            size="sm"
+            label={t('app.settings.lighting')}
+            value={settings.lighting}
+            onChange={(lighting) => update({ lighting })}
+            options={(['auto', 'day', 'sunset', 'night'] as const).map((value) => ({ value, label: t(`app.settings.lighting.${value}`) }))}
           />
         </div>
 
@@ -147,6 +158,7 @@ export function SettingsPopover({ onClose }: { onClose: () => void }) {
             onClick={() =>
               update({
                 quality: DEFAULT_SETTINGS.quality,
+                lighting: DEFAULT_SETTINGS.lighting,
                 animations: DEFAULT_SETTINGS.animations,
                 animationSpeed: DEFAULT_SETTINGS.animationSpeed,
                 showLabels: DEFAULT_SETTINGS.showLabels,

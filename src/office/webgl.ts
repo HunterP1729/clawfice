@@ -1,6 +1,10 @@
 /** WebGL capability check for the 3D office. */
 
 let cached: boolean | undefined;
+let software = false;
+
+/** Renderer names of WebGL running on the processor instead of a graphics chip. */
+export const isSoftwareName = (name: string): boolean => /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
 
 /**
  * Best-effort WebGL capability check. The probe context is released right away
@@ -13,6 +17,8 @@ export function detectWebGL(): boolean {
   try {
     const canvas = document.createElement('canvas');
     const gl = (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) as WebGLRenderingContext | null;
+    const info = gl?.getExtension('WEBGL_debug_renderer_info');
+    if (gl && info) software = isSoftwareName(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)));
     if (gl) gl.getExtension('WEBGL_lose_context')?.loseContext();
     cached = !!gl;
   } catch {
@@ -21,7 +27,13 @@ export function detectWebGL(): boolean {
   return cached;
 }
 
+/** True when the browser has no hardware acceleration (known after detectWebGL). */
+export function softwareRendering(): boolean {
+  return detectWebGL() && software;
+}
+
 /** Test hook: forget the cached answer. */
 export function resetWebGLDetection(): void {
   cached = undefined;
+  software = false;
 }

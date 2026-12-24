@@ -15,19 +15,24 @@ export interface QualityConfig {
   /** Small decorative items. */
   detail: boolean;
   dpr: [number, number];
+  /** Most pixels ever rendered per frame. */
+  maxPixels: number;
+  /** Drawn by the processor (no hardware acceleration): everything at its cheapest. */
+  software: boolean;
   /** Emissive multiplier (HDR bloom on high). */
   glow: number;
   pointLights: boolean;
 }
 
-export function qualityConfig(q: Quality): QualityConfig {
+export function qualityConfig(q: Quality, software = false): QualityConfig {
+  if (software) return { ...qualityConfig('low'), maxPixels: 220_000, software: true };
   switch (q) {
     case 'low':
-      return { quality: q, shadows: false, shadowMapSize: 512, postFx: false, detail: false, dpr: [1, 1], glow: 1, pointLights: false };
+      return { quality: q, shadows: false, shadowMapSize: 512, postFx: false, detail: false, dpr: [1, 1], maxPixels: 1_200_000, software: false, glow: 1, pointLights: false };
     case 'medium':
-      return { quality: q, shadows: true, shadowMapSize: 1024, postFx: false, detail: true, dpr: [1, 1.5], glow: 1, pointLights: true };
+      return { quality: q, shadows: true, shadowMapSize: 1024, postFx: false, detail: true, dpr: [1, 1.5], maxPixels: 2_000_000, software: false, glow: 1, pointLights: true };
     default:
-      return { quality: 'high', shadows: true, shadowMapSize: 2048, postFx: true, detail: true, dpr: [1, 2], glow: 2.4, pointLights: true };
+      return { quality: 'high', shadows: true, shadowMapSize: 2048, postFx: true, detail: true, dpr: [1, 2], maxPixels: 3_200_000, software: false, glow: 2.4, pointLights: true };
   }
 }
 

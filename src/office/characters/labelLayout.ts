@@ -16,6 +16,8 @@ export interface LabelEntry {
   h: number;
   /** Opacity source (0..1), e.g. the character fade. */
   opacity: () => number;
+  /** Needs the user: shown at any distance in first person. */
+  loud?: () => boolean;
   // runtime
   sx: number;
   sy: number;
@@ -27,7 +29,10 @@ export interface LabelEntry {
 }
 
 const _v = new THREE.Vector3();
+const _c = new THREE.Vector3();
 const GAP = 4;
+/** First person: name tags farther than this (meters) are hidden. */
+export const FAR_LABEL = 8;
 
 export class LabelLayout {
   private entries: LabelEntry[] = [];
@@ -51,14 +56,17 @@ export class LabelLayout {
     const viewport = clamp(Math.sqrt(baseZoom / 34), 0.72, 1);
     const scale = Math.round(clamp(Math.sqrt(zoom / baseZoom) * viewport, 0.6, 1.18) * 100) / 100;
     const list = this.order;
+    const near = (camera as THREE.PerspectiveCamera).isPerspectiveCamera ? _c.setFromMatrixPosition(camera.matrixWorld) : null;
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
-      _v.setFromMatrixPosition(e.anchor.matrixWorld).project(camera);
+      _v.setFromMatrixPosition(e.anchor.matrixWorld);
+      const far = near !== null && !e.loud?.() && _v.distanceTo(near) > FAR_LABEL;
+      _v.project(camera);
       e.sx = (_v.x * 0.5 + 0.5) * width;
       e.sy = (-_v.y * 0.5 + 0.5) * height;
       const op = Math.round(clamp(e.opacity(), 0, 1) * 100) / 100;
       // z > 1: behind a perspective camera (first person) — never project those onto the screen.
-      const visible = op > 0.05 && _v.z < 1;
+      const visible = op > 0.05 && _v.z < 1 && !far;
       const flipped = visible !== e.visible;
       e.visible = visible;
       if (op !== e.shownOpacity || flipped) {

@@ -24,8 +24,12 @@ export interface ConnectionInfo {
   providers: ProviderId[];
 }
 
+/** Time of day in the office; `auto` follows the clock. */
+export type Lighting = 'auto' | 'day' | 'sunset' | 'night';
+
 export interface Settings {
   quality: Quality;
+  lighting: Lighting;
   animations: boolean;
   /** Global animation speed multiplier (0.5 .. 2). */
   animationSpeed: number;
@@ -166,6 +170,7 @@ function defaultQuality(): Quality {
 
 export const DEFAULT_SETTINGS: Settings = {
   quality: 'high',
+  lighting: 'auto',
   animations: true,
   animationSpeed: 1,
   showLabels: true,
@@ -186,6 +191,7 @@ function loadSettings(): Settings {
 }
 
 const QUALITIES: readonly Quality[] = ['low', 'medium', 'high'];
+const LIGHTINGS: readonly Lighting[] = ['auto', 'day', 'sunset', 'night'];
 const LOCALES: readonly Locale[] = ['en', 'pt-BR'];
 
 /** Accept only well-typed values from storage; anything else falls back to the defaults. */
@@ -196,6 +202,7 @@ export function sanitizeSettings(raw: unknown, base: Settings): Settings {
   const speed = typeof r.animationSpeed === 'number' && Number.isFinite(r.animationSpeed) ? Math.min(2, Math.max(0.5, r.animationSpeed)) : base.animationSpeed;
   return {
     quality: QUALITIES.includes(r.quality as Quality) ? (r.quality as Quality) : base.quality,
+    lighting: LIGHTINGS.includes(r.lighting as Lighting) ? (r.lighting as Lighting) : base.lighting,
     animations: bool(r.animations, base.animations),
     animationSpeed: speed,
     showLabels: bool(r.showLabels, base.showLabels),

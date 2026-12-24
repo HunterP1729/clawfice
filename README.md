@@ -87,6 +87,8 @@ isometric office, so you can tell at a glance.
   are listed in the sidebar.
 - **Break area** — agents with nothing to do gather by the couches, snack bar, ping-pong table,
   arcades and hamster wheel, so you can see at a glance who is free.
+- **Time of day** — the office follows your clock from daylight to sunset to a lamp-lit night, or
+  stays on the one you pick.
 - **Many sessions and projects** — filter by project or session, see who needs attention first.
 - **Camera controls** — orbit, zoom, pan, focus a character, follow it around.
 - **First person** — walk among your agents, look through their eyes at their live monitor, and

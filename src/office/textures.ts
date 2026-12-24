@@ -321,16 +321,21 @@ export function ringTexture(): THREE.CanvasTexture {
 }
 
 /** Daylight seen through the windows: sky gradient, soft clouds, distant skyline. */
-export function skyTexture(): THREE.CanvasTexture {
-  return canvasTexture('sky', 512, 384, (ctx, w, h) => {
+const SKY = {
+  day: { stops: ['#9fcdf2', '#d9ecf7', '#fff1dc'], cloud: 'rgba(255,255,255,0.75)', city: ['rgba(150,175,195,0.55)', 'rgba(170,192,208,0.5)'], trees: 'rgba(110,150,110,0.75)' },
+  sunset: { stops: ['#5b5f9e', '#f0866a', '#ffd08a'], cloud: 'rgba(255,190,170,0.5)', city: ['rgba(80,60,95,0.8)', 'rgba(100,70,100,0.75)'], trees: 'rgba(50,45,60,0.9)' },
+  night: { stops: ['#050818', '#101a3c', '#26305c'], cloud: 'rgba(90,110,170,0.12)', city: ['rgba(12,16,34,0.95)', 'rgba(18,22,44,0.95)'], trees: 'rgba(6,10,18,0.95)' },
+} as const;
+
+export function skyTexture(mood: keyof typeof SKY = 'day'): THREE.CanvasTexture {
+  const look = SKY[mood];
+  return canvasTexture(`sky-${mood}`, 512, 384, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#9fcdf2');
-    g.addColorStop(0.55, '#d9ecf7');
-    g.addColorStop(1, '#fff1dc');
+    look.stops.forEach((c, i) => g.addColorStop([0, 0.55, 1][i], c));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
     const rng = mulberry32(5);
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.fillStyle = look.cloud;
     for (let i = 0; i < 6; i++) {
       const cx = rng() * w;
       const cy = 40 + rng() * 120;
@@ -345,12 +350,23 @@ export function skyTexture(): THREE.CanvasTexture {
     while (x < w) {
       const bw = 24 + rng() * 46;
       const bh = 40 + rng() * 110;
-      ctx.fillStyle = rng() < 0.5 ? 'rgba(150,175,195,0.55)' : 'rgba(170,192,208,0.5)';
+      ctx.fillStyle = look.city[rng() < 0.5 ? 0 : 1];
       ctx.fillRect(x, h - bh, bw, bh);
+      if (mood !== 'day') {
+        // lit windows
+        const lit = mulberry32(Math.round(x * 13));
+        for (let wy = h - bh + 8; wy < h - 14; wy += 11) {
+          for (let wx = x + 5; wx < x + bw - 6; wx += 9) {
+            if (lit() > (mood === 'night' ? 0.45 : 0.2)) continue;
+            ctx.fillStyle = lit() < 0.7 ? '#ffcf7a' : '#bcd8ff';
+            ctx.fillRect(wx, wy, 4, 5);
+          }
+        }
+      }
       x += bw + 2;
     }
     // trees
-    ctx.fillStyle = 'rgba(110,150,110,0.75)';
+    ctx.fillStyle = look.trees;
     for (let i = 0; i < 14; i++) {
       ctx.beginPath();
       ctx.arc(rng() * w, h - 8 + rng() * 10, 18 + rng() * 22, 0, Math.PI * 2);
