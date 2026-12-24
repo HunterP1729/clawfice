@@ -7,22 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- **New website.** It opens on the office as a model on a stone table in a desert palace, and
-  scrolling moves the camera into the room and from one feature to the next. Phones and computers
-  without 3D see pictures of the same places.
-
-### Removed
-
-- The Brazilian Portuguese version. Clawfice is in English only.
-
 ## [0.3.0] — 2026-12-24
 
 First release as Clawfice.
 
 ### Changed
 
+- **New website.** It opens on the office as a model on a stone table in a desert palace, and
+  scrolling moves the camera into the room and from one feature to the next. Phones and computers
+  without 3D see pictures of the same places.
 - **New decor.** Raw concrete walls with ribs and deep window fins, polished concrete floors, slab
   furniture, and a palette of sand, smoked timber, rust and slate blue. The room is taller, and the
   sun now enters through light wells in the roof: it falls as shafts, moves with the time of day and
@@ -35,12 +28,15 @@ First release as Clawfice.
   can run next to Agent Office 3D. Coming from there, run `npm run setup` once.
 - The office has walls on all four sides. Seen from above, the ones in front are cut low so they
   hide nobody; the roof is only there in first person and in the agent's view.
-- The language switch is a dropdown.
 - **Much smoother 3D**: desk monitors no longer stall the graphics chip, characters are drawn with a
   third of the objects, shadows refresh only when needed, and the render resolution adapts to what
   the machine can keep up with. `?perf=1` in the address shows frame rate and graphics chip.
 - A notice explains how to turn on graphics acceleration when the browser draws 3D on the processor,
   and the office switches to a light version meanwhile.
+
+### Removed
+
+- The Brazilian Portuguese version. Clawfice is in English only.
 
 ### Added
 
