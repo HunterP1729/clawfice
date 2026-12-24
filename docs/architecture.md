@@ -44,7 +44,7 @@ Demo mode replaces the hook + service half with an in-browser simulator that fee
 ## Data flow
 
 1. Claude Code fires a hook (e.g. `PreToolUse`) and runs
-   `node ".../claude-code-hook.mjs" --clawfice` in the background (`async: true`; `SessionEnd` is waited for).
+   `node ".../claude-code-hook.mjs" --clawfice` in the background (`async: true`; `Stop`, `StopFailure` and `SessionEnd` are waited for).
 2. The hook builds a sanitized payload and sends
    `POST http://127.0.0.1:<port>/api/events/claude-code` with header `x-clawfice-token` and body
    `{ "v": 1, "source": "hook", "ts": <epoch ms>, "payload": { ... } }`.

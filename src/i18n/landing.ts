@@ -121,7 +121,7 @@ export const landingMessages: Messages = {
       'The same state machine runs in the service (live mode) and in your browser (demo mode), so the demo behaves exactly like the real thing.',
     'landing.how.note.async.title': 'never blocks claude code',
     'landing.how.note.async.body':
-      'Hooks run in the background (except at session end), time out quickly, always exit with code 0 and stay silent. If the office is not running, nothing happens.',
+      'Hooks run in the background (except at the end of a turn or session), time out quickly, always exit with code 0 and stay silent. If the office is not running, nothing happens.',
     'landing.how.more': 'Components, security model and state machine in',
 
     'landing.install.kicker': 'install',
@@ -232,7 +232,7 @@ export const landingMessages: Messages = {
       'No. The hook drops prompts, commands, tool arguments, file contents and responses before anything leaves the process, and the only destination is the service on 127.0.0.1. There is no telemetry, analytics or external request at runtime. If you turn on the optional agent chat, the messages you type there go to Claude Code and Anthropic.',
     'landing.faq.performance.q': 'Will it slow down Claude Code?',
     'landing.faq.performance.a':
-      'No. Hooks run in the background, so Claude Code does not wait for them while it works. Only the one at the end of a session is waited for, which is short. The hook has short timeouts, always exits with code 0 and prints nothing. If the office is not running, it simply does nothing.',
+      'No. Hooks run in the background, so Claude Code does not wait for them while it works. Only the ones at the end of a turn or session are waited for, about 0.1 s. The hook has short timeouts, always exits with code 0 and prints nothing. If the office is not running, it simply does nothing.',
     'landing.faq.windows.q': 'Does it work on Windows?',
     'landing.faq.windows.a':
       'Yes — Windows is a first-class target. It works with PowerShell and Git Bash as the hook shell, and also on macOS and Linux. The installer writes paths with forward slashes and quotes so the same command works in every shell.',
@@ -412,7 +412,7 @@ export const landingMessages: Messages = {
       'A mesma máquina de estados roda no serviço (modo ao vivo) e no navegador (modo demonstração), então a demo se comporta exatamente como o uso real.',
     'landing.how.note.async.title': 'nunca trava o claude code',
     'landing.how.note.async.body':
-      'Os hooks rodam em segundo plano (exceto no fim da sessão), têm timeout curto, sempre saem com código 0 e ficam em silêncio. Se o escritório não estiver rodando, nada acontece.',
+      'Os hooks rodam em segundo plano (exceto no fim de um turno ou da sessão), têm timeout curto, sempre saem com código 0 e ficam em silêncio. Se o escritório não estiver rodando, nada acontece.',
     'landing.how.more': 'Componentes, modelo de segurança e máquina de estados em',
 
     'landing.install.kicker': 'instalação',
@@ -524,7 +524,7 @@ export const landingMessages: Messages = {
       'Não. O hook descarta prompts, comandos, argumentos de ferramentas, conteúdo de arquivos e respostas antes de qualquer coisa sair do processo, e o único destino é o serviço em 127.0.0.1. Não há telemetria, analytics nem requisições externas em tempo de execução. Se você ligar a conversa opcional com agentes, as mensagens que digitar nela vão para o Claude Code e a Anthropic.',
     'landing.faq.performance.q': 'Isso deixa o Claude Code mais lento?',
     'landing.faq.performance.a':
-      'Não. Os hooks rodam em segundo plano, então o Claude Code não espera por eles enquanto trabalha. Só o do fim da sessão é aguardado, e ele é curto. O hook tem timeouts curtos, sempre sai com código 0 e não imprime nada. Se o escritório não estiver rodando, ele simplesmente não faz nada.',
+      'Não. Os hooks rodam em segundo plano, então o Claude Code não espera por eles enquanto trabalha. Só os do fim de um turno ou da sessão são aguardados, cerca de 0,1 s. O hook tem timeouts curtos, sempre sai com código 0 e não imprime nada. Se o escritório não estiver rodando, ele simplesmente não faz nada.',
     'landing.faq.windows.q': 'Funciona no Windows?',
     'landing.faq.windows.a':
       'Sim — o Windows é prioridade. Funciona com PowerShell e Git Bash como shell dos hooks, e também no macOS e Linux. O instalador grava caminhos com barras normais e aspas, para que o mesmo comando funcione em qualquer shell.',

@@ -404,8 +404,8 @@ export class OfficeEngine {
 
       case 'permission.request':
         level = 'warning';
-        if (canChangeState) {
-          this.setState(target, 'waiting', 'permission.request', ts);
+        if (canChangeState || this.isOpenCall(target, main, e)) {
+          this.setState(target, 'waiting', 'permission.request', Math.max(ts, target.stateSince));
           target.currentTool = e.toolName ?? target.currentTool;
         }
         // The main's permission_prompt Notification may have been processed first.
@@ -635,6 +635,12 @@ export class OfficeEngine {
    */
   private isAskedFor(a: AgentSnapshot, e: NormalizedEvent): boolean {
     return a.state === 'waiting' && a.stateReason === 'permission.request' && a.currentTool === e.toolName && e.ts - a.stateSince < ASKED_FOR_MS;
+  }
+
+  /** The same mix-up the other way round: the request carries a slightly older time than the start of its call. */
+  private isOpenCall(a: AgentSnapshot, main: AgentSnapshot, e: NormalizedEvent): boolean {
+    if (a.state !== 'working' || a.stateReason !== 'tool.start' || a.currentTool !== e.toolName || a.stateSince - e.ts >= ASKED_FOR_MS) return false;
+    return [...this.toolStarts.keys()].some((k) => k.startsWith(`${main.key}|`));
   }
 
   /**

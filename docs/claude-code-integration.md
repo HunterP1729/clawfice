@@ -33,8 +33,8 @@ Claude Code ──(hook event JSON on stdin)──► node claude-code-hook.mjs 
    Claude Code settings file you choose.
 2. Claude Code runs the hook in the background for each event. `async: true` means Claude Code
    never waits for it, so it cannot slow you down.
-   The one exception is `SessionEnd`: Claude Code waits for it (about 0.1 s), because it exits right
-   after and would kill a background hook.
+   The exceptions are `Stop`, `StopFailure` and `SessionEnd`: Claude Code waits for them (about 0.1 s),
+   because it may exit right after (`claude -p` does) and would kill a background hook.
 3. The hook reads the event from stdin, keeps only whitelisted fields, and POSTs them to the local
    service with a 1.5 s timeout. If the service is not running, the hook silently exits.
 4. The service's Claude Code adapter
@@ -152,7 +152,7 @@ at startup.
 | `--scope project --project <dir> --shared` | `<project>/.claude/settings.json` — shared with your team via git |
 | `--settings-file <path>` | exactly that file |
 
-What is added: for each of the 14 events above, one matcher group (with `"async": false` for `SessionEnd`):
+What is added: for each of the 14 events above, one matcher group (with `"async": false` for `Stop`, `StopFailure` and `SessionEnd`):
 
 ```json
 { "hooks": [{ "type": "command", "command": "node \"C:/Users/you/.clawfice/bin/claude-code-hook.mjs\" --clawfice", "async": true, "timeout": 10 }] }

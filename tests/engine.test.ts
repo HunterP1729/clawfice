@@ -138,6 +138,15 @@ describe('OfficeEngine — waiting & notifications', () => {
     expect(main().state).toBe('working');
   });
 
+  it('waits when the request for approval carries an older time than the start of its call', () => {
+    const { engine, main } = setup();
+    engine.ingest(ev('tool.start', T0 + 50, { toolName: 'Bash', toolUseId: 't1' }));
+    engine.ingest(ev('permission.request', T0, { toolName: 'Bash' }));
+    expect(main().state).toBe('waiting');
+    engine.ingest(ev('tool.end', T0 + 100, { toolName: 'Bash', toolUseId: 't1' }));
+    expect(main().state).toBe('working');
+  });
+
   it('permission.request -> waiting, tool.end resumes working', () => {
     const { engine, main } = setup();
     engine.ingest(ev('tool.start', T0, { toolName: 'Bash' }));

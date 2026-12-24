@@ -62,9 +62,9 @@ const CODEX_SHORT_EVENTS = new Set(['Interrupt', 'SessionEnd']);
 const CODEX_SHORT_TIMEOUT_SECONDS = 3;
 /**
  * The agent waits for these (about 0.1 s): it may exit right after, which kills background hooks.
- * Codex drops the end of a turn that way, Claude Code the end of a session.
+ * Codex and `claude -p` drop the end of a turn that way, and every agent the end of a session.
  */
-const AWAITED = { codex: new Set(['Stop', 'SubagentStop', 'SessionEnd']), 'claude-code': new Set(['SessionEnd']) };
+const AWAITED = { codex: new Set(['Stop', 'SubagentStop', 'SessionEnd']), 'claude-code': new Set(['Stop', 'StopFailure', 'SessionEnd']) };
 
 export class SettingsError extends Error {
   /**

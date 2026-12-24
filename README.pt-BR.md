@@ -69,7 +69,7 @@ personagem num escritório isométrico, para você entender tudo num relance.
   conversa com agentes, opcional e desligada por padrão, é a única exceção).
 - **Local-first.** Sem telemetria, sem nuvem, sem conta. Nada sai da sua máquina.
 - **Nunca deixa o Claude Code mais lento.** Os hooks rodam em segundo plano, sempre saem com código `0` e
-  não imprimem nada. Só o do fim da sessão é aguardado.
+  não imprimem nada. Só os do fim de um turno ou da sessão são aguardados (cerca de 0,1 s).
 
 ## Recursos
 

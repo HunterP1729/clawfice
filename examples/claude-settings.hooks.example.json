@@ -114,7 +114,7 @@
           {
             "type": "command",
             "command": "node \"<HOME>/.clawfice/bin/claude-code-hook.mjs\" --clawfice",
-            "async": true,
+            "async": false,
             "timeout": 10
           }
         ]
@@ -126,7 +126,7 @@
           {
             "type": "command",
             "command": "node \"<HOME>/.clawfice/bin/claude-code-hook.mjs\" --clawfice",
-            "async": true,
+            "async": false,
             "timeout": 10
           }
         ]

@@ -63,7 +63,7 @@ isometric office, so you can tell at a glance.
 - **Free and open source** (MIT). Uses **no AI tokens** — it only reads hook events (the optional
   agent chat is the one exception, and it is off by default).
 - **Local-first.** No telemetry, no cloud, no account. Nothing leaves your machine.
-- **Never slows Claude Code down.** Hooks run in the background, always exit `0` and never print anything. Only the one at the end of a session is waited for.
+- **Never slows Claude Code down.** Hooks run in the background, always exit `0` and never print anything. Only the ones at the end of a turn or session are waited for (about 0.1 s).
 
 ## Features
 

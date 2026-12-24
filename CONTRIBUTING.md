@@ -16,8 +16,8 @@ These are non-negotiable, because they are why people can trust this project:
 2. **No telemetry, no runtime network requests.** No analytics, CDNs, remote fonts, remote HDRs or
    remote models. Everything ships in the bundle. (drei `<Environment preset>` and the default
    troika `Text` font fetch from CDNs — do not use them.)
-3. **Never interfere with the agent.** Hooks run in the background (only the ones at the end of a session, and
-   Codex's end of a turn, are waited for), exit `0`, print nothing to stdout and
+3. **Never interfere with the agent.** Hooks run in the background (only the ones at the end of a turn or
+   session are waited for), exit `0`, print nothing to stdout and
    time out quickly.
 4. **Honest states.** `error` only for real failure events; missing information is `unknown`.
 5. **Demo data is always labeled** "DEMO MODE — SIMULATED DATA" / "MODO DEMONSTRAÇÃO — DADOS
