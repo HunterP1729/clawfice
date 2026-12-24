@@ -6,7 +6,7 @@
 import { createRef, memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { AgentSnapshot } from '../../../shared/protocol.ts';
+import type { AgentSnapshot, ReceiptStatus } from '../../../shared/protocol.ts';
 import { useOfficeStore } from '../../state/store.ts';
 import { pingPongPhase } from '../furniture/Animated.tsx';
 import { BRAND } from '../materials.ts';
@@ -146,7 +146,7 @@ function easeOutBack(t: number): number {
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
-function badgeFor(state: AgentSnapshot['state']): BadgeKind | null {
+function badgeFor(state: AgentSnapshot['state'], proof?: ReceiptStatus): BadgeKind | null {
   switch (state) {
     case 'waiting':
       return 'waiting';
@@ -155,7 +155,9 @@ function badgeFor(state: AgentSnapshot['state']): BadgeKind | null {
     case 'unknown':
       return 'unknown';
     case 'done':
-      return 'done';
+      // No green tick for work nothing backs up.
+      if (proof === 'failed') return 'error';
+      return proof === 'untested' || proof === 'stale' || proof === 'unclear' ? 'unproven' : 'done';
     default:
       return null;
   }
@@ -323,6 +325,23 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
         Q.headRy = Math.sin(t * 0.9) * 0.35;
         Q.bodyRz = Math.sin(t * 0.6) * 0.03;
         break;
+      case 'talk':
+        Q.armRx = -0.75 + (animate ? Math.sin(t * 4.2) * 0.35 : 0);
+        Q.armRz = -0.25;
+        Q.armLx = -0.45 + (animate ? Math.sin(t * 3.1 + 1) * 0.25 : 0);
+        Q.armLz = 0.2;
+        Q.headRx = animate ? Math.sin(t * 5) * 0.05 : 0;
+        break;
+      case 'wheel': {
+        const run = animate ? Math.sin(t * 11) : 0.6;
+        Q.legL = run * 0.85;
+        Q.legR = -Q.legL;
+        Q.armLx = -run * 0.9;
+        Q.armRx = run * 0.9;
+        Q.bodyRx = 0.14;
+        Q.bodyY = animate ? Math.abs(Math.cos(t * 11)) * 0.05 : 0;
+        break;
+      }
       case 'puzzled':
         Q.headRz = 0.28 + Math.sin(t * 1.2) * 0.05;
         Q.armRx = -2.55;
@@ -436,9 +455,13 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
     // ---- sitting ----------------------------------------------------------------
     const sit = smooth(clamp(s.sit, 0, 1));
     const seatOffset = (s.seatY + 0.05) / baseScale - HIP_Y;
-    P.legL = lerp(P.legL, -1.45, sit);
-    P.legR = lerp(P.legR, -1.45, sit);
-    P.bodyY += sit * seatOffset;
+    if (s.seatStand) {
+      P.bodyY += (sit * s.seatY) / baseScale;
+    } else {
+      P.legL = lerp(P.legL, -1.45, sit);
+      P.legR = lerp(P.legR, -1.45, sit);
+      P.bodyY += sit * seatOffset;
+    }
 
     // ---- facing you while you talk to this agent (first person, "E para conversar") ----
     const talking = useOfficeStore.getState().chatKey === key && (fp.phase === 'fp' || fp.phase === 'enter');
@@ -535,7 +558,7 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
     }
 
     // ---- emblems ----------------------------------------------------------------
-    const kind = badgeFor(s.state);
+    const kind = badgeFor(s.state, agent.receipt?.status);
     const badge = rig.badge.current;
     if (badge) {
       if (kind !== st.badge) {

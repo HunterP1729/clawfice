@@ -14,9 +14,12 @@
  *   available    -> wander between points of interest (sofa, coffee, window, ...)
  *   disconnected -> walk to the exit area near the door, fade to a grey ghost
  *   (removed)    -> walk out through the door and fade away
+ *
+ * On top of that, visit() sends one agent to another's desk to talk (see ../talk). An agent
+ * someone is on the way to waits for them a little before it leaves.
  */
 import type { AgentState } from '../../../shared/protocol.ts';
-import { DESKS, DOOR, EXIT_SPOTS, POIS, PING_PONG_POIS, yawDir, type Poi, type PoiActivity, type Vec2 } from '../layout.ts';
+import { DESKS, DOOR, EXIT_SPOTS, POIS, PING_PONG_POIS, yawDir, type Poi, type PoiActivity, type Seat, type Vec2 } from '../layout.ts';
 import { findPath } from '../nav/astar.ts';
 import type { NavGrid } from '../nav/grid.ts';
 import { angleDelta, approach, clamp, hashString, mulberry32, pickWeighted, randRange } from '../util/random.ts';
@@ -34,7 +37,9 @@ export type Activity =
   | 'look'
   | 'read'
   | 'play'
-  | 'puzzled';
+  | 'puzzled'
+  | 'talk'
+  | 'wheel';
 
 export type Phase = 'entering' | 'rising' | 'walking' | 'settling' | 'idle' | 'exiting' | 'gone';
 
@@ -45,7 +50,7 @@ export interface Spot {
   x: number;
   z: number;
   yaw: number;
-  seat: { x: number; z: number; y: number } | null;
+  seat: Seat | null;
   activity: Activity;
   /** Reservation token (POIs / exit spots) or null. */
   res: string | null;
@@ -59,7 +64,32 @@ export interface CrowdAgent {
   deskIndex: number;
 }
 
+/** One agent walking to another's desk to talk. */
+export interface Visit {
+  id: string;
+  /** Key of the agent being visited. */
+  target: string;
+  spot: Spot;
+  /** Seconds of talking left. */
+  left: number;
+  /** Seconds spent at the desk waiting for the other agent to get there. */
+  waited: number;
+  /** True once both are there and the talk is on. */
+  talking: boolean;
+}
+
 export const WALK_SPEED = 1.35;
+const VISIT_PACE = 1.7;
+const TALK_SECONDS = 3.4;
+/** Older visits are skipped when more than this many are waiting. */
+const MAX_QUEUED_VISITS = 4;
+/** Longest an agent stays after it should have left, waiting for its visitor. */
+const MAX_HOLD_SECONDS = 16;
+/** The talk starts once the host is this close, or after waiting this long for it. */
+const TALK_DISTANCE = 1.8;
+const MAX_WAIT_SECONDS = 12;
+/** In these states an agent stays where the user expects to find it. */
+const NO_VISITS: ReadonlySet<AgentState> = new Set(['waiting', 'error', 'disconnected']);
 const ACCEL = 3.2;
 const TURN_RATE = 9;
 const SIT_TIME = 0.45;
@@ -88,6 +118,8 @@ export class AgentSim<T extends CrowdAgent = CrowdAgent> {
   sit = 0;
   /** Hip height when seated (seat surface height). */
   seatY = 0.47;
+  /** Stands on the seat instead of sitting (hamster wheel). */
+  seatStand = false;
   /** Walk cycle amplitude 0..1 (smoothed). */
   walk = 0;
   walkPhase = 0;
@@ -120,6 +152,14 @@ export class AgentSim<T extends CrowdAgent = CrowdAgent> {
   stuckTime = 0;
   /** Set when separation pushed the sim; walking re-validates its line of sight. */
   nudged = false;
+  /** Visit in progress, and the ones after it. */
+  visit: Visit | null = null;
+  visitQueue: { id: string; target: string }[] = [];
+  pace = 1;
+  /** Should leave (gone from the store) or go to the exit (held), but a visitor is coming. */
+  departed = false;
+  held = false;
+  holdTime = 0;
   /** Seconds to wait outside the door before walking in (staggered arrivals). */
   spawnDelay = 0;
   riseFrom: Vec2 = { x: 0, z: 0 };
@@ -224,6 +264,7 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
         continue;
       }
       s.data = a;
+      s.departed = false;
       if (s.leaving) {
         // came back before finishing the exit walk
         s.leaving = false;
@@ -244,9 +285,20 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
       }
     }
     for (const s of this.sims.values()) {
-      if (!seen.has(s.key) && !s.leaving) this.beginLeave(s);
+      if (seen.has(s.key) || s.leaving) continue;
+      s.departed = true;
+      if (!this.isAwaited(s)) this.beginLeave(s);
     }
     if (changed) this.bump();
+  }
+
+  /** Send `walker` to `host`'s desk to talk. Ignored when either is not around or can't move. */
+  visit(walker: string, host: string, id: string): void {
+    const s = this.sims.get(walker);
+    if (!this.animate || !s || walker === host || !this.sims.has(host) || s.leaving || s.departed || NO_VISITS.has(s.state)) return;
+    s.visitQueue.push({ id, target: host });
+    if (s.visitQueue.length > MAX_QUEUED_VISITS) s.visitQueue.shift();
+    if (!s.visit) this.nextVisit(s);
   }
 
   /** Remove a sim immediately (no exit walk). */
@@ -316,7 +368,53 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
     this.reserve(s.pending.res, s.key);
   }
 
+  /* --------------------------------- visits -------------------------------- */
+
+  private nextVisit(s: AgentSim<T>): void {
+    s.visit = null;
+    for (let next = s.visitQueue.shift(); next; next = s.visitQueue.shift()) {
+      const host = this.sims.get(next.target);
+      if (!host || host.leaving) continue;
+      s.visit = { ...next, spot: this.visitSpot(s, host, next.id), left: TALK_SECONDS, waited: 0, talking: false };
+      break;
+    }
+    s.pace = s.visit ? VISIT_PACE : 1;
+    this.setGoal(s, this.desiredSpot(s));
+  }
+
+  private cancelVisits(s: AgentSim<T>): void {
+    s.visit = null;
+    s.visitQueue = [];
+    s.pace = 1;
+  }
+
+  /** A free place to stand next to the host's desk, facing them. */
+  private visitSpot(s: AgentSim<T>, host: AgentSim<T>, id: string): Spot {
+    const desk = DESKS[host.deskIndex];
+    const at: Vec2 = desk ? desk.seat : { x: host.x, z: host.z };
+    const f = yawDir(desk ? desk.yaw : host.yaw);
+    const near = 0.85;
+    const options: Vec2[] = [
+      { x: at.x + f.z * near, z: at.z - f.x * near },
+      { x: at.x - f.z * near, z: at.z + f.x * near },
+      { x: at.x - f.x * near, z: at.z - f.z * near },
+      { x: at.x + f.x * near, z: at.z + f.z * near },
+    ];
+    const free = (p: Vec2) =>
+      this.grid.isWalkable(p.x, p.z) && !this.arr.some((o) => o !== s && Math.hypot((o.spot?.x ?? o.x) - p.x, (o.spot?.z ?? o.z) - p.z) < 0.5);
+    const p = options.find(free) ?? this.grid.nearestFree(at.x - f.x * near, at.z - f.z * near) ?? at;
+    return { id: `visit:${id}`, x: p.x, z: p.z, yaw: Math.atan2(at.x - p.x, at.z - p.z), seat: null, activity: 'talk', res: null };
+  }
+
+  /** Someone is on the way to this agent, and it has not waited too long yet. */
+  private isAwaited(s: AgentSim<T>): boolean {
+    if (!this.animate || s.holdTime >= MAX_HOLD_SECONDS) return false;
+    return this.arr.some((o) => !o.leaving && (o.visit?.target === s.key || o.visitQueue.some((v) => v.target === s.key)));
+  }
+
   private beginLeave(s: AgentSim<T>): void {
+    this.cancelVisits(s);
+    s.held = false;
     s.leaving = true;
     s.leaveTime = 0;
     this.releaseHome(s);
@@ -330,6 +428,9 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
 
   private onAgentChanged(s: AgentSim<T>): void {
     if (s.leaving) return;
+    if (NO_VISITS.has(s.state)) this.cancelVisits(s);
+    s.held = s.state === 'disconnected' && this.isAwaited(s);
+    if (s.state !== 'disconnected') s.holdTime = 0;
     if (s.deskIndex >= 0 || s.state === 'disconnected') this.releaseHome(s);
     const spot = this.desiredSpot(s);
     this.setGoal(s, spot);
@@ -360,7 +461,7 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
     if (!poi) {
       poi =
         POIS.find((p) => p.overflow && !this.isReserved(`poi:${p.id}`)) ??
-        POIS.find((p) => p.seat && p.wander && !this.isReserved(`poi:${p.id}`)) ??
+        POIS.find((p) => p.seat && !p.seat.stand && p.wander && !this.isReserved(`poi:${p.id}`)) ??
         POIS.find((p) => !this.isReserved(`poi:${p.id}`)) ??
         POIS[0];
       s.homeRes = `poi:${poi.id}`;
@@ -392,6 +493,8 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
   }
 
   private desiredSpot(s: AgentSim<T>): Spot {
+    if (s.visit) return s.visit.spot;
+    if (s.held) return { ...this.home(s).seat, activity: 'relax' };
     if (s.state === 'disconnected') return this.exitSpot(s);
     if (s.state === 'available') return this.wanderSpot(s);
     const h = this.home(s);
@@ -427,7 +530,10 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
   }
 
   private wanderSpot(s: AgentSim<T>): Spot {
-    const candidates = POIS.filter((p) => p.wander && p.id !== s.lastPoi && !this.isReserved(`poi:${p.id}`));
+    const free = POIS.filter((p) => p.wander && p.id !== s.lastPoi && !this.isReserved(`poi:${p.id}`));
+    // Idle agents hang out in the break area; the rest of the office is for when it is full.
+    const inBreak = free.filter((p) => p.break);
+    const candidates = inBreak.length > 0 ? inBreak : free;
     const partnerWaiting = (id: string) => {
       const other = id === PING_PONG_POIS[0] ? PING_PONG_POIS[1] : PING_PONG_POIS[0];
       return this.isReserved(`poi:${other}`);
@@ -537,6 +643,7 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
       s.z = spot.seat.z;
       s.sit = 1;
       s.seatY = spot.seat.y;
+      s.seatStand = !!spot.seat.stand;
     } else {
       s.x = spot.x;
       s.z = spot.z;
@@ -556,6 +663,12 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
   /** Non-animated mode: everything snaps; no wandering. */
   private snapStep(s: AgentSim<T>, dt: number): void {
     s.activityTime += dt;
+    if (s.visit || s.held) {
+      this.cancelVisits(s);
+      s.held = false;
+      this.setGoal(s, this.desiredSpot(s));
+    }
+    if (s.departed && !s.leaving) this.beginLeave(s);
     s.fadeTarget = s.leaving ? 0 : s.state === 'disconnected' ? GHOST_OPACITY : 1;
     s.fade = s.fadeTarget;
     s.grey = s.state === 'disconnected' || s.leaving ? 1 : 0;
@@ -577,8 +690,20 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
     s.phaseTime += dt;
     s.activityTime += dt;
 
+    if (s.held || (s.departed && !s.leaving)) {
+      s.holdTime += dt;
+      if (!this.isAwaited(s)) {
+        if (s.departed) this.beginLeave(s);
+        else {
+          s.held = false;
+          this.releaseHome(s);
+          this.setGoal(s, this.desiredSpot(s));
+        }
+      }
+    }
+
     // Fades / greying
-    const ghost = s.state === 'disconnected' || s.leaving;
+    const ghost = (s.state === 'disconnected' && !s.held) || s.leaving;
     s.fadeTarget = s.phase === 'exiting' ? 0 : ghost && s.phase === 'idle' ? GHOST_OPACITY : 1;
     s.fade = approach(s.fade, s.fadeTarget, dt * 1.6);
     s.grey = approach(s.grey, ghost ? 1 : 0, dt * 1.2);
@@ -665,6 +790,7 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
         s.yaw += clamp(angleDelta(s.yaw, spot.yaw), -TURN_RATE * 0.7 * dt, TURN_RATE * 0.7 * dt);
         if (spot.seat) {
           s.seatY = spot.seat.y;
+          s.seatStand = !!spot.seat.stand;
           s.sit = t;
           s.x = s.settleFrom.x + (spot.seat.x - s.settleFrom.x) * t;
           s.z = s.settleFrom.z + (spot.seat.z - s.settleFrom.z) * t;
@@ -692,6 +818,21 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
             s.x += dx * k;
             s.z += dz * k;
           }
+        }
+        if (s.visit) {
+          if (!s.visit.talking) {
+            const host = this.sims.get(s.visit.target);
+            if (!host || host.leaving) {
+              this.nextVisit(s);
+              break;
+            }
+            s.visit.waited += dt;
+            if (Math.hypot(host.x - s.x, host.z - s.z) > TALK_DISTANCE && s.visit.waited < MAX_WAIT_SECONDS) break;
+            s.visit.talking = true;
+          }
+          s.visit.left -= dt;
+          if (s.visit.left <= 0) this.nextVisit(s);
+          break;
         }
         if (s.state === 'available' && spot?.res?.startsWith('poi:')) {
           s.dwellLeft -= dt;
@@ -766,7 +907,8 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
     const err = angleDelta(s.yaw, desiredYaw);
     s.yaw += clamp(err, -TURN_RATE * dt, TURN_RATE * dt);
     const align = Math.max(0.25, Math.cos(Math.min(Math.abs(err), Math.PI / 2)));
-    let maxV = WALK_SPEED * align;
+    // Someone with a visitor on the way hurries to its desk too.
+    let maxV = WALK_SPEED * (this.isAwaited(s) ? VISIT_PACE : s.pace) * align;
     if (arriveSlow) maxV = Math.min(maxV, Math.sqrt(2 * ACCEL * dist) + 0.05);
     s.speed = s.speed < maxV ? Math.min(maxV, s.speed + ACCEL * dt) : Math.max(maxV, s.speed - ACCEL * 1.5 * dt);
     const stepLen = Math.min(dist, s.speed * dt);

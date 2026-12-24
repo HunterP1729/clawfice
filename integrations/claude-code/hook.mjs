@@ -14,6 +14,9 @@
 //     texts NEVER leave this process
 //   - file paths never leave it either: a completed edit sends a hash of the
 //     path, keyed with the local token, so the office can tell "same file"
+//   - commands and their output are only classified here ("tests passed")
+//   - with "shareIdeas": true, lines an agent marks "IDEA:" and the short
+//     summary of agent-to-agent messages are sent too (off by default)
 //
 // Config: $AGENT_OFFICE_HOME/config.json, else <this script dir>/../config.json
 // when installed in <data dir>/bin, else ~/.agent-office-3d/config.json.
@@ -39,6 +42,12 @@ const PROVIDER = 'claude-code';
 const SUBAGENT_TOOLS = new Set(['Agent', 'Task']);
 const FILE_TOOLS = new Set(['Read', 'Edit', 'Write', 'NotebookEdit', 'MultiEdit']);
 const WRITE_TOOLS = new Set(['Edit', 'Write', 'NotebookEdit', 'MultiEdit']);
+
+const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
+const MESSAGE_TOOLS = new Set(['SendMessage', 'SubagentHandback']);
+const DOC_FILE = /\.(md|mdx|markdown|txt|rst|adoc)$/i;
+const MAX_FILE_KEYS = 50;
+const MAX_IDEAS = 5;
 
 const RE_EVENT = /^[A-Za-z]{1,64}$/;
 const RE_ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -88,6 +97,157 @@ export function fileKeyOf(file, cwd, secret) {
   return crypto.createHmac('sha256', secret).update(full).digest('hex').slice(0, 32);
 }
 
+/* ------------------------- checks (tests, build...) ------------------------- */
+
+/** Optional launcher before a tool: "npx ", "uv run ", "pnpm exec "... */
+const LAUNCHER = '(?:(?:npx|bunx|pnpm|yarn|bun|uv|poetry|pipenv|bundle)\\s+(?:(?:exec|run|dlx|x)\\s+)?(?:-\\S+\\s+)*)?';
+/** "npm run ", "pnpm ", "yarn -s "... */
+const SCRIPT = '(?:npm|pnpm|yarn|bun)(?:\\.cmd)?\\s+(?:-\\S+\\s+)*(?:run\\s+|run-script\\s+)?';
+const END = '(?=\\s|$)';
+const anyOf = (...sources) => new RegExp(`^(?:${sources.join('|')})`);
+const CHECKS = [
+  [
+    'test',
+    anyOf(
+      `${SCRIPT}(?:test|t)(?::[\\w:-]+)?${END}`,
+      `${LAUNCHER}(?:vitest|jest|mocha|ava|pytest|rspec|phpunit|ctest|tox|nox|playwright test|cypress run)${END}`,
+      `(?:cargo|go|dotnet|deno|swift|mix|flutter|dart)\\s+test${END}`,
+      'cargo\\s+nextest',
+      `node\\s+(?:\\S+\\s+)*--test${END}`,
+      '(?:python3?|py)\\s+(?:-\\S+\\s+)*-m\\s+(?:pytest|unittest)',
+      `make\\s+(?:test|check)${END}`,
+      `(?:\\./)?(?:mvnw?|gradlew?)(?:\\.bat|\\.cmd)?\\s+(?:\\S+\\s+)*(?:\\S+:)?(?:test|verify|check)${END}`,
+    ),
+  ],
+  ['typecheck', anyOf(`${SCRIPT}(?:typecheck|type-check|tsc)${END}`, `${LAUNCHER}(?:tsc|vue-tsc|mypy|pyright)${END}`, `cargo\\s+check${END}`)],
+  ['lint', anyOf(`${SCRIPT}lint(?::[\\w:-]+)?${END}`, `${LAUNCHER}(?:eslint|ruff|flake8|biome|golangci-lint|rubocop)${END}`, 'cargo\\s+clippy')],
+  ['build', anyOf(`${SCRIPT}build(?::[\\w:-]+)?${END}`, `(?:cargo|go|dotnet|swift|flutter)\\s+build${END}`, 'make(?:\\s+(?:all|build))?$')],
+];
+/** Lists or describes tests instead of running them. */
+const NOT_A_RUN = /\s(?:--help|-h|--version|--list(?:-?tests)?|--collect-only|--no-run)(?=[\s=]|$)/i;
+
+/**
+ * Which check a shell command runs, and whether its exit code reflects that check:
+ * `npm test | tail` and `npm test; echo ok` run tests but always look successful.
+ *
+ * @param {unknown} command
+ * @param {string[]} [testCommands] extra commands the user counts as tests
+ */
+export function classifyCommand(command, testCommands = []) {
+  if (typeof command !== 'string') return null;
+  const text = command
+    .slice(0, 20_000)
+    .replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2(?=\s|$)/g, ' ') // heredoc bodies
+    .replace(/\\\r?\n/g, ' ') // line continuations
+    .replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, (q) => (/[\s;|&]/.test(q) ? 'QUOTED' : q.slice(1, -1)))
+    .replace(/\d?>&\d|&?\d?>>?\s*[^\s;|&]+/g, ' '); // redirections
+  const pipefail = /set\s+-\w*o\s+pipefail/.test(text);
+  const parts = text.split(/(&&|\|\||[;|&\n])/);
+  let found = null;
+  for (let i = 0; i < parts.length; i += 2) {
+    const segment = parts[i].trim().replace(/^(?:(?:\w+=\S*|time|env|command|sudo|cross-env)\s+)*/, '');
+    if (!segment || NOT_A_RUN.test(segment)) continue;
+    const custom = testCommands.some((c) => typeof c === 'string' && c.trim() !== '' && `${segment} `.startsWith(`${c.trim()} `));
+    const kind = custom ? 'test' : CHECKS.find(([, re]) => re.test(segment))?.[0];
+    // Tests win over the lint/build that often runs in the same line.
+    if (!kind || (found && (kind !== 'test' || found.kind === 'test'))) continue;
+    const operators = [];
+    for (let j = i + 1; j < parts.length; j += 2) if (parts[j] === '&' || parts[j + 1].trim()) operators.push(parts[j]);
+    found = {
+      kind,
+      trusted: operators.every((op) => op === '&&' || (pipefail && op === '|')),
+      last: operators.length === 0,
+    };
+  }
+  return found;
+}
+
+/** Outcome according to a test runner's own summary, or null when there is none. */
+export function readTestSummary(output) {
+  if (typeof output !== 'string') return null;
+  // eslint-disable-next-line no-control-regex
+  const tail = output.slice(-20_000).replace(/\u001b\[[0-9;]*m/g, '');
+  const failed = [
+    /\b[1-9]\d*\s+(?:failed|failing|failures?)\b/i,
+    /\b(?:failures?|failed|errors?)\s*[:=]\s*[1-9]/i,
+    /^\S?\s*fail\s+[1-9]/im,
+    /^\s*(?:---\s+)?FAIL(?:ED)?\b/m,
+    /test result: FAILED/,
+  ];
+  if (failed.some((re) => re.test(tail))) return 'failed';
+  const passed = [
+    /\b[1-9]\d*\s+(?:passed|passing)\b/i,
+    /\bpass(?:ed)?\s*[:=]\s*[1-9]/i,
+    /^\S?\s*pass\s+[1-9]/im,
+    /test result: ok/,
+    /^ok\s+\S+/m,
+    /^OK\b/m,
+  ];
+  return passed.some((re) => re.test(tail)) ? 'passed' : null;
+}
+
+/** {kind, result} of a finished shell call, or null when it checked nothing. */
+function classifyCheck(raw, testCommands) {
+  const cmd = classifyCommand(raw.tool_input.command, testCommands);
+  if (!cmd || raw.is_interrupt === true) return null;
+  const { kind } = cmd;
+  const res = isPlainObject(raw.tool_response) ? raw.tool_response : {};
+  if (raw.tool_input.run_in_background === true || res.backgroundTaskId || res.interrupted === true) return { kind, result: 'unclear' };
+  if (raw.hook_event_name === 'PostToolUseFailure') {
+    const summary = kind === 'test' ? readTestSummary(raw.error) : null;
+    return { kind, result: summary ?? (cmd.last ? 'failed' : 'unclear') };
+  }
+  if (cmd.trusted) return { kind, result: 'passed' };
+  const summary = kind === 'test' ? readTestSummary(`${res.stdout ?? ''}\n${res.stderr ?? ''}`) : null;
+  return { kind, result: summary ?? 'unclear' };
+}
+
+/** Paths a completed tool call changed, as reported by Claude Code (used here, never sent). */
+function changedFiles(toolName, raw) {
+  if (WRITE_TOOLS.has(toolName)) return [raw.tool_input.file_path ?? raw.tool_input.notebook_path];
+  const diff = SHELL_TOOLS.has(toolName) && isPlainObject(raw.tool_response) ? raw.tool_response.bashEditDiff : null;
+  if (!isPlainObject(diff)) return [];
+  return [diff.changedFiles, diff.createdFiles, diff.deletedFiles].flatMap((l) => (Array.isArray(l) ? l : []));
+}
+
+/** Lines the agent deliberately marked as ideas: "IDEA: cache the price list". */
+export function extractIdeas(text) {
+  if (typeof text !== 'string') return [];
+  const ideas = [];
+  for (const m of text.slice(-100_000).matchAll(/^[ \t]*(?:[-*>][ \t]+)?\*{0,2}IDEA\*{0,2}:\*{0,2}[ \t]*(\S.*)$/gm)) {
+    const idea = cleanString(m[1].replaceAll('**', ''), 140);
+    if (idea) ideas.push(idea);
+    if (ideas.length >= MAX_IDEAS) break;
+  }
+  return ideas;
+}
+
+/** Fields of a completed tool call: changed files, launched agent, message recipient. */
+function completedToolDetail(toolName, raw, options) {
+  const input = raw.tool_input;
+  /** @type {Record<string, unknown>} */
+  const detail = {};
+  const files = changedFiles(toolName, raw).filter((f) => typeof f === 'string' && f);
+  if (files.length > 0) {
+    detail.edited = files.every((f) => DOC_FILE.test(f)) ? 'docs' : 'code';
+    const keys = files.slice(0, MAX_FILE_KEYS).flatMap((f) => fileKeyOf(f, raw.cwd, options.fileKeySecret) ?? []);
+    if (keys.length > 0) detail.file_keys = [...new Set(keys)];
+  }
+  if (SUBAGENT_TOOLS.has(toolName) && isPlainObject(raw.tool_response)) {
+    const launched = matching(raw.tool_response.agentId, RE_ID);
+    const name = matching(input.name, RE_ID);
+    if (launched && name) Object.assign(detail, { launched_id: launched, agent_name: name });
+  }
+  if (toolName === 'SubagentHandback') detail.to = 'main';
+  if (toolName === 'SendMessage') {
+    const to = matching(input.to, RE_ID);
+    const summary = options.shareIdeas === true ? cleanString(input.summary, 100) : undefined;
+    if (to) detail.to = to;
+    if (to && summary) detail.summary = summary;
+  }
+  return detail;
+}
+
 /**
  * Coarse, local classification of a tool failure. The raw error text is only
  * inspected here and never forwarded.
@@ -113,7 +273,7 @@ export function classifyToolError(error, isInterrupt) {
  * Anything not explicitly listed here is dropped.
  *
  * @param {unknown} raw  hook event JSON from Claude Code
- * @param {{ shareFileNames?: boolean, fileKeySecret?: string }} [options]
+ * @param {{ shareFileNames?: boolean, fileKeySecret?: string, shareIdeas?: boolean, testCommands?: string[] }} [options]
  * @returns {Record<string, unknown> | null} null when the input is not a usable hook event
  */
 export function sanitizePayload(raw, options = {}) {
@@ -151,8 +311,8 @@ export function sanitizePayload(raw, options = {}) {
 
   if (toolName && isPlainObject(raw.tool_input)) {
     const input = raw.tool_input;
-    /** @type {Record<string, string>} */
-    const detail = {};
+    /** @type {Record<string, unknown>} */
+    const detail = event === 'PostToolUse' ? completedToolDetail(toolName, raw, options) : {};
     if (SUBAGENT_TOOLS.has(toolName)) {
       const description = cleanString(input.description, 100);
       const subagentType = cleanString(input.subagent_type, 64);
@@ -162,11 +322,19 @@ export function sanitizePayload(raw, options = {}) {
       const file = fileBasename(input.file_path ?? input.notebook_path);
       if (file) detail.file = file;
     }
-    if (event === 'PostToolUse' && WRITE_TOOLS.has(toolName)) {
-      const key = fileKeyOf(input.file_path ?? input.notebook_path, raw.cwd, options.fileKeySecret);
-      if (key) detail.file_key = key;
+    if ((event === 'PostToolUse' || event === 'PostToolUseFailure') && SHELL_TOOLS.has(toolName)) {
+      const check = classifyCheck(raw, options.testCommands);
+      if (check) detail.check = check;
     }
     if (Object.keys(detail).length > 0) out.tool_detail = detail;
+  }
+
+  if (options.shareIdeas === true) {
+    let text;
+    if (event === 'Stop' || event === 'SubagentStop') text = raw.last_assistant_message;
+    else if (event === 'PostToolUse' && MESSAGE_TOOLS.has(toolName)) text = raw.tool_input?.message;
+    const ideas = extractIdeas(text);
+    if (ideas.length > 0) out.ideas = ideas;
   }
 
   return out;
@@ -206,7 +374,14 @@ function loadConfig() {
     let port = Number.isInteger(cfg.port) && cfg.port > 0 && cfg.port < 65536 ? cfg.port : 4317;
     const envPort = Number(process.env.AGENT_OFFICE_PORT);
     if (Number.isInteger(envPort) && envPort > 0 && envPort < 65536) port = envPort;
-    return { port, token: cfg.token, shareFileNames: cfg.shareFileNames === true, collisionRadar: cfg.collisionRadar !== false };
+    return {
+      port,
+      token: cfg.token,
+      shareFileNames: cfg.shareFileNames === true,
+      collisionRadar: cfg.collisionRadar !== false,
+      shareIdeas: cfg.shareIdeas === true,
+      testCommands: Array.isArray(cfg.testCommands) ? cfg.testCommands : [],
+    };
   }
   return null;
 }
@@ -285,6 +460,8 @@ function post(port, token, envelope) {
 
 async function main() {
   if (process.env.AGENT_OFFICE_DISABLED === '1') return debug('disabled via AGENT_OFFICE_DISABLED=1');
+  // Taken first: the order of edits and tests matters, and reading stdin takes time.
+  const ts = Date.now();
   const text = await readStdin();
   if (!text || !text.trim()) return debug('empty or oversized stdin');
   let raw;
@@ -298,9 +475,11 @@ async function main() {
   const payload = sanitizePayload(raw, {
     shareFileNames: cfg.shareFileNames,
     fileKeySecret: cfg.collisionRadar ? cfg.token : undefined,
+    shareIdeas: cfg.shareIdeas,
+    testCommands: cfg.testCommands,
   });
   if (!payload) return debug('not a recognizable hook event');
-  await post(cfg.port, cfg.token, { v: 1, source: 'hook', ts: Date.now(), payload });
+  await post(cfg.port, cfg.token, { v: 1, source: 'hook', ts, payload });
 }
 
 function isMainModule() {

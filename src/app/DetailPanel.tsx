@@ -6,6 +6,7 @@ import { activityText, formatAgo, formatClock, formatElapsed, labelFor, reasonLa
 import { useNow, useRestoreFocus, useStaleLive } from './hooks.ts';
 import { lookupMessage } from './messages.ts';
 import { IconClose, IconFocus, IconFollow } from './icons.tsx';
+import { ReceiptDetails } from './ReceiptTag.tsx';
 import { Avatar, CopyButton, cx, StaleHint, StateBadge, StateDot, Tag } from './ui.tsx';
 
 export function DetailPanel({ onClose }: { onClose: () => void }) {
@@ -158,6 +159,12 @@ export function DetailPanel({ onClose }: { onClose: () => void }) {
           <Field label={t('app.detail.task')}>
             <span className={agent.currentTask ? 'text-ink-100' : 'text-ink-400'}>{agent.currentTask ?? t('app.detail.none')}</span>
           </Field>
+
+          {agent.receipt && (
+            <Field label={t('app.detail.proof')}>
+              <ReceiptDetails receipt={agent.receipt} />
+            </Field>
+          )}
 
           <Field label={t('app.detail.tool')}>
             {agent.currentTool ? (

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Proof of done**: a finished agent gets a green tick only when tests passed after its last code
+  change. A folder on its desk, the sidebar and the detail panel show the verdict and its evidence.
+  `testCommands` adds your own test commands.
+- **Walking orchestrator**: briefings, messages and reports between a session and its subagents are
+  acted out at the subagent's desk, with a speech bubble.
+- **Idea hologram** and *Ideas* tab for lines agents mark with `IDEA:` (opt-in, `shareIdeas`).
+- **Break area**: agents without work gather in the front-left corner, with couches, a snack bar,
+  ping-pong, arcades and a hamster wheel. They use the rest of the office only when it is full.
 - **Collision radar**: a red link between agents that changed the same file in the last 15 minutes,
   a sidebar alert and an activity entry. The hook identifies files by a keyed hash, never a path;
   `"collisionRadar": false` turns it off. Run `npm run hooks:install` again to update the hook.

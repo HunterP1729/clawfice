@@ -11,24 +11,10 @@ import { LEFT_WALL, PLACES } from '../layout.ts';
 import { plannedMaps } from '../maps/index.ts';
 import { BRAND, PALETTE } from '../materials.ts';
 import { ROADMAP } from '../roadmap.ts';
-import { canvasTexture, MONO, SANS } from '../textures.ts';
+import { canvasTexture, MONO, SANS, wrapText } from '../textures.ts';
 
 const TEX_W = 1024;
 const TEX_H = 704;
-
-function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
-  const lines: string[] = [];
-  let line = '';
-  for (const word of text.split(' ')) {
-    const next = line ? `${line} ${word}` : word;
-    if (ctx.measureText(next).width > maxW && line) {
-      lines.push(line);
-      line = word;
-    } else line = next;
-  }
-  if (line) lines.push(line);
-  return lines;
-}
 
 /** Board text for a locale (exported for tests). */
 export function roadmapLines(locale: Locale): { text: string; credit?: string }[] {
@@ -70,7 +56,7 @@ function roadmapTexture(locale: Locale): THREE.CanvasTexture {
         ctx.strokeRect(60, y - 30, 32, 32);
         ctx.font = `600 38px ${SANS}`;
         ctx.fillStyle = '#eef1ee';
-        const rows = wrap(ctx, line.text, w - 180);
+        const rows = wrapText(ctx, line.text, w - 180);
         rows.forEach((r, i) => ctx.fillText(r, 116, y + i * 46));
         y += rows.length * 46;
         if (line.credit) {

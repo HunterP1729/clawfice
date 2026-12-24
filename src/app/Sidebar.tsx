@@ -6,11 +6,14 @@ import { CollisionAlerts } from './CollisionAlerts.tsx';
 import { activityText, formatAgo, formatClock, shortSession } from './format.ts';
 import { activityMatches, filterOptions, groupAgents } from './grouping.ts';
 import { trapTabKey, useNow, useRestoreFocus, useStaleLive } from './hooks.ts';
+import { IdeasTab } from './IdeasTab.tsx';
 import { lookupMessage } from './messages.ts';
-import { IconClose, IconList, IconUsers } from './icons.tsx';
+import { IconClose, IconIdea, IconList, IconUsers } from './icons.tsx';
+import { ReceiptTag } from './ReceiptTag.tsx';
 import { Avatar, CommandLine, cx, StaleHint, StateBadge, Tag } from './ui.tsx';
 
-type Tab = 'agents' | 'activity';
+type Tab = 'agents' | 'activity' | 'ideas';
+const TABS: readonly Tab[] = ['agents', 'activity', 'ideas'];
 
 /** Drawer mode: delay before closing after a click, so a double click (follow) can still land. */
 const DOUBLE_CLICK_MS = 300;
@@ -59,6 +62,7 @@ export function Sidebar({ mode, open, docked, onClose }: SidebarProps) {
         <div role="tablist" aria-label={t('app.sidebar.label')} className="flex flex-1 gap-1">
           <TabButton id="agents" current={tab} onSelect={setTab} icon={<IconUsers size={14} />} label={t('app.tabs.agents')} />
           <TabButton id="activity" current={tab} onSelect={setTab} icon={<IconList size={14} />} label={t('app.tabs.activity')} />
+          <TabButton id="ideas" current={tab} onSelect={setTab} icon={<IconIdea size={14} />} label={t('app.tabs.ideas')} />
         </div>
         {!docked && (
           <button
@@ -80,7 +84,9 @@ export function Sidebar({ mode, open, docked, onClose }: SidebarProps) {
         aria-labelledby={`office-tabbtn-${tab}`}
         className={cx('min-h-0 flex-1 overflow-y-auto overscroll-contain', stale && 'opacity-60 saturate-50')}
       >
-        {tab === 'agents' ? <AgentsTab mode={mode} onPicked={docked ? undefined : onClose} /> : <ActivityTab mode={mode} onPicked={docked ? undefined : onClose} />}
+        {tab === 'agents' && <AgentsTab mode={mode} onPicked={docked ? undefined : onClose} />}
+        {tab === 'activity' && <ActivityTab mode={mode} onPicked={docked ? undefined : onClose} />}
+        {tab === 'ideas' && <IdeasTab mode={mode} onPicked={docked ? undefined : onClose} />}
       </div>
     </aside>
   );
@@ -109,13 +115,14 @@ function TabButton({ id, current, onSelect, icon, label }: { id: Tab; current: T
         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
           e.preventDefault();
           e.stopPropagation();
-          const next: Tab = id === 'agents' ? 'activity' : 'agents';
+          const step = e.key === 'ArrowRight' ? 1 : TABS.length - 1;
+          const next = TABS[(TABS.indexOf(id) + step) % TABS.length];
           onSelect(next);
           document.getElementById(`office-tabbtn-${next}`)?.focus();
         }
       }}
       className={cx(
-        '-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition-colors',
+        '-mb-px inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-sm transition-colors',
         on ? 'border-brand text-ink-100' : 'border-transparent text-ink-400 hover:text-ink-200',
       )}
     >
@@ -246,6 +253,7 @@ function AgentRow({ agent, now, nested = false, onPicked }: { agent: AgentSnapsh
   const t = useT();
   const selected = useOfficeStore((s) => s.selectedKey === agent.key);
   const following = useOfficeStore((s) => s.followKey === agent.key);
+  const orchestrating = useOfficeStore((s) => agent.kind === 'main' && Object.values(s.agents).some((a) => a.parentKey === agent.key));
   const select = useOfficeStore((s) => s.select);
   const follow = useOfficeStore((s) => s.follow);
   const hover = useOfficeStore((s) => s.hover);
@@ -302,6 +310,7 @@ function AgentRow({ agent, now, nested = false, onPicked }: { agent: AgentSnapsh
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span className={cx('truncate text-sm font-medium', gone ? 'text-ink-400' : 'text-ink-100')}>{agent.name}</span>
+          {orchestrating && <Tag tone="brand">{t('app.agents.orchestrator')}</Tag>}
           {following && <Tag tone="brand">{t('app.agents.following')}</Tag>}
           <span className="ml-auto shrink-0">
             <StateBadge state={agent.state} />
@@ -323,6 +332,7 @@ function AgentRow({ agent, now, nested = false, onPicked }: { agent: AgentSnapsh
             {formatAgo(t, agent.lastEventAt, now)}
           </span>
         </span>
+        {agent.receipt && agent.receipt.status !== 'no-changes' && <ReceiptTag receipt={agent.receipt} className="mt-0.5 block" />}
       </span>
     </button>
   );

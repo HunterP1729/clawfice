@@ -17,7 +17,7 @@ const WORKSPACE_RUGS = DESK_CLUSTERS.map((c) => {
   return { x: (minX + maxX) / 2, z: c.cz, w: maxX - minX, d: 3.8 };
 });
 
-/** Wood floor + zone overlays (kitchen tiles, meeting carpet, rugs). Receives shadows. */
+/** Wood floor + zone overlays (kitchen tiles, meeting carpet, break area, rugs). Receives shadows. */
 export function Floor({ onEmptyClick }: FloorProps) {
   const tex = useMemo(
     () => ({ wood: woodFloorTexture(), tile: tileTexture(), carpet: carpetTexture(), rug: loungeRugTexture(), mat: doorMatTexture(), work: workspaceRugTexture() }),
@@ -27,6 +27,7 @@ export function Floor({ onEmptyClick }: FloorProps) {
   const d = FLOOR.maxZ - FLOOR.minZ;
   const k = PLACES.kitchenFloor;
   const m = PLACES.meetingFloor;
+  const br = PLACES.breakFloor;
   const r = PLACES.loungeRug;
   const dm = PLACES.doorMat;
 
@@ -49,6 +50,10 @@ export function Floor({ onEmptyClick }: FloorProps) {
       <mesh rotation={ROT} position={[(m.minX + m.maxX) / 2, 0.003, (m.minZ + m.maxZ) / 2]} receiveShadow>
         <planeGeometry args={[m.maxX - m.minX, m.maxZ - m.minZ]} />
         <meshStandardMaterial map={tex.carpet} roughness={0.98} polygonOffset polygonOffsetFactor={-1} />
+      </mesh>
+      <mesh rotation={ROT} position={[(br.minX + br.maxX) / 2, 0.003, (br.minZ + br.maxZ) / 2]} receiveShadow>
+        <planeGeometry args={[br.maxX - br.minX, br.maxZ - br.minZ]} />
+        <meshStandardMaterial color="#93685a" roughness={0.98} polygonOffset polygonOffsetFactor={-1} />
       </mesh>
       <mesh rotation={ROT} position={[r.x, 0.008, r.z]} receiveShadow>
         <planeGeometry args={[r.w, r.d]} />

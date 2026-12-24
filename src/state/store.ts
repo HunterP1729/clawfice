@@ -5,7 +5,7 @@
  *  - the app shell (src/app/*): reads everything, dispatches UI actions
  */
 import { create } from 'zustand';
-import type { ActivityEntry, AgentSnapshot, Collision, OfficeSnapshot, ProviderId } from '../../shared/protocol.ts';
+import type { ActivityEntry, AgentSnapshot, Collision, Idea, OfficeSnapshot, ProviderId, Talk } from '../../shared/protocol.ts';
 
 export type DataMode = 'live' | 'demo';
 export type ConnectionStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'offline';
@@ -89,6 +89,10 @@ export interface OfficeStore {
   activity: ActivityEntry[];
   /** Files that several agents changed recently, newest first. */
   collisions: Collision[];
+  /** Recent agent-to-agent talk, oldest first (drives the walking orchestrator). */
+  talks: Talk[];
+  /** Idea board, newest first. */
+  ideas: Idea[];
   selectedKey: string | null;
   followKey: string | null;
   hoveredKey: string | null;
@@ -114,6 +118,8 @@ export interface OfficeStore {
   removeAgent: (key: string) => void;
   pushActivity: (entry: ActivityEntry) => void;
   setCollisions: (collisions: Collision[]) => void;
+  pushTalk: (talk: Talk) => void;
+  pushIdea: (idea: Idea) => void;
   clearAll: () => void;
 
   // UI actions
@@ -136,6 +142,8 @@ export interface OfficeStore {
 }
 
 const MAX_ACTIVITY = 300;
+const MAX_TALKS = 30;
+const MAX_IDEAS = 30;
 const SETTINGS_KEY = 'agent-office-3d:settings:v1';
 
 function detectLocale(): Locale {
@@ -210,6 +218,8 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
   agents: {},
   activity: [],
   collisions: [],
+  talks: [],
+  ideas: [],
   selectedKey: null,
   followKey: null,
   hoveredKey: null,
@@ -235,6 +245,8 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
         agents,
         activity: snapshot.activity.slice(0, MAX_ACTIVITY),
         collisions: snapshot.collisions ?? [],
+        talks: [],
+        ideas: snapshot.ideas ?? [],
         selectedKey: selectedKey && agents[selectedKey] ? selectedKey : null,
         followKey: followKey && agents[followKey] ? followKey : null,
         nearbyKey: nearbyKey && agents[nearbyKey] ? nearbyKey : null,
@@ -270,6 +282,8 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
     }),
 
   setCollisions: (collisions) => set({ collisions }),
+  pushTalk: (talk) => set((s) => ({ talks: [...s.talks, talk].slice(-MAX_TALKS) })),
+  pushIdea: (idea) => set((s) => (s.ideas.some((i) => i.id === idea.id) ? {} : { ideas: [idea, ...s.ideas].slice(0, MAX_IDEAS) })),
 
   // Filters refer to projects/sessions of the previous source, so they are reset too.
   clearAll: () =>
@@ -277,6 +291,8 @@ export const useOfficeStore = create<OfficeStore>()((set, get) => ({
       agents: {},
       activity: [],
       collisions: [],
+      talks: [],
+      ideas: [],
       selectedKey: null,
       followKey: null,
       hoveredKey: null,

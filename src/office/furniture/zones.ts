@@ -11,6 +11,13 @@ import { officeChair } from './workspace.ts';
 
 const P = PLACES;
 
+function stool(kit: Kit, s: { x: number; z: number }, color: string): void {
+  kit.cyl('satin', PALETTE.graphite, 0.18, 0.2, 0.025, s.x, 0.012, s.z, { seg: 16, cast: false });
+  kit.cyl('metal', PALETTE.metal, 0.022, 0.022, 0.62, s.x, 0.32, s.z, { seg: 8 });
+  kit.torus('metal', PALETTE.metal, 0.15, 0.01, s.x, 0.3, s.z, { rx: Math.PI / 2, cast: false, detail: true });
+  kit.cyl('fabric', color, 0.2, 0.19, 0.07, s.x, 0.63, s.z, { seg: 16 });
+}
+
 /* --------------------------------- Lounge --------------------------------- */
 
 function sofa(kit: Kit): void {
@@ -169,12 +176,7 @@ function buildKitchen(kit: Kit): void {
   kit.rbox('satin', PALETTE.oakLight, is.w + 0.12, 0.05, is.d + 0.14, 0.015, is.x, is.h - 0.025, is.z);
   kit.cyl('ceramic', PALETTE.blush, 0.04, 0.04, 0.09, is.x - 0.5, is.h + 0.045, is.z - 0.1, { seg: 12, detail: true });
   kit.cyl('ceramic', PALETTE.cream, 0.04, 0.04, 0.09, is.x + 0.6, is.h + 0.045, is.z + 0.05, { seg: 12, detail: true });
-  for (const s of P.stools) {
-    kit.cyl('satin', PALETTE.graphite, 0.18, 0.2, 0.025, s.x, 0.012, s.z, { seg: 16, cast: false });
-    kit.cyl('metal', PALETTE.metal, 0.022, 0.022, 0.62, s.x, 0.32, s.z, { seg: 8 });
-    kit.torus('metal', PALETTE.metal, 0.15, 0.01, s.x, 0.3, s.z, { rx: Math.PI / 2, cast: false, detail: true });
-    kit.cyl('fabric', PALETTE.teal, 0.2, 0.19, 0.07, s.x, 0.63, s.z, { seg: 16 });
-  }
+  for (const s of P.stools) stool(kit, s, PALETTE.teal);
   // water cooler
   const w = P.waterCooler;
   kit.rbox('satin', PALETTE.plasticWhite, 0.38, 1.0, 0.36, 0.03, w.x, 0.5, w.z);
@@ -362,6 +364,42 @@ function coatRack(kit: Kit): void {
   kit.sphere('fabric', PALETTE.terracotta, 0.12, 0.07, 0.12, c.x - 0.08, 1.83, c.z + 0.04, { seg: 12, detail: true });
 }
 
+/** Coffee and snacks for the break area. The machine and the treats face the front (+z). */
+function snackBar(kit: Kit): void {
+  const b = P.snackBar;
+  const front = b.z + b.d / 2;
+  kit.rbox('satin', PALETTE.tealDark, b.w - 0.1, b.h - 0.05, b.d - 0.08, 0.02, b.x, (b.h - 0.05) / 2, b.z);
+  kit.rbox('satin', PALETTE.oakLight, b.w, 0.05, b.d, 0.015, b.x, b.h - 0.025, b.z);
+  for (let i = 0; i < 4; i++) {
+    const x = b.x - b.w / 2 + 0.05 + (i + 0.5) * ((b.w - 0.1) / 4);
+    kit.box('satin', i % 2 ? PALETTE.mustard : PALETTE.cream, (b.w - 0.1) / 4 - 0.05, b.h - 0.22, 0.012, x, b.h / 2 - 0.02, front - 0.036, { cast: false });
+  }
+  // espresso machine
+  const mx = b.x - 0.9;
+  kit.rbox('satin', PALETTE.terracotta, 0.56, 0.42, 0.36, 0.04, mx, b.h + 0.21, b.z - 0.06);
+  kit.box('satin', PALETTE.charcoal, 0.44, 0.16, 0.02, mx, b.h + 0.15, b.z + 0.125, { cast: false });
+  kit.box('metal', PALETTE.chrome, 0.5, 0.025, 0.2, mx, b.h + 0.015, b.z + 0.18, { cast: false });
+  for (const s of [-0.1, 0.1]) {
+    kit.cyl('metal', PALETTE.chrome, 0.025, 0.025, 0.06, mx + s, b.h + 0.2, b.z + 0.17, { seg: 10, cast: false });
+    kit.cyl('ceramic', PALETTE.cream, 0.035, 0.028, 0.06, mx + s, b.h + 0.06, b.z + 0.18, { seg: 12, cast: false });
+  }
+  kit.box('glow', '#77DD77', 0.03, 0.03, 0.01, mx + 0.2, b.h + 0.34, b.z + 0.125, { cast: false });
+  // cookie jar, doughnuts, fruit
+  kit.cyl('gloss', '#d9e6e1', 0.1, 0.1, 0.24, b.x - 0.2, b.h + 0.12, b.z, { seg: 16 });
+  kit.cyl('satin', PALETTE.walnut, 0.08, 0.08, 0.04, b.x - 0.2, b.h + 0.26, b.z, { seg: 16 });
+  kit.cyl('ceramic', PALETTE.plasticWhite, 0.24, 0.2, 0.03, b.x + 0.4, b.h + 0.015, b.z, { seg: 22 });
+  const icing = ['#ff9ec7', '#8a5a3a', '#ffd166', '#ff9ec7', '#f4e6d0'];
+  icing.forEach((c, i) => {
+    const a = (i / icing.length) * Math.PI * 2;
+    kit.torus('gloss', c, 0.055, 0.028, b.x + 0.4 + Math.cos(a) * 0.13, b.h + 0.055, b.z + Math.sin(a) * 0.13, { rx: Math.PI / 2 });
+  });
+  kit.sphere('ceramic', PALETTE.teal, 0.19, 0.08, 0.19, b.x + 1.1, b.h + 0.05, b.z, { seg: 16 });
+  kit.sphere('satin', '#f29a3a', 0.065, 0.065, 0.065, b.x + 1.05, b.h + 0.14, b.z + 0.04, { seg: 10 });
+  kit.sphere('satin', '#e0473f', 0.065, 0.065, 0.065, b.x + 1.17, b.h + 0.14, b.z, { seg: 10 });
+  kit.sphere('satin', '#8ccf5f', 0.065, 0.065, 0.065, b.x + 1.08, b.h + 0.14, b.z - 0.08, { seg: 10 });
+  for (const s of P.snackStools) stool(kit, s, PALETTE.mustard);
+}
+
 function pingPong(kit: Kit): void {
   const t = P.pingPong;
   const y = 0.76;
@@ -411,7 +449,7 @@ function wallFrames(kit: Kit): void {
 
 /** Posters: u is x on the back wall / z on the left wall. */
 export const POSTERS: { wall: 'back' | 'left'; u: number; y: number; w: number; h: number; variant: number }[] = [
-  { wall: 'left', u: 7.7, y: 1.7, w: 0.75, h: 1.03, variant: 0 },
+  { wall: 'back', u: -7.2, y: 1.7, w: 0.75, h: 1.03, variant: 0 },
   { wall: 'back', u: 6.4, y: 2.0, w: 0.55, h: 0.75, variant: 2 },
   { wall: 'back', u: -12.3, y: 1.7, w: 0.6, h: 0.82, variant: 1 },
 ];
@@ -425,6 +463,7 @@ export function buildZones(kit: Kit): void {
   credenza(kit);
   coatRack(kit);
   pingPong(kit);
+  snackBar(kit);
   cafe(kit);
   buildFrontArea(kit);
   hangingLamps(kit);

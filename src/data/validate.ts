@@ -6,13 +6,17 @@
  */
 import {
   AGENT_STATES,
+  RECEIPT_STATUSES,
   type ActivityEntry,
   type ActivityLevel,
   type AgentSnapshot,
   type Collision,
+  type Idea,
   type OfficeSnapshot,
   type ProviderId,
+  type Receipt,
   type ServerMessage,
+  type Talk,
 } from '../../shared/protocol.ts';
 
 type Obj = Record<string, unknown>;
@@ -64,6 +68,51 @@ export function sanitizeActivity(raw: unknown): ActivityEntry | null {
   };
 }
 
+const CHECK_KINDS: readonly unknown[] = ['test', 'typecheck', 'lint', 'build'];
+const CHECK_RESULTS: readonly unknown[] = ['passed', 'failed', 'unclear'];
+
+function sanitizeReceipt(raw: unknown): Receipt | undefined {
+  if (!isObj(raw) || !RECEIPT_STATUSES.includes(raw.status as Receipt['status'])) return undefined;
+  const checks = (Array.isArray(raw.checks) ? raw.checks : []).filter(
+    (c): c is Receipt['checks'][number] => isObj(c) && CHECK_KINDS.includes(c.kind) && CHECK_RESULTS.includes(c.result) && num(c.ts) !== undefined,
+  );
+  return {
+    status: raw.status as Receipt['status'],
+    ts: num(raw.ts) ?? 0,
+    files: num(raw.files),
+    checks: checks.map((c) => ({ kind: c.kind, result: c.result, ts: c.ts, stale: c.stale === true })),
+  };
+}
+
+export function sanitizeTalk(raw: unknown): Talk | null {
+  if (!isObj(raw)) return null;
+  const id = str(raw.id);
+  const fromKey = str(raw.fromKey);
+  const toKey = str(raw.toKey);
+  const ts = num(raw.ts);
+  if (!id || !fromKey || !toKey || ts === undefined) return null;
+  if (raw.kind !== 'brief' && raw.kind !== 'message' && raw.kind !== 'report') return null;
+  return { id, ts, kind: raw.kind, fromKey, toKey, text: str(raw.text) };
+}
+
+export function sanitizeIdea(raw: unknown): Idea | null {
+  if (!isObj(raw)) return null;
+  const id = str(raw.id);
+  const text = str(raw.text);
+  const ts = num(raw.ts);
+  if (!id || !text || ts === undefined) return null;
+  return {
+    id,
+    ts,
+    text,
+    agentKey: str(raw.agentKey) ?? '',
+    agentName: str(raw.agentName) ?? '?',
+    color: HEX_COLOR.test(str(raw.color) ?? '') ? (raw.color as string) : '#77DD77',
+    projectName: str(raw.projectName),
+    simulated: raw.simulated === true ? true : undefined,
+  };
+}
+
 export function sanitizeAgent(raw: unknown): AgentSnapshot | null {
   if (!isObj(raw)) return null;
   const key = str(raw.key);
@@ -105,6 +154,7 @@ export function sanitizeAgent(raw: unknown): AgentSnapshot | null {
     errorCount: num(raw.errorCount) ?? 0,
     toolErrorUntil: num(raw.toolErrorUntil),
     lastError,
+    receipt: sanitizeReceipt(raw.receipt),
     recent,
     simulated: raw.simulated === true,
   };
@@ -130,6 +180,7 @@ export function sanitizeSnapshot(raw: unknown): OfficeSnapshot | null {
     agents: raw.agents.map(sanitizeAgent).filter((a): a is AgentSnapshot => a !== null),
     activity: raw.activity.map(sanitizeActivity).filter((e): e is ActivityEntry => e !== null),
     collisions: sanitizeCollisions(raw.collisions),
+    ideas: Array.isArray(raw.ideas) ? raw.ideas.flatMap((i) => sanitizeIdea(i) ?? []) : [],
     serverTime: num(raw.serverTime) ?? Date.now(),
   };
 }
@@ -174,6 +225,14 @@ export function parseServerMessage(data: unknown): ServerMessage | null {
     }
     case 'collisions':
       return { type: 'collisions', collisions: sanitizeCollisions(raw.collisions) };
+    case 'talk': {
+      const talk = sanitizeTalk(raw.talk);
+      return talk ? { type: 'talk', talk } : null;
+    }
+    case 'idea': {
+      const idea = sanitizeIdea(raw.idea);
+      return idea ? { type: 'idea', idea } : null;
+    }
     case 'pong':
       return { type: 'pong', serverTime: num(raw.serverTime) ?? 0 };
     default:

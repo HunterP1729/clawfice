@@ -13,6 +13,7 @@
  *  - No Node.js or DOM APIs. Time is injected for tests.
  */
 import { CollisionTracker } from './collisions.ts';
+import { ProofLedger } from './proof.ts';
 import {
   AGENT_COLORS,
   DESK_COUNT,
@@ -21,8 +22,10 @@ import {
   type AgentSnapshot,
   type AgentState,
   type Collision,
+  type Idea,
   type NormalizedEvent,
   type OfficeSnapshot,
+  type Talk,
 } from './protocol.ts';
 
 export interface EngineOptions {
@@ -48,6 +51,7 @@ export interface EngineOptions {
   collisionWindowMs: number;
   maxActivity: number;
   maxRecentPerAgent: number;
+  maxIdeas: number;
   deskCount: number;
 }
 
@@ -62,6 +66,7 @@ export const DEFAULT_ENGINE_OPTIONS: EngineOptions = {
   collisionWindowMs: 15 * 60_000,
   maxActivity: 300,
   maxRecentPerAgent: 25,
+  maxIdeas: 30,
   deskCount: DESK_COUNT,
 };
 
@@ -69,12 +74,19 @@ export type EngineChange =
   | { type: 'agent.upsert'; agent: AgentSnapshot }
   | { type: 'agent.remove'; key: string }
   | { type: 'activity'; entry: ActivityEntry }
-  | { type: 'collisions'; collisions: Collision[] };
+  | { type: 'collisions'; collisions: Collision[] }
+  | { type: 'talk'; talk: Talk }
+  | { type: 'idea'; idea: Idea };
 
 export type EngineListener = (change: EngineChange) => void;
 
 /** Tools that launch subagents in Claude Code ("Task" was the legacy name of "Agent"). */
 const SUBAGENT_TOOLS = new Set(['Agent', 'Task']);
+
+/** Claude Code: the tool a subagent uses to deliver its final report. */
+const HANDBACK_TOOL = 'SubagentHandback';
+/** Names a subagent can use for the main agent of its session. */
+const MAIN_ALIASES = new Set(['main', 'team-lead']);
 
 const WAITING_NOTIFICATIONS = new Set([
   'permission_prompt',
@@ -134,6 +146,12 @@ interface SubagentMeta {
   launchToolUseId?: string;
   /** Subagent type reported by the provider at creation. */
   agentType?: string;
+  /** Name given at launch; other agents can address messages to it. */
+  launchName?: string;
+  /** The orchestrator's briefing was announced (once per subagent). */
+  briefed?: boolean;
+  /** It already reported back since it last started (its stop is not a second report). */
+  reported?: boolean;
 }
 
 export class OfficeEngine {
@@ -148,6 +166,8 @@ export class OfficeEngine {
   private collisions: CollisionTracker;
   /** Last list sent to listeners (serialized), to emit only real changes. */
   private sentCollisions = '[]';
+  private proof = new ProofLedger();
+  private ideas: Idea[] = [];
   private seq = 0;
   private now: () => number;
 
@@ -167,6 +187,7 @@ export class OfficeEngine {
       agents: [...this.agents.values()].map((a) => ({ ...a, recent: [...a.recent] })),
       activity: [...this.activity],
       collisions: this.collisions.list(),
+      ideas: [...this.ideas],
       serverTime: this.now(),
     };
   }
@@ -187,6 +208,8 @@ export class OfficeEngine {
     this.subagentMeta.clear();
     this.waitingForChild.clear();
     this.collisions.clear();
+    this.proof.clear();
+    this.ideas = [];
     this.emitCollisions();
   }
 
@@ -260,7 +283,10 @@ export class OfficeEngine {
         break;
 
       case 'prompt.submit':
-        if (canChangeState) this.setState(target, 'working', 'prompt.submit', ts);
+        if (canChangeState) {
+          this.proof.startTurn(target.key);
+          this.setState(target, 'working', 'prompt.submit', ts);
+        }
         target.currentTool = undefined;
         break;
 
@@ -297,10 +323,18 @@ export class OfficeEngine {
         if (canChangeState && (target.state === 'waiting' || target.state === 'unknown' || target.state === 'available')) {
           this.setState(target, 'working', 'tool.end', ts);
         }
-        if (e.fileKey) this.recordWrite(target, e, e.fileKey);
+        if (e.fileKeys) this.recordWrites(target, e, e.fileKeys);
+        if (e.edited) for (const a of new Set([target, main])) this.proof.recordEdit(a.key, ts, e.edited, e.fileKeys);
+        this.recordCheck(main, e, changed);
+        if (e.launched) {
+          const meta = this.subagentMeta.get(`${main.key}:${e.launched.agentId}`);
+          if (meta) meta.launchName = e.launched.name;
+        }
+        if (e.messageTo) this.recordMessage(target, main, e, e.messageTo);
         break;
 
       case 'tool.error':
+        this.recordCheck(main, e, changed);
         // A failed/denied subagent launch will never produce a SubagentStart.
         if (e.toolName && SUBAGENT_TOOLS.has(e.toolName) && target === main) this.dropPendingSubagent(main.key, e.toolUseId);
         if (e.isInterrupt) {
@@ -384,7 +418,10 @@ export class OfficeEngine {
 
       case 'turn.stop':
         level = 'success';
-        if (canChangeState) this.setState(target, 'done', 'turn.stop', ts);
+        if (canChangeState) {
+          this.setState(target, 'done', 'turn.stop', ts);
+          target.receipt = this.proof.receipt(target.key, ts);
+        }
         target.currentTool = undefined;
         break;
 
@@ -399,11 +436,23 @@ export class OfficeEngine {
 
       case 'subagent.start':
         if (canChangeState) this.setState(target, 'working', 'subagent.start', ts);
+        if (target !== main) {
+          const meta = this.subagentMeta.get(target.key);
+          if (meta) {
+            meta.reported = false;
+            if (!meta.briefed) this.talk('brief', main, target, ts);
+            meta.briefed = true;
+          }
+        }
         break;
 
       case 'subagent.stop':
         level = 'success';
         if (canChangeState) this.setState(target, 'done', 'subagent.stop', ts);
+        if (target !== main && canChangeState) {
+          target.receipt = this.proof.receipt(target.key, ts);
+          this.report(target, main, ts);
+        }
         target.currentTool = undefined;
         // The main was only "working" because of (background) subagent activity: when
         // the last busy subagent stops, the main is idle again.
@@ -439,6 +488,11 @@ export class OfficeEngine {
       this.setState(main, 'working', 'subagent.activity', ts);
       this.waitingForChild.delete(main.key);
     }
+
+    // Async hooks: an edit or test that arrives after the turn ended still belongs on the receipt.
+    for (const a of changed) if (a.receipt) a.receipt = this.proof.receipt(a.key, a.receipt.ts);
+
+    if (e.ideas) for (const text of e.ideas) this.addIdea(target, e, text);
 
     if (logIt) {
       const entry = this.makeActivity(target, e, level, params);
@@ -522,18 +576,78 @@ export class OfficeEngine {
     return true;
   }
 
-  private recordWrite(a: AgentSnapshot, e: NormalizedEvent, fileKey: string): void {
+  /** A check run anywhere in a session covers everyone working in it. */
+  private recordCheck(main: AgentSnapshot, e: NormalizedEvent, changed: Set<AgentSnapshot>): void {
+    if (!e.check) return;
+    for (const a of [main, ...this.childrenOf(main)]) {
+      this.proof.recordCheck(a.key, e.ts, e.check.kind, e.check.result);
+      if (a.receipt) changed.add(a);
+    }
+  }
+
+  private talk(kind: Talk['kind'], from: AgentSnapshot, to: AgentSnapshot, ts: number, text?: string): void {
+    this.seq += 1;
+    this.emit({ type: 'talk', talk: { id: `talk-${ts.toString(36)}-${this.seq}`, ts, kind, fromKey: from.key, toKey: to.key, text } });
+  }
+
+  private report(from: AgentSnapshot, main: AgentSnapshot, ts: number, text?: string): void {
+    const meta = this.subagentMeta.get(from.key);
+    if (meta?.reported) return;
+    if (meta) meta.reported = true;
+    this.talk('report', from, main, ts, text);
+  }
+
+  private recordMessage(from: AgentSnapshot, main: AgentSnapshot, e: NormalizedEvent, to: string): void {
+    // A handback is the subagent's final report, not a chat message.
+    if (e.toolName === HANDBACK_TOOL) {
+      if (from !== main) this.report(from, main, e.ts, e.messageText);
+      return;
+    }
+    const target =
+      from !== main && MAIN_ALIASES.has(to)
+        ? main
+        : this.childrenOf(main).find((c) => c.agentId === to || this.subagentMeta.get(c.key)?.launchName === to);
+    // Unknown recipient (another session, an agent that left): never guess who it was.
+    if (!target || target === from) return;
+    this.talk('message', from, target, e.ts, e.messageText);
+    const params: Record<string, string> = { other: target.name };
+    if (e.messageText) params.detail = e.messageText;
+    this.pushActivity(from, { ...this.makeActivity(from, e, 'info', params), kind: 'talk', messageKey: 'activity.talk' });
+  }
+
+  private addIdea(a: AgentSnapshot, e: NormalizedEvent, text: string): void {
+    // The orchestrator often repeats a subagent's idea in its own summary.
+    const norm = normalizeIdea(text);
+    if (!norm || this.ideas.some((i) => normalizeIdea(i.text) === norm)) return;
+    this.seq += 1;
+    const idea: Idea = {
+      id: `idea-${e.ts.toString(36)}-${this.seq}`,
+      ts: e.ts,
+      agentKey: a.key,
+      agentName: a.name,
+      color: a.color,
+      text,
+      projectName: a.projectName,
+      simulated: e.simulated || undefined,
+    };
+    this.ideas.unshift(idea);
+    if (this.ideas.length > this.options.maxIdeas) this.ideas.length = this.options.maxIdeas;
+    this.emit({ type: 'idea', idea });
+    this.pushActivity(a, { ...this.makeActivity(a, e, 'info', { detail: text }), kind: 'idea', messageKey: 'activity.idea' });
+  }
+
+  private recordWrites(a: AgentSnapshot, e: NormalizedEvent, fileKeys: readonly string[]): void {
     // Hooks can arrive out of order: a write reported after its agent left is history.
     if (hasLeft(a)) return;
-    const others = this.collisions.record(
-      { agentKey: a.key, fileKey, ts: e.ts, fileName: e.detail, projectName: a.projectName },
-      this.now(),
-    );
+    const now = this.now();
+    const fileName = fileKeys.length === 1 ? e.detail : undefined;
+    const write = { agentKey: a.key, ts: e.ts, fileName, projectName: a.projectName };
+    const others = [...new Set(fileKeys.flatMap((fileKey) => this.collisions.record({ ...write, fileKey }, now)))];
     if (others.length === 0) return;
     const params: Record<string, string> = {
       other: others.map((k) => this.agents.get(k)?.name ?? '?').join(', '),
     };
-    if (e.detail) params.detail = e.detail;
+    if (fileName) params.detail = fileName;
     this.pushActivity(a, { ...this.makeActivity(a, e, 'warning', params), kind: 'collision', messageKey: 'activity.collision' });
   }
 
@@ -546,6 +660,7 @@ export class OfficeEngine {
     if (!a) return;
     this.agents.delete(key);
     this.collisions.release(key);
+    this.proof.forget(key);
     this.pendingSubagents.delete(key);
     this.subagentMeta.delete(key);
     this.waitingForChild.delete(key);
@@ -555,6 +670,7 @@ export class OfficeEngine {
         if (child.parentKey === key) {
           this.agents.delete(child.key);
           this.collisions.release(child.key);
+          this.proof.forget(child.key);
           this.subagentMeta.delete(child.key);
           this.emit({ type: 'agent.remove', key: child.key });
         }
@@ -623,6 +739,7 @@ export class OfficeEngine {
     a.state = state;
     a.stateReason = reason;
     if (hasLeft(a)) this.collisions.release(a.key);
+    if (state === 'working') a.receipt = undefined;
   }
 
   private ensureMain(e: NormalizedEvent): AgentSnapshot {
@@ -765,6 +882,11 @@ export class OfficeEngine {
     if (a.recent.length > this.options.maxRecentPerAgent) a.recent.length = this.options.maxRecentPerAgent;
     this.emit({ type: 'activity', entry });
   }
+}
+
+/** Two wordings of one idea compare equal regardless of case and punctuation. */
+function normalizeIdea(s: string): string {
+  return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
 /** Finished subagents and ended sessions will not touch their files again. */

@@ -14,7 +14,11 @@ import { AgentMonitor } from './fp/AgentMonitor.tsx';
 import { FirstPersonRig } from './fp/FirstPersonRig.tsx';
 import { Lights } from './Lights.tsx';
 import { BACKGROUND } from './materials.ts';
+import { BreakArea } from './break/BreakArea.tsx';
+import { IdeaHologram } from './ideas/IdeaHologram.tsx';
+import { Receipts } from './receipts/Receipts.tsx';
 import { useScene } from './runtime.ts';
+import { Talks } from './talk/Talks.tsx';
 
 /** The whole office diorama. Must be rendered inside <Canvas> with a SceneContext provider. */
 export function Scene() {
@@ -35,8 +39,12 @@ export function Scene() {
       <Steam />
       <Door />
       <PingPongBall />
+      <BreakArea />
       <Characters />
       <CollisionLinks />
+      <Talks />
+      <Receipts />
+      <IdeaHologram />
       {variant === 'app' && <FirstPersonRig />}
       {variant === 'app' && <AgentMonitor />}
       {config.postFx && <PostFX vignette={variant === 'app'} />}

@@ -9,7 +9,7 @@
  * never read.
  */
 import { basename } from '../../../shared/engine.ts';
-import type { NormalizedEvent, NormalizedEventKind } from '../../../shared/protocol.ts';
+import type { CheckKind, CheckResult, NormalizedEvent, NormalizedEventKind } from '../../../shared/protocol.ts';
 
 /** Accepted clock skew between the hook timestamp and the time of receipt. */
 export const MAX_CLOCK_SKEW_MS = 24 * 60 * 60 * 1000;
@@ -34,8 +34,14 @@ export const CLAUDE_EVENT_MAP: Readonly<Record<string, NormalizedEventKind>> = O
 });
 
 const SUBAGENT_TOOLS = new Set(['Agent', 'Task']);
-/** Tools that change the file they are given. */
-const WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
+const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
+/** Tools that can change files. */
+const WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit', ...SHELL_TOOLS]);
+const MESSAGE_TOOLS = new Set(['SendMessage', 'SubagentHandback']);
+const CHECK_KINDS: readonly CheckKind[] = ['test', 'typecheck', 'lint', 'build'];
+const CHECK_RESULTS: readonly CheckResult[] = ['passed', 'failed', 'unclear'];
+const MAX_FILE_KEYS = 50;
+const MAX_IDEAS = 5;
 
 const RE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const RE_TOOL = /^[A-Za-z0-9_.:-]{1,128}$/;
@@ -74,6 +80,27 @@ function validateEnvelope(body: unknown, receivedAt: number): { ts: number; payl
   const raw = body.ts;
   const ts = typeof raw === 'number' && Number.isFinite(raw) && Math.abs(raw - now) <= MAX_CLOCK_SKEW_MS ? raw : now;
   return { ts, payload: body.payload, simulated: body.source === 'simulator' };
+}
+
+/** Fields that only make sense once a tool call completed: changed files, launches, messages. */
+function readCompletedTool(ev: NormalizedEvent, toolName: string, d: Obj): void {
+  if (WRITE_TOOLS.has(toolName)) {
+    if (d.edited === 'code' || d.edited === 'docs') ev.edited = d.edited;
+    if (Array.isArray(d.file_keys)) {
+      const keys = d.file_keys.slice(0, MAX_FILE_KEYS).filter((k): k is string => matching(k, RE_FILE_KEY) !== undefined);
+      if (keys.length > 0) ev.fileKeys = [...new Set(keys)];
+    }
+  } else if (SUBAGENT_TOOLS.has(toolName)) {
+    const agentId = matching(d.launched_id, RE_ID);
+    const name = matching(d.agent_name, RE_ID);
+    if (agentId && name) ev.launched = { agentId, name };
+  } else if (MESSAGE_TOOLS.has(toolName)) {
+    const to = matching(d.to, RE_ID);
+    if (!to) return;
+    ev.messageTo = to;
+    const summary = cleanString(d.summary, 100);
+    if (summary) ev.messageText = summary;
+  }
 }
 
 /**
@@ -154,10 +181,18 @@ export function normalizeClaudeCode(body: unknown, receivedAt: number): Normaliz
         const file = cleanString(basename(d.file), 120);
         if (file) ev.detail = file;
       }
-      if (kind === 'tool.end' && toolName && WRITE_TOOLS.has(toolName)) {
-        const fileKey = matching(d.file_key, RE_FILE_KEY);
-        if (fileKey) ev.fileKey = fileKey;
+      if (kind === 'tool.end' && toolName) readCompletedTool(ev, toolName, d);
+      if ((kind === 'tool.end' || kind === 'tool.error') && toolName && SHELL_TOOLS.has(toolName) && isPlainObject(d.check)) {
+        const raw = d.check;
+        const checkKind = CHECK_KINDS.find((k) => k === raw.kind);
+        const result = CHECK_RESULTS.find((r) => r === raw.result);
+        if (checkKind && result) ev.check = { kind: checkKind, result };
       }
+    }
+
+    if (Array.isArray(p.ideas)) {
+      const ideas = p.ideas.slice(0, MAX_IDEAS).flatMap((i) => cleanString(i, 140) ?? []);
+      if (ideas.length > 0) ev.ideas = ideas;
     }
 
     if (env.simulated) ev.simulated = true;

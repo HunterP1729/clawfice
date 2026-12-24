@@ -286,22 +286,35 @@ export const PLACES = {
   floorLamp: { x: -11.9, z: 2.0 },
   loungeRug: { x: -8.6, z: 4.3, w: 5.8, d: 4.6 },
   doorMat: { x: -12.3, z: -1.6, w: 1.0, d: 1.5 },
-  pingPong: { x: 1.6, z: 5.4, w: 2.74, d: 1.525 },
+  /** Break area floor (visual only): everything idle agents use is in here. */
+  breakFloor: { minX: -13, maxX: 1.2, minZ: 1.1, maxZ: 9 },
+  breakFloorName: { x: -0.25, z: 1.65, w: 2.6 },
+  breakSign: { z: 7.9, y: 1.95, w: 2.1, h: 0.656 },
+  /** Hamster wheel: axis along z, open towards +z; the runner faces +x. */
+  hamsterWheel: { x: -3.0, z: 2.0, r: 1.25, hub: 1.36, d: 0.9 },
+  /** Coffee/snack bar: stools on the lounge side, coffee machine served from the front. */
+  snackBar: { x: -9.4, z: 7.7, w: 3.4, d: 0.62, h: 1.0 },
+  snackStools: [
+    { x: -10.4, z: 6.98 },
+    { x: -9.4, z: 6.98 },
+    { x: -8.4, z: 6.98 },
+  ] as Vec2[],
+  pingPong: { x: -2.6, z: 5.2, w: 2.74, d: 1.525 },
   cafeTable: { x: 11.6, z: 6.0, r: 0.45 },
   coatRack: { x: -12.5, z: -2.85 },
   /**
-   * Collab corner (front, left of the ping-pong table): round rug, a whiteboard on wheels angled
+   * Collab corner (front, right of the break area): round rug, a whiteboard on wheels angled
    * towards the camera (yaw π/4) and two poufs facing it.
    */
-  collabRug: { x: -3.5, z: 5.9, r: 1.45 },
-  rollingBoard: { x: -4.3, z: 5.1, w: 1.32, d: 0.55, yaw: PI / 4 },
+  collabRug: { x: 3.2, z: 5.9, r: 1.45 },
+  rollingBoard: { x: 2.4, z: 5.1, w: 1.32, d: 0.55, yaw: PI / 4 },
   poufs: [
-    { x: -3.55, z: 6.45, color: 'mustard' },
-    { x: -2.85, z: 5.75, color: 'teal' },
+    { x: 3.15, z: 6.45, color: 'mustard' },
+    { x: 3.85, z: 5.75, color: 'teal' },
   ] as const,
   poufR: 0.26,
   poufH: 0.4,
-  /** Arcade cabinets (front, right of the collab corner); screens face +x (yaw π/2). */
+  /** Arcade cabinets (right end of the break area); screens face +x (yaw π/2). */
   arcades: [
     { x: -0.3, z: 7.45, variant: 0 },
     { x: -0.3, z: 8.15, variant: 1 },
@@ -310,11 +323,13 @@ export const PLACES = {
   arcadeSize: { w: 0.66, d: 0.62, h: 1.95 },
   /** Ping-pong spectator beanbags (front of the table). */
   spectatorBeanbags: [
-    { x: 2.5, z: 7.8, color: 'terracotta' },
-    { x: 3.65, z: 7.55, color: 'mustard' },
+    { x: -3.2, z: 7.45, color: 'terracotta' },
+    { x: -2.05, z: 7.5, color: 'mustard' },
   ] as const,
   /** "Próximas versões" roadmap board on the left wall (flat, not an obstacle), centered at z. */
   roadmapBoard: { z: 1.6, y: 1.72, w: 1.7, h: 1.17 },
+  /** Idea hologram: floor projector (radius r) with a floating panel centered at height y. */
+  ideaHologram: { x: -4.4, z: -0.4, r: 0.42, y: 2.55, w: 4.2, h: 2.79, yaw: PI / 4 },
   /** Wall clock above the door (left wall). */
   clock: { z: DOOR.z, y: 2.68 },
   /** Kitchen tiles area (visual only). */
@@ -396,9 +411,12 @@ function buildObstacles(): Rect[] {
     rectAt(p.beanbag.x, p.beanbag.z, p.beanbag.r * 2, p.beanbag.r * 2, 'beanbag'),
     rectAt(p.floorLamp.x, p.floorLamp.z, 0.4, 0.4, 'floor-lamp'),
     rectAt(p.pingPong.x, p.pingPong.z, p.pingPong.w, p.pingPong.d, 'ping-pong'),
+    rectAt(p.hamsterWheel.x, p.hamsterWheel.z, p.hamsterWheel.r * 2 + 0.1, p.hamsterWheel.d + 0.2, 'hamster-wheel'),
+    rectAt(p.snackBar.x, p.snackBar.z, p.snackBar.w, p.snackBar.d, 'snack-bar'),
     rectAt(p.cafeTable.x, p.cafeTable.z, p.cafeTable.r * 2, p.cafeTable.r * 2, 'cafe-table'),
     rectAt(p.coatRack.x, p.coatRack.z, 0.4, 0.4, 'coat-rack'),
     rotatedRect(p.rollingBoard.x, p.rollingBoard.z, p.rollingBoard.w, p.rollingBoard.d, p.rollingBoard.yaw, 'rolling-board'),
+    rectAt(p.ideaHologram.x, p.ideaHologram.z, p.ideaHologram.r * 2, p.ideaHologram.r * 2, 'idea-hologram'),
     ...p.poufs.map((q, i) => rectAt(q.x, q.z, p.poufR * 2, p.poufR * 2, `pouf-${i}`)),
     // Cabinets are rotated by π/2: local depth runs along x.
     ...p.arcades.map((a, i) => rectAt(a.x, a.z, p.arcadeSize.d, p.arcadeSize.w, `arcade-${i}`)),
@@ -413,14 +431,22 @@ export const OBSTACLES: Rect[] = buildObstacles();
 
 /* ---------------------------- Points of interest --------------------------- */
 
-export type PoiActivity = 'relax' | 'mug' | 'drink' | 'look' | 'read' | 'play' | 'idle' | 'work' | 'arcade';
+export type PoiActivity = 'relax' | 'mug' | 'drink' | 'look' | 'read' | 'play' | 'idle' | 'work' | 'arcade' | 'wheel';
+
+/** Where a settled character ends up: sitting at height y, or standing on it (`stand`). */
+export interface Seat {
+  x: number;
+  z: number;
+  y: number;
+  stand?: boolean;
+}
 
 export interface Poi {
   id: string;
   /** Walkable point the character pathfinds to. */
   approach: Vec2;
   /** Final seated position (may lie inside a furniture footprint, e.g. a sofa). */
-  seat?: { x: number; z: number; y: number };
+  seat?: Seat;
   /** Facing once settled. */
   yaw: number;
   activity: PoiActivity;
@@ -428,6 +454,8 @@ export interface Poi {
   dwell: [number, number];
   /** Used by available agents when wandering. */
   wander: boolean;
+  /** In the break area: agents without work go here before anywhere else. */
+  break?: boolean;
   /** Can host an agent that has no desk (deskIndex -1). */
   overflow: boolean;
 }
@@ -439,6 +467,11 @@ function sitPoi(id: string, seat: Vec2, seatY: number, yaw: number, approach: Ve
 function standPoi(id: string, at: Vec2, yaw: number, activity: PoiActivity, dwell: [number, number]): Poi {
   return { id, approach: at, yaw, activity, dwell, wander: true, overflow: false };
 }
+
+const inBreakArea = (v: Vec2) => {
+  const b = PLACES.breakFloor;
+  return v.x >= b.minX && v.x <= b.maxX && v.z >= b.minZ && v.z <= b.maxZ;
+};
 
 function buildPois(): Poi[] {
   const p = PLACES;
@@ -452,6 +485,14 @@ function buildPois(): Poi[] {
     sitPoi('armchair-2', { x: p.armchairs[1].x + 0.05, z: p.armchairs[1].z }, 0.42, -PI / 2, { x: -6.95, z: p.armchairs[1].z }, 'relax', [8, 14]),
     sitPoi('beanbag', { x: p.beanbag.x, z: p.beanbag.z }, 0.3, yawTowards(p.beanbag, p.loungeRug), { x: -7.05, z: 6.4 }, 'relax', [8, 14]),
     standPoi('window-lounge', { x: -12.3, z: 5.7 }, -PI / 2, 'look', [5, 9]),
+    // Snack bar + hamster wheel
+    ...p.snackStools.map((s, i) => sitPoi(`snack-stool-${i + 1}`, s, 0.66, 0, null, 'mug', [8, 13])),
+    standPoi('snack-coffee', { x: p.snackBar.x - 0.9, z: 8.5 }, PI, 'mug', [5, 9]),
+    standPoi('snack-treats', { x: p.snackBar.x + 0.9, z: 8.5 }, PI, 'drink', [5, 9]),
+    {
+      ...sitPoi('hamster-wheel', p.hamsterWheel, p.hamsterWheel.hub - p.hamsterWheel.r + 0.02, PI / 2, { x: p.hamsterWheel.x, z: p.hamsterWheel.z + 1.05 }, 'wheel', [9, 15]),
+      seat: { x: p.hamsterWheel.x, z: p.hamsterWheel.z, y: p.hamsterWheel.hub - p.hamsterWheel.r + 0.02, stand: true },
+    },
     // Kitchen
     standPoi('coffee', { x: p.coffeeMachineX, z: -7.75 }, PI, 'mug', [5, 9]),
     standPoi('water', { x: p.waterCooler.x, z: -7.85 }, PI, 'drink', [4, 7]),
@@ -465,9 +506,9 @@ function buildPois(): Poi[] {
     // Cafe table
     ...CAFE_CHAIRS.map((c, i) => sitPoi(`cafe-${i + 1}`, c, 0.47, c.yaw, null, 'mug', [8, 13])),
     // Collab corner: someone studying the rolling whiteboard, two poufs facing it
-    standPoi('whiteboard', { x: -3.3, z: 4.25 }, yawTowards({ x: -3.3, z: 4.25 }, p.rollingBoard) + 0.5, 'look', [6, 10]),
-    sitPoi('pouf-1', p.poufs[0], p.poufH, yawTowards(p.poufs[0], p.rollingBoard), { x: -3.2, z: 7.1 }, 'idle', [8, 14]),
-    sitPoi('pouf-2', p.poufs[1], p.poufH, yawTowards(p.poufs[1], p.rollingBoard), { x: -2.2, z: 6.1 }, 'idle', [8, 14]),
+    standPoi('whiteboard', { x: 3.5, z: 4.2 }, yawTowards({ x: 3.5, z: 4.2 }, p.rollingBoard) + 0.5, 'look', [6, 10]),
+    sitPoi('pouf-1', p.poufs[0], p.poufH, yawTowards(p.poufs[0], p.rollingBoard), { x: 3.5, z: 7.1 }, 'idle', [8, 14]),
+    sitPoi('pouf-2', p.poufs[1], p.poufH, yawTowards(p.poufs[1], p.rollingBoard), { x: 4.5, z: 6.1 }, 'idle', [8, 14]),
     // Arcade cabinets (players stand in front of the screens, facing -x)
     ...p.arcades.map((a, i) => standPoi(`arcade-${i + 1}`, { x: a.x + p.arcadeSize.d / 2 + 0.55, z: a.z }, -PI / 2, 'arcade', [8, 14])),
     // Ping-pong spectators
@@ -485,7 +526,7 @@ function buildPois(): Poi[] {
   MEETING_CHAIRS.forEach((c, i) => {
     pois.push(sitPoi(`meeting-${i + 1}`, c, DESK.chairSeatHeight, c.yaw, null, 'work', [10, 20], false, true));
   });
-  return pois;
+  return pois.map((q) => ({ ...q, break: q.wander && inBreakArea(q.seat ?? q.approach) }));
 }
 
 export const POIS: Poi[] = buildPois();

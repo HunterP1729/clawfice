@@ -24,7 +24,7 @@ function setup() {
     changes,
     send,
     edit: (sessionId: string, fileKey: string, extra: Partial<NormalizedEvent> = {}) =>
-      send(sessionId, 'tool.end', { toolName: 'Edit', fileKey, ...extra }),
+      send(sessionId, 'tool.end', { toolName: 'Edit', fileKeys: [fileKey], ...extra }),
     advance: (ms: number) => {
       now += ms;
       engine.tick();
@@ -54,8 +54,8 @@ describe('collision radar — engine', () => {
     edit('one', 'f1');
     edit('one', 'f1');
     edit('two', 'f2');
-    send('two', 'tool.start', { toolName: 'Edit', fileKey: 'f1' });
-    send('two', 'tool.error', { toolName: 'Edit', fileKey: 'f1' });
+    send('two', 'tool.start', { toolName: 'Edit', fileKeys: ['f1'] });
+    send('two', 'tool.error', { toolName: 'Edit', fileKeys: ['f1'] });
     expect(list()).toEqual([]);
   });
 
@@ -120,7 +120,7 @@ describe('collision radar — hook and adapter', () => {
 
   it('sends an opaque key and never the path', () => {
     const out = sanitizePayload(payload(), { fileKeySecret: SECRET });
-    expect(out?.tool_detail).toEqual({ file_key: expect.stringMatching(/^[a-f0-9]{32}$/) });
+    expect(out?.tool_detail).toEqual({ edited: 'code', file_keys: [expect.stringMatching(/^[a-f0-9]{32}$/)] });
     expect(JSON.stringify(out)).not.toContain('very-secret-name');
   });
 
@@ -129,7 +129,7 @@ describe('collision radar — hook and adapter', () => {
     expect(sanitizePayload(payload({ tool_name: 'Read' }), o)?.tool_detail).toBeUndefined();
     expect(sanitizePayload(payload({ hook_event_name: 'PreToolUse' }), o)?.tool_detail).toBeUndefined();
     expect(sanitizePayload(payload({ hook_event_name: 'PostToolUseFailure' }), o)?.tool_detail).toBeUndefined();
-    expect(sanitizePayload(payload())?.tool_detail).toBeUndefined();
+    expect(sanitizePayload(payload())?.tool_detail).toEqual({ edited: 'code' });
   });
 
   it('gives one file one key however the path is written, and depends on the secret', () => {
@@ -151,9 +151,9 @@ describe('collision radar — hook and adapter', () => {
 
   it('adapter accepts only well-formed keys on completed writes', () => {
     const run = (p: Record<string, unknown>, file_key: unknown) =>
-      normalizeClaudeCode({ v: 1, source: 'hook', ts: T0, payload: { ...payload(p), tool_input: undefined, tool_detail: { file_key } } }, T0)[0].fileKey;
+      normalizeClaudeCode({ v: 1, source: 'hook', ts: T0, payload: { ...payload(p), tool_input: undefined, tool_detail: { file_keys: [file_key] } } }, T0)[0].fileKeys;
     const good = '0123456789abcdef0123456789abcdef';
-    expect(run({}, good)).toBe(good);
+    expect(run({}, good)).toEqual([good]);
     expect(run({}, '/work/shop/src/app.ts')).toBeUndefined();
     expect(run({ hook_event_name: 'PreToolUse' }, good)).toBeUndefined();
     expect(run({ tool_name: 'Read' }, good)).toBeUndefined();

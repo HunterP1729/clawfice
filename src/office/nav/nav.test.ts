@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DESK_COUNT } from '../../../shared/protocol.ts';
-import { DESK_ORDER, DESKS, DOOR, EXIT_SPOTS, OBSTACLES, POIS, AGENT_RADIUS, type Vec2 } from '../layout.ts';
+import { DESK_ORDER, DESKS, DOOR, EXIT_SPOTS, OBSTACLES, PLACES, POIS, AGENT_RADIUS, type Vec2 } from '../layout.ts';
 import { NavGrid } from './grid.ts';
 import { astarCells, findPath } from './astar.ts';
 
@@ -68,6 +68,14 @@ describe('office layout', () => {
     for (const o of OBSTACLES.filter((r) => /^(rolling-board|pouf|arcade|spectator)/.test(r.tag))) {
       expect(grid.isWalkable((o.minX + o.maxX) / 2, (o.minZ + o.maxZ) / 2), o.tag).toBe(false);
     }
+  });
+
+  it('keeps the break area away from the desks, with room for ten idle agents', () => {
+    const spots = POIS.filter((p) => p.break);
+    expect(spots.map((p) => p.id)).toEqual(expect.arrayContaining(['sofa-1', 'pingpong-1', 'pingpong-2', 'hamster-wheel', 'snack-stool-1', 'snack-coffee']));
+    expect(spots.length).toBeGreaterThan(DESK_COUNT);
+    const b = PLACES.breakFloor;
+    for (const d of DESKS) expect(d.seat.x > b.maxX || d.seat.z < b.minZ, `desk ${d.index}`).toBe(true);
   });
 
   it('keeps every target point walkable (outside inflated obstacles)', () => {

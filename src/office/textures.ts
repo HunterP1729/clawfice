@@ -70,6 +70,21 @@ export function canvasTexture(key: string, w: number, h: number, draw: Draw, opt
   return tex;
 }
 
+/** Split text into lines no wider than `maxW` with the context's current font. */
+export function wrapText(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    const next = line ? `${line} ${word}` : word;
+    if (ctx.measureText(next).width > maxW && line) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -346,13 +361,14 @@ export function skyTexture(): THREE.CanvasTexture {
 
 /* --------------------------------- Badges --------------------------------- */
 
-export type BadgeKind = 'waiting' | 'error' | 'unknown' | 'done' | 'toolError';
+export type BadgeKind = 'waiting' | 'error' | 'unknown' | 'done' | 'toolError' | 'unproven';
 
 const BADGE_STYLE: Record<BadgeKind, { bg: string; fg: string }> = {
   waiting: { bg: '#ffc84a', fg: '#3a2a00' },
   error: { bg: '#ff5f5f', fg: '#ffffff' },
   unknown: { bg: '#b39dff', fg: '#1f1440' },
   done: { bg: '#77dd77', fg: '#0d2a0d' },
+  unproven: { bg: '#ffb020', fg: '#3a2400' },
   toolError: { bg: '#ff7a59', fg: '#ffffff' },
 };
 

@@ -11,7 +11,7 @@
  * start() drives step() from a 500ms wall-clock interval.
  */
 import { OfficeEngine, type EngineChange, type EngineOptions } from '../../shared/engine.ts';
-import type { ActivityEntry, AgentSnapshot, Collision, NormalizedEvent, OfficeSnapshot } from '../../shared/protocol.ts';
+import type { ActivityEntry, AgentSnapshot, Collision, Idea, NormalizedEvent, OfficeSnapshot, Talk } from '../../shared/protocol.ts';
 
 export interface DemoSink {
   applySnapshot(snapshot: OfficeSnapshot): void;
@@ -19,6 +19,8 @@ export interface DemoSink {
   removeAgent(key: string): void;
   pushActivity(entry: ActivityEntry): void;
   setCollisions?(collisions: Collision[]): void;
+  pushTalk?(talk: Talk): void;
+  pushIdea?(idea: Idea): void;
 }
 
 export interface DemoOptions {
@@ -103,6 +105,18 @@ export const DEMO_PROFILES: readonly DemoProfile[] = [
 ];
 
 const EXPLORE_TASKS = ['Map the orders module', 'Find payment webhooks', 'Survey auth middleware', 'Locate pricing rules'];
+const SUBAGENT_IDEAS = [
+  'Cache product prices for a minute, they are read on every page',
+  'Move webhook retries into a queue',
+  'The orders module and the invoices module share half their code',
+  'Add an index on orders.customer_id',
+];
+const MAIN_IDEAS = [
+  'Show the delivery estimate before checkout',
+  'Test checkout on a slow connection too',
+  'One shared form component instead of five copies',
+  'Split the search endpoint from the catalog',
+];
 const TURN_ERROR_KINDS = ['api_error', 'rate_limit', 'overloaded'];
 
 /** Typical duration range (ms) of each fictional tool call. */
@@ -180,7 +194,9 @@ export class DemoSimulator {
         if (c.type === 'agent.upsert') sink.upsertAgent(c.agent);
         else if (c.type === 'agent.remove') sink.removeAgent(c.key);
         else if (c.type === 'activity') sink.pushActivity(c.entry);
-        else sink.setCollisions?.(c.collisions);
+        else if (c.type === 'collisions') sink.setCollisions?.(c.collisions);
+        else if (c.type === 'talk') sink.pushTalk?.(c.talk);
+        else sink.pushIdea?.(c.idea);
       });
       sink.applySnapshot(this.engine.snapshot());
     }
@@ -312,12 +328,12 @@ export class DemoSimulator {
     });
   }
 
-  private toolCall(tl: Timeline, p: DemoProfile, tool: string, agentId?: string): void {
+  private toolCall(tl: Timeline, p: DemoProfile, tool: string, agentId?: string, end: Partial<NormalizedEvent> = {}): void {
     const toolUseId = `demo-tool-${++this.toolSeq}`;
     const [min, max] = TOOL_DURATION[tool] ?? [600, 1500];
     tl.do(() => this.emit(p, 'tool.start', { toolName: tool, toolUseId, agentId }));
     tl.wait(this.range(min, max));
-    tl.do(() => this.emit(p, 'tool.end', { toolName: tool, toolUseId, agentId, ...this.editedFile(p, tool) }));
+    tl.do(() => this.emit(p, 'tool.end', { toolName: tool, toolUseId, agentId, ...this.editedFile(p, tool), ...end }));
   }
 
   /** The file an Edit/Write call changed (names are fictional, so they are always shown). */
@@ -326,7 +342,7 @@ export class DemoSimulator {
     const n = this.fileSeq.get(p.id) ?? 0;
     this.fileSeq.set(p.id, n + 1);
     const file = p.files[n % p.files.length];
-    return { fileKey: `${p.projectName}/${file}`, detail: file };
+    return { fileKeys: [`${p.projectName}/${file}`], edited: 'code', detail: file };
   }
 
   /** One full turn for an agent, ending with the scheduling of the next one. */
@@ -342,7 +358,7 @@ export class DemoSimulator {
 
     const steps = this.int(4, 7);
     const permissionAt = this.rand() < 0.5 ? this.int(1, steps - 1) : -1;
-    let subagentAt = p.id === 'backend' && this.rand() < 0.5 ? this.int(1, steps - 1) : -1;
+    let subagentAt = p.id === 'backend' && this.rand() < 0.75 ? this.int(1, steps - 1) : -1;
     let failureAt = p.id === 'qa' && this.rand() < 0.45 ? this.int(1, steps - 1) : -1;
     if (subagentAt === permissionAt) subagentAt = -1;
     if (failureAt === permissionAt) failureAt = -1;
@@ -361,7 +377,7 @@ export class DemoSimulator {
         }
         this.toolCall(tl, p, tool);
       } else if (i === subagentAt) {
-        this.spawnExplore(tl, p);
+        this.spawnTeam(tl, p);
       } else if (i === failureAt) {
         const toolUseId = `demo-tool-${++this.toolSeq}`;
         tl.do(() => this.emit(p, 'tool.start', { toolName: 'Bash', toolUseId }));
@@ -378,6 +394,13 @@ export class DemoSimulator {
       }
     }
 
+    // Most turns end with a test run; the rest show what unproven work looks like.
+    const roll = this.rand();
+    if (roll < 0.7) {
+      tl.wait(this.range(300, 900));
+      this.toolCall(tl, p, 'Bash', undefined, { check: { kind: 'test', result: roll < 0.55 ? 'passed' : 'failed' } });
+    }
+
     tl.wait(this.range(400, 1000));
     let rest: number;
     if (this.rand() < 0.07) {
@@ -386,24 +409,40 @@ export class DemoSimulator {
       rest = this.range(5000, 9000);
     } else {
       tl.do(() => this.emit(p, 'task.completed', { detail: task }));
-      tl.wait(150).do(() => this.emit(p, 'turn.stop'));
+      const ideas = this.rand() < 0.35 ? [this.pick(MAIN_IDEAS)] : undefined;
+      tl.wait(150).do(() => this.emit(p, 'turn.stop', { ideas }));
       rest = this.range(7000, 14000);
     }
     tl.wait(rest).do(() => this.planCycle(p));
   }
 
-  private spawnExplore(tl: Timeline, p: DemoProfile): void {
+  /** The agent becomes an orchestrator: it briefs two subagents, talks to them and hears back. */
+  private spawnTeam(tl: Timeline, p: DemoProfile): void {
+    let end = tl.t;
+    for (let n = 0; n < 2; n++) {
+      const sub = new Timeline(tl.t + n * 900, this.schedule);
+      this.runExplore(sub, p, n === 0);
+      end = Math.max(end, sub.t);
+    }
+    tl.wait(end - tl.t);
+  }
+
+  private runExplore(tl: Timeline, p: DemoProfile, talkative: boolean): void {
     const agentId = `explore-${++this.subagentSeq}`;
     const detail = this.pick(EXPLORE_TASKS);
     const toolUseId = `demo-tool-${++this.toolSeq}`;
     tl.do(() => this.emit(p, 'tool.start', { toolName: 'Agent', toolUseId, subagentType: 'Explore', detail }));
     tl.wait(this.range(200, 500)).do(() => this.emit(p, 'subagent.start', { agentId, agentType: 'Explore' }));
-    const calls = this.int(3, 5);
+    const calls = this.int(9, 13);
     for (let i = 0; i < calls; i++) {
-      tl.wait(this.range(300, 900));
+      tl.wait(this.range(500, 1300));
       this.toolCall(tl, p, this.pick(['Read', 'Grep', 'Glob', 'Read']), agentId);
+      if (talkative && i === 5) {
+        tl.do(() => this.emit(p, 'tool.end', { toolName: 'SendMessage', messageTo: agentId, messageText: 'Check the refund flow too, please' }));
+      }
     }
-    tl.wait(this.range(400, 900)).do(() => this.emit(p, 'subagent.stop', { agentId, agentType: 'Explore' }));
+    const idea = this.pick(SUBAGENT_IDEAS);
+    tl.wait(this.range(400, 900)).do(() => this.emit(p, 'subagent.stop', { agentId, agentType: 'Explore', ideas: [idea] }));
     tl.wait(this.range(200, 500)).do(() => this.emit(p, 'tool.end', { toolName: 'Agent', toolUseId }));
   }
 }

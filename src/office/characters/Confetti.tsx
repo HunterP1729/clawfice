@@ -13,7 +13,7 @@ let sharedGeo: THREE.PlaneGeometry | null = null;
 let sharedMat: THREE.MeshBasicMaterial | null = null;
 const dummy = new THREE.Object3D();
 
-/** Confetti burst played whenever the sim starts a celebration (state "done"). */
+/** Confetti burst played whenever the sim starts a celebration (state "done"), except for unproven work. */
 export function Confetti({ sim, height }: { sim: AgentSim<AgentSnapshot>; height: number }) {
   const mesh = useMemo(() => {
     sharedGeo ??= new THREE.PlaneGeometry(0.06, 0.035);
@@ -40,7 +40,8 @@ export function Confetti({ sim, height }: { sim: AgentSim<AgentSnapshot>; height
     const s = st.current;
     if (sim.celebrateCount !== s.seen) {
       s.seen = sim.celebrateCount;
-      if (animationsOn()) {
+      const proof = sim.data.receipt?.status;
+      if (animationsOn() && (!proof || proof === 'verified' || proof === 'no-changes' || proof === 'docs-only')) {
         s.t = 0;
         for (let i = 0; i < N; i++) {
           const a = Math.random() * Math.PI * 2;

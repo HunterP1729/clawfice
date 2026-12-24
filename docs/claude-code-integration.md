@@ -88,10 +88,11 @@ service):
 | `notification_type` | e.g. `permission_prompt` |
 | `permission_mode`, `is_interrupt`, `model`, `session_title` | Short metadata (title cut at 80 chars) |
 | `error_kind` | `StopFailure`: Claude Code's error category. `PostToolUseFailure`: a coarse **local** classification (`not_found`, `permission`, `timeout`, `interrupted`, `invalid_input`, `other`) — the raw error text never leaves the hook process |
-| `tool_detail` | Only for the `Agent`/`Task` tool: `description` (max 100 chars) and `subagent_type`. Optionally a file **basename** (see below). After a completed file edit, also `file_key`: a keyed hash of the path, never the path itself ([details](privacy.md#collision-radar-file-keys)) |
+| `tool_detail` | Only for the `Agent`/`Task` tool: `description` (max 100 chars) and `subagent_type`. Optionally a file **basename** (see below). After a completed file change, also `file_keys`: keyed hashes of the paths, never the paths themselves ([details](privacy.md#collision-radar-file-keys)), and `edited` (`code` or `docs`). After tests, a type check, a linter or a build, `check` (kind and result). For messages between agents, `to`; for named subagents, `launched_id` and `agent_name` |
+| `ideas`, `tool_detail.summary` | Only with `shareIdeas`: lines starting with `IDEA:` and short message summaries ([details](privacy.md#opt-in-ideas)) |
 
 **Never sent:** prompts, tool inputs (commands, file contents, edits, search patterns, URLs…), tool
-outputs, assistant messages (`last_assistant_message`), notification messages, transcript paths and
+outputs, assistant messages (`last_assistant_message`, except opt-in `IDEA:` lines), notification messages, transcript paths and
 raw error messages.
 
 Optional: set `"shareFileNames": true` in `~/.agent-office-3d/config.json` to also send the **file
@@ -183,7 +184,8 @@ backup back over the settings file.
 
 `~/.agent-office-3d/config.json` (see [`examples/config.example.json`](../examples/config.example.json)):
 `port` (default 4317), `token` (generated), optional `shareFileNames`, optional
-`collisionRadar` (default `true`).
+`collisionRadar` (default `true`), `shareIdeas` (default `false`) and `testCommands` (extra commands
+that count as tests, default none).
 
 | Variable | Effect |
 | --- | --- |

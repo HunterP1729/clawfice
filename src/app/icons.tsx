@@ -149,6 +149,11 @@ export const IconList = (p: IconProps) => (
     <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
   </Svg>
 );
+export const IconIdea = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M9 18h6M10 21h4M8.5 14.5a6 6 0 1 1 7 0c-.6.5-1 1.2-1 2v1h-5v-1c0-.8-.4-1.5-1-2z" />
+  </Svg>
+);
 export const IconArrowUpRight = (p: IconProps) => (
   <Svg {...p}>
     <path d="M7 17L17 7M8 7h9v9" />

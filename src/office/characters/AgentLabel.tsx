@@ -59,6 +59,7 @@ export function AgentLabel({ agent, sim, selected, hovered, y }: Props) {
   const dirty = useRef(true);
 
   const expanded = selected || hovered;
+  const orchestrating = useOfficeStore((s) => agent.kind === 'main' && Object.values(s.agents).some((a) => a.parentKey === agent.key));
   const showState = expanded || LOUD_STATES.has(agent.state);
   const showTool = expanded && agent.state === 'working' && !!agent.currentTool;
   const name = agent.name.length > 22 ? `${agent.name.slice(0, 21)}…` : agent.name;
@@ -67,7 +68,7 @@ export function AgentLabel({ agent, sim, selected, hovered, y }: Props) {
   // Content changed → re-measure on the next frame.
   useEffect(() => {
     dirty.current = true;
-  }, [name, stateText, showState, showTool, agent.currentTool, selected]);
+  }, [name, orchestrating, stateText, showState, showTool, agent.currentTool, selected]);
 
   useEffect(
     () => () => {
@@ -124,6 +125,7 @@ export function AgentLabel({ agent, sim, selected, hovered, y }: Props) {
             >
               <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: agent.color, boxShadow: `0 0 6px ${agent.color}` }} />
               <span className="font-medium">{name}</span>
+              {orchestrating && <span className="font-mono text-[9px] tracking-wide text-brand uppercase">{t('app.agents.orchestrator')}</span>}
               {showState ? (
                 <span className={`font-medium ${STATE_TEXT[agent.state]}`}>· {stateText}</span>
               ) : (

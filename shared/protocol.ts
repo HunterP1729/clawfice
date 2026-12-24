@@ -81,10 +81,22 @@ export interface NormalizedEvent {
   /** Short, privacy-safe, human readable detail (e.g. subagent task description). Max 120 chars. */
   detail?: string;
   /**
-   * tool.end of a file-changing tool: opaque key of the file (a keyed hash, never the path).
-   * Equal keys mean the same file. `detail` holds the file name when the user shares names.
+   * tool.end: opaque keys of the files it changed (keyed hashes, never paths). Equal keys mean
+   * the same file. With a single file, `detail` holds its name when the user shares names.
    */
-  fileKey?: string;
+  fileKeys?: string[];
+  /** tool.end that changed files: 'docs' when every changed file is documentation. */
+  edited?: 'code' | 'docs';
+  /** tool.end / tool.error of a command that checks the work (tests, build...). */
+  check?: { kind: CheckKind; result: CheckResult };
+  /** tool.end of an agent-to-agent message: recipient id, launch name or "main". */
+  messageTo?: string;
+  /** Short summary the sender gave its message (opt-in). */
+  messageText?: string;
+  /** tool.end of a subagent launch: id and name, so messages sent by name can be resolved. */
+  launched?: { agentId: string; name: string };
+  /** Ideas the agent explicitly marked for the board (opt-in). */
+  ideas?: string[];
   /** For tool.start of a subagent-launching tool (Claude Code "Agent"/"Task"): requested subagent type. */
   subagentType?: string;
   /** notification: provider notification type (Claude Code: notification_type). */
@@ -104,6 +116,58 @@ export interface NormalizedEvent {
   /** Optional role override (demo mode / future adapters). */
   agentRole?: string;
   /** True for events produced by demo mode or the simulator. Never set by real adapters. */
+  simulated?: boolean;
+}
+
+export type CheckKind = 'test' | 'typecheck' | 'lint' | 'build';
+/** 'unclear': it ran, but the outcome could not be trusted (background, masked exit code...). */
+export type CheckResult = 'passed' | 'failed' | 'unclear';
+
+/**
+ *  - no-changes: no file changes were seen
+ *  - docs-only:  only documentation changed, tests not expected
+ *  - verified:   tests passed after the last code change
+ *  - failed:     tests failed after the last code change
+ *  - unclear:    tests ran after the last code change, outcome unknown
+ *  - stale:      tests ran, but code changed afterwards
+ *  - untested:   code changed and no test run was seen
+ */
+export type ReceiptStatus = 'no-changes' | 'docs-only' | 'verified' | 'failed' | 'unclear' | 'stale' | 'untested';
+export const RECEIPT_STATUSES: readonly ReceiptStatus[] = ['no-changes', 'docs-only', 'verified', 'failed', 'unclear', 'stale', 'untested'];
+
+/** Proof of done: what backs up an agent's finished work. */
+export interface Receipt {
+  status: ReceiptStatus;
+  /** Epoch ms when the agent finished. */
+  ts: number;
+  /** Number of files changed, when known. */
+  files?: number;
+  /** Latest run of each kind of check. `stale`: code changed after it. */
+  checks: { kind: CheckKind; result: CheckResult; ts: number; stale: boolean }[];
+}
+
+/**
+ * One agent speaking to another: a subagent is briefed, a message is sent, a result is reported.
+ * Always backed by a real provider event.
+ */
+export interface Talk {
+  id: string;
+  ts: number;
+  kind: 'brief' | 'message' | 'report';
+  fromKey: string;
+  toKey: string;
+  text?: string;
+}
+
+/** An idea an agent put on the board. Kept after the agent leaves. */
+export interface Idea {
+  id: string;
+  ts: number;
+  agentKey: string;
+  agentName: string;
+  color: string;
+  text: string;
+  projectName?: string;
   simulated?: boolean;
 }
 
@@ -130,8 +194,8 @@ export interface ActivityEntry {
   agentName: string;
   sessionId: string;
   projectName?: string;
-  /** 'collision' is derived by the engine, never sent by a provider. */
-  kind: NormalizedEventKind | 'collision';
+  /** 'collision', 'talk' and 'idea' are derived by the engine, never sent by a provider. */
+  kind: NormalizedEventKind | 'collision' | 'talk' | 'idea';
   level: ActivityLevel;
   /** Stable i18n-friendly message key, e.g. "activity.toolStart". */
   messageKey: string;
@@ -177,6 +241,8 @@ export interface AgentSnapshot {
   /** Epoch ms until which the UI should show a transient red "tool failed" badge. */
   toolErrorUntil?: number;
   lastError?: { ts: number; tool?: string; kind?: string };
+  /** Present from the end of a turn until the agent works again. */
+  receipt?: Receipt;
   /** Most recent activity for this agent (newest first, capped). */
   recent: ActivityEntry[];
   simulated: boolean;
@@ -187,6 +253,8 @@ export interface OfficeSnapshot {
   activity: ActivityEntry[];
   /** Absent when talking to a service without the collision radar. */
   collisions?: Collision[];
+  /** Newest first. */
+  ideas?: Idea[];
   serverTime: number;
 }
 
@@ -206,6 +274,8 @@ export type ServerMessage =
   | { type: 'activity'; entry: ActivityEntry }
   /** Full list of current collisions, sent whenever it changes. */
   | { type: 'collisions'; collisions: Collision[] }
+  | { type: 'talk'; talk: Talk }
+  | { type: 'idea'; idea: Idea }
   | { type: 'pong'; serverTime: number };
 
 /** The UI can only ping. The server never executes anything requested by clients. */

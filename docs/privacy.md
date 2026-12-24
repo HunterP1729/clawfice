@@ -27,14 +27,19 @@ characters, length) and drops everything else **before** anything leaves the pro
 | `session_title` | Session title if Claude Code provides one, cut at 80 characters |
 | `error_kind` | `StopFailure`: Claude Code's error category. `PostToolUseFailure`: a coarse **local** classification (`not_found`, `permission`, `timeout`, `interrupted`, `invalid_input`, `other`) |
 | `tool_detail` | Only for the `Agent` / `Task` tool: the subagent `description` (max 100 chars) and `subagent_type`. Optionally a file **base name** (see below) |
-| `tool_detail.file_key` | Only after a completed `Edit`, `MultiEdit`, `Write` or `NotebookEdit`: a keyed hash of the file path (see *Collision radar* below) |
+| `tool_detail.file_keys` | Only after a completed `Edit`, `MultiEdit`, `Write` or `NotebookEdit`, or a shell command for which Claude Code reports changed files: a keyed hash of each file path (see *Collision radar* below) |
+| `tool_detail.edited` | `code` or `docs`: what kind of file those calls changed |
+| `tool_detail.check` | After a shell command that runs tests, a type check, a linter or a build: which of these it was and `passed`, `failed` or `unclear`. The command and its output are read inside the hook and dropped |
+| `tool_detail.to` | Name or id of the agent a message was sent to |
+| `tool_detail.launched_id`, `tool_detail.agent_name` | Id and name of a newly started named subagent |
+| `ideas`, `tool_detail.summary` | Only with `shareIdeas` (see *Opt-in: ideas* below) |
 
 ### Never sent
 
 - your prompts;
 - tool inputs: commands, file paths and contents, edits, search patterns, URLs, MCP arguments;
 - tool outputs and responses;
-- assistant messages and notification messages;
+- assistant messages and notification messages (except `IDEA:` lines, if you opt in);
 - transcript paths;
 - raw error messages (only the category above).
 
@@ -43,6 +48,14 @@ characters, length) and drops everything else **before** anything leaves the pro
 With `"shareFileNames": true` in `~/.agent-office-3d/config.json`, the hook also sends the **base
 name** (e.g. `app.ts`, never the folder) of files used by `Read`, `Edit`, `MultiEdit`, `Write`
 and `NotebookEdit`. It is **off** by default.
+
+### Opt-in: ideas
+
+With `"shareIdeas": true`, the hook also sends the lines an agent deliberately starts with `IDEA:`
+in its final message or in a message to another agent (up to 5, max 140 characters each), and the
+short `summary` of messages between agents (max 100 characters). The rest of the message is never
+sent. It is **off** by default; without it, speech bubbles only say what kind of talk it is, plus
+the subagent task title.
 
 ### Collision radar: file keys
 
