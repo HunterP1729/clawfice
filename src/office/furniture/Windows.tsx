@@ -57,7 +57,7 @@ export function Windows({ glow, mood }: { glow: number; mood: Mood }) {
         const y = (o.top + o.bottom) / 2;
         const glassPos: [number, number, number] = wall === 'back' ? [mid, y, BACK_WALL.z - T / 2] : [LEFT_WALL.x - T / 2, y, mid];
         // The sky ends well below the top of the wall, or it would show above it from outside.
-        const skyTop = Math.min(y + h / 2 + 0.4, WALL.height - 0.5);
+        const skyTop = Math.min(y + h / 2 + 0.4, WALL.height - 0.45);
         const skyH = skyTop - (o.bottom - 1);
         const skyY = skyTop - skyH / 2;
         const skyPos: [number, number, number] = wall === 'back' ? [mid, skyY, BACK_WALL.z - T - 0.4] : [LEFT_WALL.x - T - 0.4, skyY, mid];

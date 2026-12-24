@@ -1,23 +1,23 @@
 /**
  * The front and right walls, the low stand-ins for walls that are cut away (see ../walls.tsx),
- * and the roof, which is only there while the camera is inside (first person, agent's eyes).
+ * and the switch for the roof, which only shows while the camera is inside (first person, agent's
+ * eyes). The roof itself, with its light wells, is in LightWells.tsx.
  */
 import { useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type * as THREE from 'three';
+import { sharedConcrete } from '../concrete.ts';
 import { DOOR, FLOOR, WALL } from '../layout.ts';
 import { PALETTE } from '../materials.ts';
 import { skyTexture } from '../textures.ts';
 import { LOW_WALL, OnWall, type WallSide } from '../walls.tsx';
+import { Roof } from './LightWells.tsx';
 import type { Mood } from './mood.ts';
 
 const H = WALL.height;
 const T = WALL.thickness;
 const W = FLOOR.maxX - FLOOR.minX;
 const D = FLOOR.maxZ - FLOOR.minZ;
-const PANEL: Record<Mood, string> = { day: '#fff6e6', sunset: '#ffd9a8', night: '#8a6a48' };
-const CEILING: Record<Mood, string> = { day: '#8f887c', sunset: '#5c4038', night: '#10131f' };
-const PANELS = [-9.5, -3.2, 3.2, 9.5].flatMap((x) => [-5.5, 0.8, 6.2].map((z): [number, number] => [x, z]));
 
 export function RoomShell({ mood, glow }: { mood: Mood; glow: number }) {
   const roof = useRef<THREE.Group>(null);
@@ -41,16 +41,7 @@ export function RoomShell({ mood, glow }: { mood: Mood; glow: number }) {
       <LowWall side="left" color={PALETTE.wallSage} />
       <RoofSwitch roof={roof} />
       <group ref={roof} name="roof" visible={false}>
-        <mesh position={[0, H, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[W, D]} />
-          <meshStandardMaterial color="#d8d2c6" roughness={0.95} emissive={CEILING[mood]} />
-        </mesh>
-        {PANELS.map(([x, z]) => (
-          <mesh key={`${x}:${z}`} position={[x, H - 0.015, z]} rotation={[Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[1.8, 0.5]} />
-            <meshBasicMaterial color={PANEL[mood]} toneMapped={false} />
-          </mesh>
-        ))}
+        <Roof mood={mood} />
       </group>
     </group>
   );
@@ -104,7 +95,7 @@ function Body({ height, width, color, x = 0, overlap = true }: { height: number;
     <group position={[x, 0, 0]}>
       <mesh position={[0, height / 2, -T / 2]} receiveShadow>
         <boxGeometry args={[w, height, T]} />
-        <meshStandardMaterial color={color} roughness={0.92} />
+        <primitive object={sharedConcrete(color)} attach="material" />
       </mesh>
       <mesh position={[0, height + 0.025, -T / 2]}>
         <boxGeometry args={[w + 0.04, 0.05, T + 0.04]} />
@@ -124,19 +115,20 @@ function WindowRow({ windows, mood, glow }: { windows: number[]; mood: Mood; glo
   return (
     <>
       {windows.map((x) => (
-        <group key={x} position={[x, 1.65, 0]}>
+        <group key={x} position={[x, 1.85, 0]}>
           <mesh position={[0, 0, 0.01]}>
-            <planeGeometry args={[2.72, 1.72]} />
+            <planeGeometry args={[2.72, 2.92]} />
             <meshStandardMaterial color={PALETTE.graphite} roughness={0.6} />
           </mesh>
           <mesh position={[0, 0, 0.02]}>
-            <planeGeometry args={[2.6, 1.6]} />
+            <planeGeometry args={[2.6, 2.8]} />
             <meshBasicMaterial map={sky} toneMapped={false} color={[bright, bright, bright]} />
           </mesh>
-          {[-0.65, 0.65].map((m) => (
-            <mesh key={m} position={[m, 0, 0.03]}>
-              <planeGeometry args={[0.04, 1.6]} />
-              <meshStandardMaterial color={PALETTE.graphite} roughness={0.6} />
+          {/* Deep fins: seen at an angle the window closes up into slits. */}
+          {[-1.04, -0.52, 0, 0.52, 1.04].map((m) => (
+            <mesh key={m} position={[m, 0, 0.12]}>
+              <boxGeometry args={[0.14, 2.92, 0.24]} />
+              <primitive object={sharedConcrete(PALETTE.wall)} attach="material" />
             </mesh>
           ))}
         </group>

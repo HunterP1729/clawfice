@@ -1,5 +1,5 @@
 /**
- * Lighting for the time of day: sun or moon through the left-wall windows (soft PCF shadows),
+ * Lighting for the time of day: sun or moon through the light wells and left-wall window (soft PCF shadows),
  * hemisphere + ambient fill, a cool front fill light, a couple of warm practical lights and a
  * Lightformer-based environment (no presets / no network).
  */
@@ -43,7 +43,7 @@ export function Lights({ config, mood }: { config: QualityConfig; mood: Mood }) 
     <>
       <ambientLight intensity={m.ambient.intensity} color={m.ambient.color} />
       <hemisphereLight color={m.sky.top} groundColor={m.sky.bottom} intensity={m.sky.intensity} />
-      <directionalLight ref={sun} position={m.sun.at} intensity={m.sun.intensity} color={m.sun.color} castShadow={config.shadows} />
+      <directionalLight ref={sun} position={m.sun.at} intensity={config.shadows ? m.sun.intensity : m.sun.intensity * 0.1} color={m.sun.color} castShadow={config.shadows} />
       <directionalLight position={[14, 10, 16]} intensity={m.fill.intensity} color={m.fill.color} />
       {config.pointLights && (
         <>
@@ -55,11 +55,11 @@ export function Lights({ config, mood }: { config: QualityConfig; mood: Mood }) 
         </>
       )}
       <Environment resolution={128} frames={1} environmentIntensity={m.environment}>
-        <color attach="background" args={['#2a2723']} />
+        <color attach="background" args={['#2b241b']} />
         <Lightformer form="rect" intensity={2.2} color="#fff1dc" position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[20, 14, 1]} />
         <Lightformer form="rect" intensity={1.4} color="#ffd9b0" position={[-10, 3, 0]} rotation-y={Math.PI / 2} scale={[14, 4, 1]} />
-        <Lightformer form="rect" intensity={0.8} color="#cfe0ff" position={[10, 4, 6]} rotation-y={-Math.PI / 2} scale={[12, 5, 1]} />
-        <Lightformer form="ring" intensity={1.2} color="#77dd77" position={[0, 4, -10]} scale={3} />
+        <Lightformer form="rect" intensity={0.8} color="#ffe2c0" position={[10, 4, 6]} rotation-y={-Math.PI / 2} scale={[12, 5, 1]} />
+        <Lightformer form="ring" intensity={1.2} color="#ffb765" position={[0, 4, -10]} scale={3} />
       </Environment>
     </>
   );

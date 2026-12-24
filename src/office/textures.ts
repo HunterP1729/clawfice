@@ -85,63 +85,52 @@ export function wrapText(ctx: CanvasRenderingContext2D, text: string, maxW: numb
   return lines;
 }
 
-function shade(hex: string, amount: number): string {
-  const c = new THREE.Color(hex);
-  const hsl = { h: 0, s: 0, l: 0 };
-  c.getHSL(hsl);
-  c.setHSL(hsl.h, hsl.s, Math.min(1, Math.max(0, hsl.l + amount)));
-  return `#${c.getHexString()}`;
-}
-
 /* --------------------------------- Floors --------------------------------- */
 
-/** Warm wood planks. One tile = 1.92 m × 1.92 m (8 rows of 0.24 m planks). */
-export function woodFloorTexture(): THREE.CanvasTexture {
+/** Polished concrete: 2 m slabs, clouded, with saw-cut joints. One tile = 4 × 4 slabs. */
+export function slabFloorTexture(): THREE.CanvasTexture {
   return canvasTexture(
-    'floor-wood',
+    'floor-slab',
     1024,
     1024,
     (ctx, w, h) => {
       const rng = mulberry32(7);
-      const rows = 8;
-      const rh = h / rows;
-      for (let r = 0; r < rows; r++) {
-        let x = -rng() * 400;
-        while (x < w) {
-          const len = 380 + rng() * 420;
-          const tone = shade(PALETTE.floorWood, (rng() - 0.5) * 0.09);
-          ctx.fillStyle = tone;
-          ctx.fillRect(x, r * rh, len, rh);
-          // grain
-          ctx.globalAlpha = 0.08;
-          ctx.strokeStyle = PALETTE.walnutDark;
-          ctx.lineWidth = 1.2;
-          for (let g = 0; g < 7; g++) {
-            const gy = r * rh + 8 + rng() * (rh - 16);
-            ctx.beginPath();
-            ctx.moveTo(x, gy);
-            for (let gx = 0; gx <= len; gx += 40) ctx.lineTo(x + gx, gy + Math.sin((gx + g * 17) * 0.02) * 3);
-            ctx.stroke();
+      const n = 4;
+      const s = w / n;
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          const l = 47 + rng() * 4;
+          ctx.fillStyle = `hsl(33, 8%, ${l}%)`;
+          ctx.fillRect(i * s, j * s, s, s);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(i * s, j * s, s, s);
+          ctx.clip();
+          for (let k = 0; k < 14; k++) {
+            const x = (i + rng()) * s;
+            const y = (j + rng()) * s;
+            const r = 50 + rng() * 110;
+            const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+            const rgb = rng() < 0.5 ? '255,245,225' : '40,30,20';
+            g.addColorStop(0, `rgba(${rgb},0.09)`);
+            g.addColorStop(1, `rgba(${rgb},0)`);
+            ctx.fillStyle = g;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
           }
-          // knot
-          if (rng() < 0.25) {
-            ctx.globalAlpha = 0.12;
-            ctx.beginPath();
-            ctx.ellipse(x + len * rng(), r * rh + rh / 2, 10, 5, 0, 0, Math.PI * 2);
-            ctx.fillStyle = PALETTE.walnutDark;
-            ctx.fill();
-          }
-          ctx.globalAlpha = 1;
-          // end gap
-          ctx.fillStyle = 'rgba(60,38,22,0.45)';
-          ctx.fillRect(x + len - 2, r * rh, 2, rh);
-          x += len;
+          ctx.restore();
         }
-        ctx.fillStyle = 'rgba(60,38,22,0.5)';
-        ctx.fillRect(0, r * rh, w, 2);
+      }
+      for (let i = 0; i < 5000; i++) {
+        ctx.fillStyle = `rgba(35,25,15,${rng() * 0.13})`;
+        ctx.fillRect(rng() * w, rng() * h, 1 + rng(), 1 + rng());
+      }
+      ctx.fillStyle = 'rgba(30,22,15,0.5)';
+      for (let i = 0; i < n; i++) {
+        ctx.fillRect(i * s, 0, 2, h);
+        ctx.fillRect(0, i * s, w, 2);
       }
     },
-    { repeat: [26 / 1.92, 18 / 1.92], anisotropy: 8 },
+    { repeat: [26 / 8, 18 / 8], anisotropy: 8 },
   );
 }
 
@@ -156,10 +145,10 @@ export function tileTexture(): THREE.CanvasTexture {
       const s = w / n;
       for (let i = 0; i < n; i++)
         for (let j = 0; j < n; j++) {
-          ctx.fillStyle = (i + j) % 2 === 0 ? '#e9e3d7' : '#d9d2c4';
+          ctx.fillStyle = (i + j) % 2 === 0 ? '#5b554b' : '#524c43';
           ctx.fillRect(i * s, j * s, s, s);
         }
-      ctx.strokeStyle = '#b9b0a0';
+      ctx.strokeStyle = '#37322b';
       ctx.lineWidth = 4;
       for (let i = 0; i <= n; i++) {
         ctx.beginPath();
@@ -174,14 +163,14 @@ export function tileTexture(): THREE.CanvasTexture {
   );
 }
 
-/** Meeting room carpet (soft sage noise). */
+/** Meeting room carpet (dark sand noise). */
 export function carpetTexture(): THREE.CanvasTexture {
   return canvasTexture(
     'floor-carpet',
     256,
     256,
     (ctx, w, h) => {
-      ctx.fillStyle = '#6d8571';
+      ctx.fillStyle = '#574a3d';
       ctx.fillRect(0, 0, w, h);
       const rng = mulberry32(3);
       for (let i = 0; i < 2600; i++) {
@@ -193,60 +182,65 @@ export function carpetTexture(): THREE.CanvasTexture {
   );
 }
 
-/** Workspace rug under a desk cluster: muted teal low pile, cream pinstripe border. */
+/** Carpet under a desk cluster: near-black, with the thin grid of a trading floor. */
 export function workspaceRugTexture(): THREE.CanvasTexture {
   return canvasTexture('rug-workspace', 768, 512, (ctx, w, h) => {
-    ctx.fillStyle = PALETTE.tealDark;
+    ctx.fillStyle = '#37322c';
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = PALETTE.teal;
-    ctx.fillRect(26, 26, w - 52, h - 52);
-    ctx.strokeStyle = PALETTE.cream;
-    ctx.globalAlpha = 0.55;
-    ctx.lineWidth = 5;
-    ctx.strokeRect(44, 44, w - 88, h - 88);
-    ctx.globalAlpha = 0.07;
-    ctx.fillStyle = '#ffffff';
-    for (let y = 60; y < h - 60; y += 22) ctx.fillRect(60, y, w - 120, 6);
+    ctx.fillStyle = 'rgba(200,175,140,0.13)';
+    for (let x = 0; x < w; x += 64) ctx.fillRect(x, 0, 2, h);
+    for (let y = 0; y < h; y += 64) ctx.fillRect(0, y, w, 2);
+    ctx.strokeStyle = PALETTE.mustard;
+    ctx.globalAlpha = 0.6;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(14, 14, w - 28, h - 28);
     ctx.globalAlpha = 1;
     const rng = mulberry32(21);
     for (let i = 0; i < 7000; i++) {
-      ctx.fillStyle = rng() < 0.5 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.04)';
+      ctx.fillStyle = rng() < 0.5 ? 'rgba(0,0,0,0.07)' : 'rgba(255,240,220,0.04)';
       ctx.fillRect(rng() * w, rng() * h, 2, 2);
     }
   });
 }
 
-/** Lounge rug: cream field, sage border, terracotta & mustard diamonds. */
+/** Quarter-circle (Truchet) tiles turned at random: every line on it joins up into one maze. */
+function truchet(ctx: CanvasRenderingContext2D, x0: number, y0: number, cols: number, rows: number, s: number, seed: number): void {
+  const rng = mulberry32(seed);
+  for (let i = 0; i < cols; i++) {
+    for (let j = 0; j < rows; j++) {
+      const x = x0 + i * s;
+      const y = y0 + j * s;
+      const flip = rng() < 0.5;
+      ctx.beginPath();
+      if (flip) ctx.arc(x, y, s / 2, 0, Math.PI / 2);
+      else ctx.arc(x + s, y, s / 2, Math.PI / 2, Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      if (flip) ctx.arc(x + s, y + s, s / 2, Math.PI, Math.PI * 1.5);
+      else ctx.arc(x, y + s, s / 2, -Math.PI / 2, 0);
+      ctx.stroke();
+    }
+  }
+}
+
+/** Lounge rug: a maze of quarter circles in sand on rust. */
 export function loungeRugTexture(): THREE.CanvasTexture {
   return canvasTexture('rug-lounge', 1024, 812, (ctx, w, h) => {
-    ctx.fillStyle = PALETTE.cream;
+    ctx.fillStyle = '#c4b291';
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = PALETTE.sageDark;
-    ctx.lineWidth = 34;
-    ctx.strokeRect(30, 30, w - 60, h - 60);
-    ctx.strokeStyle = PALETTE.mustard;
-    ctx.lineWidth = 8;
-    ctx.strokeRect(70, 70, w - 140, h - 140);
-    const cols = 5;
-    const rows = 3;
-    for (let i = 0; i < cols; i++)
-      for (let j = 0; j < rows; j++) {
-        const cx = 150 + (i * (w - 300)) / (cols - 1);
-        const cy = 190 + (j * (h - 380)) / (rows - 1);
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = (i + j) % 2 === 0 ? PALETTE.terracotta : PALETTE.teal;
-        ctx.globalAlpha = 0.85;
-        ctx.fillRect(-36, -36, 72, 72);
-        ctx.fillStyle = PALETTE.cream;
-        ctx.fillRect(-14, -14, 28, 28);
-        ctx.restore();
-      }
-    ctx.globalAlpha = 1;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(40, 40, w - 80, h - 80);
+    ctx.fillStyle = PALETTE.clay;
+    ctx.fill();
+    ctx.clip();
+    ctx.strokeStyle = '#cdbb9a';
+    ctx.lineWidth = 24;
+    truchet(ctx, 40, 40, 12, 10, 79, 14);
+    ctx.restore();
     const rng = mulberry32(11);
     for (let i = 0; i < 9000; i++) {
-      ctx.fillStyle = rng() < 0.5 ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.05)';
+      ctx.fillStyle = rng() < 0.5 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)';
       ctx.fillRect(rng() * w, rng() * h, 2, 2);
     }
   });
@@ -258,7 +252,7 @@ export function doorMatTexture(): THREE.CanvasTexture {
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#4a433c';
     for (let y = 14; y < h; y += 16) ctx.fillRect(14, y, w - 28, 7);
-    ctx.strokeStyle = BRAND;
+    ctx.strokeStyle = PALETTE.mustard;
     ctx.globalAlpha = 0.7;
     ctx.lineWidth = 6;
     ctx.strokeRect(10, 10, w - 20, h - 20);
@@ -485,114 +479,85 @@ export function glyphTexture(glyph: string): THREE.CanvasTexture {
 
 /* ------------------------------- Wall decor ------------------------------- */
 
+/** A knight's tour of the 8 × 8 board: always the square with the fewest ways out. */
+export function knightsTour(): [number, number][] {
+  const moves = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]];
+  const seen = new Set(['0,0']);
+  const next = ([x, y]: [number, number]) =>
+    moves.map(([a, b]): [number, number] => [x + a, y + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < 8 && b < 8 && !seen.has(`${a},${b}`));
+  const path: [number, number][] = [[0, 0]];
+  for (;;) {
+    const options = next(path[path.length - 1]);
+    if (!options.length) return path;
+    options.sort((p, q) => next(p).length - next(q).length);
+    path.push(options[0]);
+    seen.add(options[0].join());
+  }
+}
+
+/** Puzzles and proofs on the walls. */
 export function posterTexture(variant: number): THREE.CanvasTexture {
-  return canvasTexture(
-    `poster-${variant}`,
-    512,
-    704,
-    (ctx, w, h) => {
-      ctx.clearRect(0, 0, w, h);
-      switch (variant % 4) {
-        case 0: {
-          ctx.fillStyle = '#1c1f1c';
-          ctx.fillRect(0, 0, w, h);
-          ctx.fillStyle = BRAND;
-          ctx.beginPath();
-          ctx.moveTo(w / 2, 120);
-          ctx.lineTo(w / 2 + 80, 330);
-          ctx.lineTo(w / 2 - 80, 330);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = PALETTE.mustard;
-          ctx.beginPath();
-          ctx.moveTo(w / 2 - 40, 340);
-          ctx.lineTo(w / 2 + 40, 340);
-          ctx.lineTo(w / 2, 420);
-          ctx.closePath();
-          ctx.fill();
-          ctx.font = `700 92px ${SANS}`;
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#e7eae7';
-          ctx.fillText('SHIP IT', w / 2, 560);
-          ctx.font = `500 26px ${MONO}`;
-          ctx.fillStyle = '#9aa29a';
-          ctx.fillText('git push --tags', w / 2, 620);
-          break;
+  return canvasTexture(`poster-${variant}`, 512, 704, (ctx, w, h) => {
+    const paper = '#d8c9ab';
+    const ink = '#241f1a';
+    ctx.fillStyle = variant % 3 === 1 ? PALETTE.clay : paper;
+    ctx.fillRect(0, 0, w, h);
+    switch (variant % 3) {
+      case 0: {
+        // a knight's tour
+        const s = 52;
+        const x0 = (w - 8 * s) / 2;
+        const y0 = 100;
+        for (let i = 0; i < 64; i++) {
+          const x = i % 8;
+          const y = Math.floor(i / 8);
+          if ((x + y) % 2) continue;
+          ctx.fillStyle = 'rgba(36,31,26,0.16)';
+          ctx.fillRect(x0 + x * s, y0 + y * s, s, s);
         }
-        case 1: {
-          ctx.fillStyle = PALETTE.cream;
-          ctx.fillRect(0, 0, w, h);
-          ctx.fillStyle = PALETTE.terracotta;
+        const tour = knightsTour();
+        ctx.strokeStyle = PALETTE.terracotta;
+        ctx.lineWidth = 6;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        for (const [x, y] of tour) ctx.lineTo(x0 + (x + 0.5) * s, y0 + (y + 0.5) * s);
+        ctx.stroke();
+        for (const [x, y] of [tour[0], tour[tour.length - 1]]) {
+          ctx.fillStyle = ink;
           ctx.beginPath();
-          ctx.arc(190, 240, 130, 0, Math.PI * 2);
+          ctx.arc(x0 + (x + 0.5) * s, y0 + (y + 0.5) * s, 14, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = PALETTE.teal;
-          ctx.fillRect(250, 300, 200, 200);
-          ctx.fillStyle = PALETTE.mustard;
-          ctx.beginPath();
-          ctx.moveTo(80, 620);
-          ctx.lineTo(280, 420);
-          ctx.lineTo(380, 620);
-          ctx.closePath();
-          ctx.fill();
-          ctx.font = `700 34px ${SANS}`;
-          ctx.fillStyle = PALETTE.graphite;
-          ctx.fillText('form · function', 60, 675);
-          break;
         }
-        case 2: {
-          ctx.fillStyle = '#26302a';
-          ctx.fillRect(0, 0, w, h);
-          ctx.font = `700 54px ${MONO}`;
-          ctx.fillStyle = BRAND;
-          ctx.fillText('{', 56, 180);
-          ctx.fillStyle = '#e7eae7';
-          ctx.fillText('  hello,', 56, 260);
-          ctx.fillText('  world', 56, 340);
-          ctx.fillStyle = BRAND;
-          ctx.fillText('}', 56, 420);
-          ctx.font = `500 24px ${MONO}`;
-          ctx.fillStyle = '#9aa29a';
-          ctx.fillText('// it compiles', 56, 560);
-          ctx.fillText('// on my machine', 56, 600);
-          break;
-        }
-        default: {
-          const g = ctx.createLinearGradient(0, 0, 0, h);
-          g.addColorStop(0, '#f6d8b8');
-          g.addColorStop(1, '#e9a98b');
-          ctx.fillStyle = g;
-          ctx.fillRect(0, 0, w, h);
-          ctx.fillStyle = '#fff3d6';
-          ctx.beginPath();
-          ctx.arc(w / 2, 280, 80, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = PALETTE.sageDark;
-          ctx.beginPath();
-          ctx.moveTo(0, 520);
-          ctx.lineTo(160, 340);
-          ctx.lineTo(300, 500);
-          ctx.lineTo(400, 390);
-          ctx.lineTo(w, 520);
-          ctx.lineTo(w, h);
-          ctx.lineTo(0, h);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = PALETTE.tealDark;
-          ctx.fillRect(0, 590, w, h - 590);
-          ctx.font = `700 30px ${SANS}`;
-          ctx.fillStyle = PALETTE.cream;
-          ctx.textAlign = 'center';
-          ctx.fillText('touch grass', w / 2, 660);
-        }
+        ctx.fillStyle = ink;
+        ctx.fillRect(x0, 580, 8 * s, 26);
+        break;
       }
-      // frame inner border
-      ctx.lineWidth = 14;
-      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-      ctx.strokeRect(7, 7, w - 14, h - 14);
-    },
-    { text: true },
-  );
+      case 1:
+        ctx.strokeStyle = paper;
+        ctx.lineWidth = 30;
+        truchet(ctx, 0, 0, 6, 9, 86, 5);
+        break;
+      default: {
+        // Pythagoras: the squares on the three sides
+        ctx.save();
+        ctx.translate(196, 400);
+        const [a, b] = [120, 160];
+        ctx.fillStyle = PALETTE.terracotta;
+        ctx.fillRect(-a, -a, a, a);
+        ctx.fillStyle = PALETTE.tealDark;
+        ctx.fillRect(0, 0, b, b);
+        ctx.fillStyle = PALETTE.mustard;
+        ctx.beginPath();
+        for (const [x, y] of [[0, -a], [b, 0], [b + a, -b], [a, -a - b]]) ctx.lineTo(x, y);
+        ctx.fill();
+        ctx.fillStyle = ink;
+        ctx.beginPath();
+        for (const [x, y] of [[0, 0], [b, 0], [0, -a]]) ctx.lineTo(x, y);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  });
 }
 
 export function clockFaceTexture(): THREE.CanvasTexture {

@@ -1,46 +1,50 @@
 /**
  * Art direction palette + shared materials.
- * Cozy stylized office: warm woods, off-white & graphite walls, muted sage/teal accents and the
- * brand green (#77DD77) used sparingly for LEDs and highlights.
+ * Brutalist: sand-coloured raw concrete, smoked timber and dark bronze, with rust, spice and slate
+ * blue as the only accents. Light does the rest (see atmosphere/wells.ts). The names are roles
+ * kept from the first palette: `teal` is the slate blue, `sage` the stone, `mustard` the spice.
  * Materials are module-level singletons (shared across meshes; three uploads them per renderer).
  */
 import * as THREE from 'three';
+import { concreteMaterial } from './concrete.ts';
 
 export const BRAND = '#77DD77';
 export const BACKGROUND = '#0a0b0a';
 
 export const PALETTE = {
-  floorWood: '#c49a6c',
-  oak: '#d8b58a',
-  oakLight: '#e6cba4',
-  walnut: '#8b5e3f',
-  walnutDark: '#5f3f2b',
-  wall: '#ece6db',
-  wallWarm: '#e4d9c8',
-  wallSage: '#a9bca8',
-  graphite: '#2b2f2c',
-  graphiteSoft: '#3b403c',
-  charcoal: '#1d201e',
-  cream: '#f4eee2',
-  sage: '#8fa98c',
-  sageDark: '#5f7d64',
-  teal: '#4e7f78',
-  tealDark: '#3b625d',
-  mustard: '#dba744',
-  terracotta: '#c7714d',
-  clay: '#b8674a',
-  blush: '#e8a99a',
-  metal: '#a9b0ad',
-  chrome: '#d7dcda',
-  plasticWhite: '#f2f1ec',
+  concrete: '#b3ab9d',
+  concreteDark: '#69645b',
+  oak: '#6e5744',
+  oakLight: '#a39682',
+  walnut: '#4f3b2e',
+  walnutDark: '#2e231c',
+  wall: '#b8afa0',
+  wallSage: '#aaa192',
+  graphite: '#26231f',
+  graphiteSoft: '#3a3631',
+  charcoal: '#191714',
+  cream: '#ddd2bd',
+  sage: '#8d8674',
+  sageDark: '#565043',
+  teal: '#48677f',
+  tealDark: '#2f4658',
+  mustard: '#bd8a42',
+  terracotta: '#96563b',
+  clay: '#7c4c39',
+  blush: '#c99a7a',
+  metal: '#8f877b',
+  chrome: '#b9b0a2',
+  plasticWhite: '#d9d2c4',
   screenOff: '#0d100e',
-  water: '#8fc7e8',
-  foliage: ['#5f8f5a', '#6f9e5f', '#4f7d4f', '#7fae6a', '#57875f', '#8bb874'],
-  books: ['#c7714d', '#dba744', '#4e7f78', '#8fa98c', '#e8a99a', '#7fb8ff', '#3b403c', '#f4eee2', '#b39dff', '#77DD77', '#ff8a8a', '#5f3f2b'],
+  water: '#8fb4c8',
+  foliage: ['#5d6f45', '#6f7d4c', '#4c5f40', '#7f8a55', '#55683f', '#8a9060'],
+  books: ['#a14e2c', '#c8892f', '#48677f', '#8d8674', '#ddd2bd', '#2f4658', '#3a3631', '#6e5744', '#8c4a30', '#b9b0a2', '#565043', '#2e231c'],
+  /** Light strips in the building itself. */
+  strip: '#ffb765',
   brand: BRAND,
 } as const;
 
-export type Finish = 'matte' | 'satin' | 'gloss' | 'metal' | 'fabric' | 'foliage' | 'ceramic' | 'glow';
+export type Finish = 'matte' | 'satin' | 'gloss' | 'metal' | 'fabric' | 'foliage' | 'ceramic' | 'concrete' | 'glow';
 
 const cache = new Map<Finish, THREE.Material>();
 
@@ -69,6 +73,9 @@ export function finishMaterial(f: Finish): THREE.Material {
       break;
     case 'foliage':
       m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8, metalness: 0, flatShading: true });
+      break;
+    case 'concrete':
+      m = concreteMaterial();
       break;
     case 'glow':
       m = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false });

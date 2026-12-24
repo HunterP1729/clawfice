@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import { DESK_CLUSTERS, FLOOR, PLACES } from '../layout.ts';
-import { carpetTexture, doorMatTexture, loungeRugTexture, tileTexture, woodFloorTexture, workspaceRugTexture } from '../textures.ts';
+import { carpetTexture, doorMatTexture, loungeRugTexture, slabFloorTexture, tileTexture, workspaceRugTexture } from '../textures.ts';
 
 interface FloorProps {
   /** Click on empty floor (not after a drag). */
@@ -17,10 +17,10 @@ const WORKSPACE_RUGS = DESK_CLUSTERS.map((c) => {
   return { x: (minX + maxX) / 2, z: c.cz, w: maxX - minX, d: 3.8 };
 });
 
-/** Wood floor + zone overlays (kitchen tiles, meeting carpet, break area, rugs). Receives shadows. */
+/** Polished concrete floor + zone overlays (kitchen tiles, meeting carpet, break area, rugs). Receives shadows. */
 export function Floor({ onEmptyClick }: FloorProps) {
   const tex = useMemo(
-    () => ({ wood: woodFloorTexture(), tile: tileTexture(), carpet: carpetTexture(), rug: loungeRugTexture(), mat: doorMatTexture(), work: workspaceRugTexture() }),
+    () => ({ slab: slabFloorTexture(), tile: tileTexture(), carpet: carpetTexture(), rug: loungeRugTexture(), mat: doorMatTexture(), work: workspaceRugTexture() }),
     [],
   );
   const w = FLOOR.maxX - FLOOR.minX;
@@ -41,7 +41,7 @@ export function Floor({ onEmptyClick }: FloorProps) {
     <group name="floor">
       <mesh rotation={ROT} position={[(FLOOR.minX + FLOOR.maxX) / 2, 0, (FLOOR.minZ + FLOOR.maxZ) / 2]} receiveShadow onClick={onClick}>
         <planeGeometry args={[w, d]} />
-        <meshStandardMaterial map={tex.wood} roughness={0.72} metalness={0} />
+        <meshStandardMaterial map={tex.slab} roughness={0.5} metalness={0} />
       </mesh>
       <mesh rotation={ROT} position={[(k.minX + k.maxX) / 2, 0.003, (k.minZ + k.maxZ) / 2]} receiveShadow>
         <planeGeometry args={[k.maxX - k.minX, k.maxZ - k.minZ]} />
@@ -53,7 +53,7 @@ export function Floor({ onEmptyClick }: FloorProps) {
       </mesh>
       <mesh rotation={ROT} position={[(br.minX + br.maxX) / 2, 0.003, (br.minZ + br.maxZ) / 2]} receiveShadow>
         <planeGeometry args={[br.maxX - br.minX, br.maxZ - br.minZ]} />
-        <meshStandardMaterial color="#93685a" roughness={0.98} polygonOffset polygonOffsetFactor={-1} />
+        <meshStandardMaterial color="#5b453a" roughness={0.98} polygonOffset polygonOffsetFactor={-1} />
       </mesh>
       <mesh rotation={ROT} position={[r.x, 0.008, r.z]} receiveShadow>
         <planeGeometry args={[r.w, r.d]} />

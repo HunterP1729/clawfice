@@ -9,6 +9,7 @@ import { Screens } from './furniture/Screens.tsx';
 import { StaticFurniture } from './furniture/StaticFurniture.tsx';
 import { RoadmapBoard } from './furniture/RoadmapBoard.tsx';
 import { WallDecor } from './furniture/WallDecor.tsx';
+import { Ticker } from './furniture/Ticker.tsx';
 import { WallLogo } from './furniture/WallLogo.tsx';
 import { Windows } from './furniture/Windows.tsx';
 import { AgentMonitor } from './fp/AgentMonitor.tsx';
@@ -16,6 +17,7 @@ import { FirstPersonRig } from './fp/FirstPersonRig.tsx';
 import { Lights } from './Lights.tsx';
 import { Atmosphere } from './atmosphere/Atmosphere.tsx';
 import { MOODS } from './atmosphere/mood.ts';
+import { LightWells } from './atmosphere/LightWells.tsx';
 import { RoomShell } from './atmosphere/RoomShell.tsx';
 import { useMood } from './atmosphere/useMood.ts';
 import { AdaptiveResolution } from './AdaptiveResolution.tsx';
@@ -39,6 +41,7 @@ export function Scene() {
       <Lights config={config} mood={mood} />
       <Atmosphere mood={mood} />
       <RoomShell mood={mood} glow={config.glow} />
+      <LightWells mood={mood} shadows={config.shadows} />
       <AdaptiveResolution />
       {config.shadows && <ShadowThrottle key={mood} />}
       <CameraRig />
@@ -49,6 +52,7 @@ export function Scene() {
       <OnWall side="back">
         <WallLogo mood={mood} glow={config.glow} />
       </OnWall>
+      <Ticker glow={config.glow} />
       <Screens glow={config.glow} />
       <ServerLeds glow={config.glow} />
       <Steam />

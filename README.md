@@ -78,6 +78,8 @@ isometric office, so you can tell at a glance.
 - **Collision radar** — when two agents change the same file, a red line links them in the office
   and the sidebar names them. A parent and its own subagent don't count (that is delegation), and
   the link clears after 15 minutes or when an agent leaves.
+- **A concrete office lit by the sun** — light falls through wells in the roof and follows the time of
+  day, and a ticker on the wall shows who is working, waiting or stuck.
 - **Stuck detector** — an agent that repeats the same call, keeps failing the same check, piles up
   failures or goes quiet mid-task is flagged *May be stuck*, with the reason, in the office and the
   sidebar.

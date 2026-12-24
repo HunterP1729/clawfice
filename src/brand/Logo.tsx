@@ -1,12 +1,12 @@
 import type { SVGProps } from 'react';
-import { MARK, WORDMARK } from './logo.ts';
+import { MARK, SUN, WORDMARK } from './logo.ts';
 
-/** Clawfice symbol. The claw takes the text color, the window is always brand green. */
+/** Clawfice symbol. The claw takes the text color, the sun is always amber. */
 export function LogoMark({ size = 22, ...rest }: SVGProps<SVGSVGElement> & { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false" {...rest}>
       <path d={MARK.claw} fill="currentColor" />
-      <path d={MARK.window} fill="#77DD77" />
+      <circle {...MARK.sun} fill={SUN} />
     </svg>
   );
 }

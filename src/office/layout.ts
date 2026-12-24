@@ -45,7 +45,7 @@ export interface Rect {
 export const FLOOR = { minX: -13, maxX: 13, minZ: -9, maxZ: 9 } as const;
 /** The floating slab extends slightly past the walkable floor (walls sit on it). */
 export const SLAB = { minX: -13.2, maxX: 13.25, minZ: -9.2, maxZ: 9.25, thickness: 0.5 } as const;
-export const WALL = { height: 3, thickness: 0.2 } as const;
+export const WALL = { height: 4, thickness: 0.2 } as const;
 /** Character collision radius used to inflate obstacles in the nav grid. */
 export const AGENT_RADIUS = 0.25;
 /** Extra margin kept from the open (front) floor edges so nobody walks on the rim. */
@@ -88,9 +88,9 @@ export interface Opening {
 /** Back wall: along x at z = -9 (inner face). Wall body occupies z ∈ [-9.2, -9.0]. */
 export const BACK_WALL = { z: -9, from: -13.2, to: 13.25 } as const;
 export const BACK_WALL_OPENINGS: Opening[] = [
-  { from: -11.1, to: -7.9, bottom: 0.9, top: 2.5, kind: 'window' }, // meeting room window
-  { from: 3.6, to: 5.8, bottom: 0.8, top: 2.5, kind: 'window' }, // workspace window (look-outside POI)
-  { from: 8.4, to: 11.4, bottom: 1.3, top: 2.5, kind: 'window' }, // kitchen window above the counter
+  { from: -11.1, to: -7.9, bottom: 0.45, top: 3.3, kind: 'window' }, // meeting room window
+  { from: 3.6, to: 5.8, bottom: 0.15, top: 3.3, kind: 'window' }, // workspace window (look-outside POI)
+  { from: 8.4, to: 11.4, bottom: 1.35, top: 3.3, kind: 'window' }, // kitchen window above the counter
 ];
 
 /** Left wall: along z at x = -13 (inner face). Wall body occupies x ∈ [-13.2, -13.0]. */
@@ -108,7 +108,7 @@ export const DOOR = {
 } as const;
 export const LEFT_WALL_OPENINGS: Opening[] = [
   { from: DOOR.z - DOOR.width / 2, to: DOOR.z + DOOR.width / 2, bottom: 0, top: DOOR.height, kind: 'door' },
-  { from: 3.4, to: 6.6, bottom: 0.8, top: 2.5, kind: 'window' }, // lounge window
+  { from: 3.4, to: 6.6, bottom: 0.8, top: 3.3, kind: 'window' }, // lounge window
 ];
 
 /** Where disconnected agents gather (near the door) before being removed. */

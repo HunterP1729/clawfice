@@ -9,7 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **The project is now called Clawfice**, a fork of Agent Office 3D, with its own logo. The data folder,
+- **New decor.** Raw concrete walls with ribs and deep window fins, polished concrete floors, slab
+  furniture, and a palette of sand, smoked timber, rust and slate blue. The room is taller, and the
+  sun now enters through light wells in the roof: it falls as shafts, moves with the time of day and
+  washes over the sign. Low quality paints the pools of light on the floor instead.
+- A **ticker** along the back wall shows who is in the office and what state they are in.
+- Puzzles around the office: a knight's tour, a Truchet maze, Pythagoras and a Soma cube.
+- **The project is now called Clawfice**, a fork of Agent Office 3D, with its own logo: a concrete
+  block with a round chamber, a sun inside, and a slanted light shaft that makes the claw. The data folder,
   hook marker, environment variables and settings keep their names, so nothing needs reinstalling.
 - The office has walls on all four sides. Seen from above, the ones in front are cut low so they
   hide nobody; the roof is only there in first person and in the agent's view.

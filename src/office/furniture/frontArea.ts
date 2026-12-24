@@ -12,10 +12,10 @@ const P = PLACES;
 function collabRug(kit: Kit): void {
   const r = P.collabRug;
   const o = { cast: false, seg: 48 };
-  kit.cyl('fabric', PALETTE.sageDark, r.r, r.r, 0.012, r.x, 0.006, r.z, o);
-  kit.cyl('fabric', PALETTE.cream, r.r - 0.12, r.r - 0.12, 0.014, r.x, 0.007, r.z, o);
-  kit.cyl('fabric', '#e7dcc6', r.r - 0.42, r.r - 0.42, 0.016, r.x, 0.008, r.z, o);
-  kit.cyl('fabric', PALETTE.mustard, 0.38, 0.38, 0.018, r.x, 0.009, r.z, { ...o, detail: true });
+  kit.cyl('concrete', PALETTE.concreteDark, r.r, r.r, 0.012, r.x, 0.006, r.z, o);
+  kit.cyl('concrete', PALETTE.wall, r.r - 0.1, r.r - 0.1, 0.014, r.x, 0.007, r.z, o);
+  kit.cyl('satin', PALETTE.mustard, r.r - 0.4, r.r - 0.4, 0.015, r.x, 0.0075, r.z, o);
+  kit.cyl('concrete', PALETTE.wall, r.r - 0.43, r.r - 0.43, 0.016, r.x, 0.008, r.z, o);
 }
 
 /** Whiteboard on wheels; the writing side faces local +z (towards the poufs and the camera). */
@@ -62,7 +62,7 @@ function poufs(kit: Kit): void {
   for (const q of P.poufs) {
     const c = PALETTE[q.color];
     kit.cyl('fabric', c, r * 0.94, r, h - 0.05, q.x, (h - 0.05) / 2, q.z, { seg: 20 });
-    kit.cyl('fabric', '#f0e6d2', r * 0.92, r * 0.94, 0.05, q.x, h - 0.025, q.z, { seg: 20 });
+    kit.cyl('fabric', PALETTE.cream, r * 0.92, r * 0.94, 0.05, q.x, h - 0.025, q.z, { seg: 20 });
     kit.torus('fabric', c, r * 0.95, 0.018, q.x, h - 0.05, q.z, { rx: Math.PI / 2, cast: false, detail: true });
   }
 }

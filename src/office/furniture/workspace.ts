@@ -31,8 +31,8 @@ export function deskMonitors(desk: DeskLayout): MonitorSpec[] {
   ];
 }
 
-const CHAIR_COLORS = [PALETTE.teal, PALETTE.tealDark, PALETTE.graphiteSoft, PALETTE.sageDark];
-const MUG_COLORS = [PALETTE.terracotta, PALETTE.cream, PALETTE.mustard, PALETTE.teal, '#7FB8FF', PALETTE.blush];
+const CHAIR_COLORS = [PALETTE.teal, PALETTE.graphiteSoft, PALETTE.terracotta, PALETTE.sageDark];
+const MUG_COLORS = [PALETTE.terracotta, PALETTE.cream, PALETTE.mustard, PALETTE.teal, PALETTE.concrete, PALETTE.blush];
 
 /** Office chair at the current kit frame origin, facing local +z. */
 export function officeChair(kit: Kit, color: string): void {
@@ -60,13 +60,11 @@ function desk(kit: Kit, d: DeskLayout): void {
   const dd = DESK.depth;
   const top = DESK.height;
   // top + legs
-  kit.rbox('satin', PALETTE.oak, w, 0.04, dd, 0.012, 0, top - 0.02, 0);
+  kit.rbox('satin', PALETTE.oak, w, 0.04, dd, 0.006, 0, top - 0.02, 0);
   for (const s of [-1, 1]) {
     const lx = s * (w / 2 - 0.08);
-    kit.box('metal', PALETTE.graphite, 0.045, top - 0.04, 0.045, lx, (top - 0.04) / 2, -dd / 2 + 0.08);
-    kit.box('metal', PALETTE.graphite, 0.045, top - 0.04, 0.045, lx, (top - 0.04) / 2, dd / 2 - 0.08);
-    kit.box('metal', PALETTE.graphite, 0.05, 0.03, dd - 0.08, lx, 0.015, 0, { cast: false });
-    kit.box('metal', PALETTE.graphite, 0.04, 0.04, dd - 0.16, lx, top - 0.06, 0, { cast: false });
+    // slab ends
+    kit.box('concrete', PALETTE.concrete, 0.09, top - 0.04, dd - 0.06, lx, (top - 0.04) / 2, 0);
   }
   // monitors (bodies + stands; the glowing screens are rendered by <Screens/>)
   for (const m of deskMonitors(d)) {
@@ -79,7 +77,7 @@ function desk(kit: Kit, d: DeskLayout): void {
   }
   // keyboard, mouse, pad
   kit.rbox('satin', PALETTE.plasticWhite, 0.44, 0.022, 0.14, 0.008, -0.04, top + 0.011, -0.13);
-  kit.box('matte', '#c9cbc6', 0.4, 0.006, 0.105, -0.04, top + 0.024, -0.13, { cast: false, detail: true });
+  kit.box('matte', '#b5ad9f', 0.4, 0.006, 0.105, -0.04, top + 0.024, -0.13, { cast: false, detail: true });
   kit.box('fabric', PALETTE.charcoal, 0.24, 0.004, 0.2, 0.34, top + 0.002, -0.12, { cast: false });
   kit.rbox('satin', PALETTE.plasticWhite, 0.06, 0.026, 0.095, 0.02, 0.34, top + 0.017, -0.12);
   // mug

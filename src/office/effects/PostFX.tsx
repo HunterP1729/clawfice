@@ -10,7 +10,7 @@ export function PostFX({ vignette }: { vignette: boolean }) {
   const tone = <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />;
   // Gentle grade; merged into the same pass as the rest.
   const contrast = <BrightnessContrast brightness={0} contrast={0.06} />;
-  const saturation = <HueSaturation saturation={0.08} />;
+  const saturation = <HueSaturation saturation={0} />;
   if (vignette) {
     return (
       <EffectComposer multisampling={0} enableNormalPass={false}>

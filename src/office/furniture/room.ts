@@ -38,19 +38,24 @@ export function buildRoom(kit: Kit): void {
   const scz = (SLAB.maxZ + SLAB.minZ) / 2;
   kit.box('matte', '#2b2723', sw, SLAB.thickness, sd, scx, -SLAB.thickness / 2 - 0.002, scz, { cast: false });
   kit.box('matte', '#1b1a18', sw - 0.5, 0.25, sd - 0.5, scx, -SLAB.thickness - 0.125, scz, { cast: false });
-  // warm wood trim along the open front edges
-  kit.box('satin', PALETTE.walnut, 0.06, 0.06, sd, SLAB.maxX - 0.03, -0.028, scz, { cast: false });
-  kit.box('satin', PALETTE.walnut, sw, 0.06, 0.06, scx, -0.028, SLAB.maxZ - 0.03, { cast: false });
 
   // Back wall (z = -9, spans x). Body z ∈ [-9.2, -9.0].
   const bz = BACK_WALL.z - T / 2;
   for (const p of wallPieces(BACK_WALL.from, BACK_WALL.to, BACK_WALL_OPENINGS, H)) {
-    kit.box('matte', PALETTE.wall, p.u1 - p.u0, p.y1 - p.y0, T, (p.u0 + p.u1) / 2, (p.y0 + p.y1) / 2, bz);
+    kit.box('concrete', PALETTE.wall, p.u1 - p.u0, p.y1 - p.y0, T, (p.u0 + p.u1) / 2, (p.y0 + p.y1) / 2, bz);
   }
   // Left wall (x = -13, spans z). Body x ∈ [-13.2, -13.0]; starts after the back wall.
   const lx = LEFT_WALL.x - T / 2;
   for (const p of wallPieces(BACK_WALL.z, LEFT_WALL.to, LEFT_WALL_OPENINGS, H)) {
-    kit.box('matte', PALETTE.wallSage, T, p.y1 - p.y0, p.u1 - p.u0, lx, (p.y0 + p.y1) / 2, (p.u0 + p.u1) / 2);
+    kit.box('concrete', PALETTE.wallSage, T, p.y1 - p.y0, p.u1 - p.u0, lx, (p.y0 + p.y1) / 2, (p.u0 + p.u1) / 2);
+  }
+
+  // Ribs: the walls read as massive. They stand between whatever hangs on the walls.
+  const rib = 0.18;
+  for (const x of [-0.9, 3.2, 7.0]) kit.box('concrete', PALETTE.wall, 0.36, 3.5, rib, x, 1.75, BACK_WALL.z + rib / 2); // up to the ticker
+  for (const z of [-3.62, 0.4, 2.98]) {
+    kit.box('concrete', PALETTE.wallSage, rib, H, 0.36, LEFT_WALL.x + rib / 2, H / 2, z);
+    kit.box('satin', PALETTE.graphite, rib + 0.02, 0.05, 0.4, LEFT_WALL.x + rib / 2, H + 0.025, z, { cast: false });
   }
 
   // Wall caps (graphite) — make the cut-away read clearly.
@@ -102,22 +107,21 @@ export function buildRoom(kit: Kit): void {
       kit.box('satin', PALETTE.graphite, 0.05, gy, 0.05, px, gy / 2, pz);
     }
     // frosted band
-    kit.box('matte', '#dfe8e1', alongX ? len : 0.075, 0.18, alongX ? 0.075 : len, cxg, 1.2, czg, { cast: false });
+    kit.box('matte', '#cfc4b0', alongX ? len : 0.075, 0.18, alongX ? 0.075 : len, cxg, 1.2, czg, { cast: false });
   }
   // Header above the meeting doorway
   const dw = MEETING_ROOM.doorway;
   kit.box('satin', PALETTE.graphite, dw.to - dw.from, 0.05, 0.07, (dw.from + dw.to) / 2, gy, MEETING_ROOM.maxZ);
 
-  // LED strips (brand green, sparingly): top of back wall + top of the left wall lounge section.
-  kit.box('glow', BRAND, BACK_WALL.to - MEETING_ROOM.maxX - 0.2, 0.025, 0.02, (MEETING_ROOM.maxX + 0.1 + BACK_WALL.to) / 2, H - 0.12, BACK_WALL.z + 0.012);
-  kit.box('glow', BRAND, 0.02, 0.025, LEFT_WALL.to - (MEETING_ROOM.maxZ + 0.1), LEFT_WALL.x + 0.012, H - 0.12, (MEETING_ROOM.maxZ + 0.1 + LEFT_WALL.to) / 2);
+  // Light strip along the left wall; the back wall has the ticker (Ticker.tsx).
+  kit.box('glow', PALETTE.strip, 0.02, 0.025, LEFT_WALL.to - (MEETING_ROOM.maxZ + 0.1), LEFT_WALL.x + 0.012, H - 0.12, (MEETING_ROOM.maxZ + 0.1 + LEFT_WALL.to) / 2);
 
-  // Desk cluster partitions (sage felt + green edge light)
+  // Desk cluster partitions (felt + edge light)
   for (const c of DESK_CLUSTERS) {
     const r = clusterRect(c);
     const w = r.maxX - r.minX - 0.04;
-    kit.rbox('fabric', PALETTE.sage, w, 0.44, 0.04, 0.015, c.cx, DESK.height + 0.22, c.cz);
-    kit.box('glow', BRAND, w - 0.04, 0.012, 0.012, c.cx, DESK.height + 0.445, c.cz, { cast: false });
+    kit.rbox('fabric', PALETTE.graphiteSoft, w, 0.44, 0.04, 0.015, c.cx, DESK.height + 0.22, c.cz);
+    kit.box('glow', PALETTE.strip, w - 0.04, 0.012, 0.012, c.cx, DESK.height + 0.445, c.cz, { cast: false });
   }
 }
 
@@ -129,18 +133,18 @@ function windowFrame(kit: Kit, o: Opening, wall: 'back' | 'left'): void {
   const depth = T + 0.04;
   const f = 0.06;
   const place = (u: number, y: number, du: number, dy: number, dd: number, color: string, inset = 0) => {
-    if (wall === 'back') kit.box('satin', color, du, dy, dd, u, y, BACK_WALL.z - T / 2 + inset);
-    else kit.box('satin', color, dd, dy, du, LEFT_WALL.x - T / 2 + inset, y, u);
+    const finish = color === PALETTE.wall ? 'concrete' : 'satin';
+    if (wall === 'back') kit.box(finish, color, du, dy, dd, u, y, BACK_WALL.z - T / 2 + inset);
+    else kit.box(finish, color, dd, dy, du, LEFT_WALL.x - T / 2 + inset, y, u);
   };
   place(mid, o.top - f / 2, w, f, depth, PALETTE.graphite);
   place(mid, o.bottom + f / 2, w, f, depth, PALETTE.graphite);
   place(o.from + f / 2, ym, f, h, depth, PALETTE.graphite);
   place(o.to - f / 2, ym, f, h, depth, PALETTE.graphite);
-  // mullions
-  const panes = Math.max(1, Math.round(w / 1.1));
-  for (let i = 1; i < panes; i++) place(o.from + (i * w) / panes, ym, 0.035, h, 0.06, PALETTE.graphite);
-  place(mid, o.bottom + h * 0.68, w, 0.03, 0.06, PALETTE.graphite);
+  // Concrete fins in place of mullions: they cut the light into blades and make the wall look deep.
+  const fins = Math.max(2, Math.round(w / 0.55));
+  for (let i = 1; i < fins; i++) place(o.from + (i * w) / fins, ym, 0.1, h, T + 0.22, PALETTE.wall, 0.05);
   // inner sill (deeper on the lounge window so the cat fits)
   const sillDepth = wall === 'left' ? 0.3 : 0.16;
-  place(mid, o.bottom - 0.02, w + 0.16, 0.04, sillDepth, PALETTE.oak, sillDepth / 2);
+  place(mid, o.bottom - 0.02, w + 0.16, 0.04, sillDepth, PALETTE.wall, sillDepth / 2);
 }

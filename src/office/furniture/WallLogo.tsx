@@ -21,16 +21,15 @@ const DEPTH = 0.15;
 /** Space for the light bar under each row, in logo units. */
 const BAR = 1.9;
 const ROW = CAP + BAR;
-const LIGHT = '#ffd7a0';
+const LIGHT = '#ffc27a';
 /** Baseline of each row, relative to the sign's center (logo units). */
 const BASE = STACK_ROWS.map((_, i) => (STACK_ROWS.length / 2 - i - 1) * ROW + BAR * 0.75);
 
 function lettersGeometry(): THREE.BufferGeometry {
   const toShape = (pts: Point[]) => new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
   const parts = STACK_ROWS.flatMap((row, i) =>
-    row.map((g) => {
-      const shape = toShape(g.outline);
-      if (g.hole) shape.holes.push(toShape(g.hole));
+    row.flatMap((g) => g.outlines).map((outline) => {
+      const shape = toShape(outline);
       const geo = new THREE.ExtrudeGeometry(shape, { depth: DEPTH / U, bevelEnabled: false });
       // v follows the height within the row: the light fades from the feet of the letters up.
       const p = geo.attributes.position;
@@ -102,10 +101,10 @@ function uplightTexture(): THREE.CanvasTexture {
       ctx.fillRect(0, top, w, foot - top);
       ctx.filter = 'blur(5px)';
       ctx.fillStyle = 'rgba(0,0,0,0.88)';
-      for (const glyph of row) {
+      for (const outline of row.flatMap((g) => g.outlines)) {
         for (let up = 0; up <= CAP; up += 1.2) {
           ctx.beginPath();
-          glyph.outline.forEach(([x, y], k) => {
+          outline.forEach(([x, y], k) => {
             const cx = w / 2 + (x - STACK_WIDTH / 2) * px;
             const cy = h / 2 - (BASE[i] + y + up) * px;
             if (k) ctx.lineTo(cx, cy);
