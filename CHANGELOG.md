@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The Mole** (off by default, demo mode only for now). Switch it on in the settings and some of the
+  changes you read in the review tab have one bug planted in them: a missing check, a condition
+  turned around, an “and” that became an “or”. Approve it and the lights go out, and an agent takes
+  a bow under a spotlight. Pick the right line and it puts its hands up. Either way you see at once
+  what the agent really wrote, and the review tab keeps count of what you catch and what you miss.
+  The bug is planted by simple rules, without AI, and only in the copy on the screen. Your results
+  stay in your browser. The code you read is made up.
+
+### Fixed
+
+- Going from the website into the office no longer logs an error from the 3D tour.
+
 ## [0.3.0] — 2026-12-24
 
 First release as Clawfice.

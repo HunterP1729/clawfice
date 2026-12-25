@@ -5,6 +5,7 @@ import type * as THREE from 'three';
 import type { AgentSnapshot, AgentState } from '../../../shared/protocol.ts';
 import { useT } from '../../i18n/index.ts';
 import { useOfficeStore } from '../../state/store.ts';
+import { useStar } from '../mole/house.ts';
 import type { AgentSim } from './crowd.ts';
 import { useLabelLayout, type LabelEntry } from './labelLayout.ts';
 
@@ -89,7 +90,7 @@ export function AgentLabel({ agent, sim, selected, hovered, y }: Props) {
         w: el.offsetWidth,
         h: el.offsetHeight,
         loud: () => LOUD_STATES.has(sim.state) || !!sim.data.stuck,
-        opacity: () => sim.fade * (sim.state === 'disconnected' || sim.leaving ? 1.3 : 1),
+        opacity: () => ((useStar.getState().star ?? agent.key) !== agent.key ? 0 : 1) * sim.fade * (sim.state === 'disconnected' || sim.leaving ? 1.3 : 1),
       });
       // The tag renders in a root of its own, later than this one: measure when it really changes.
       const e = entry.current;

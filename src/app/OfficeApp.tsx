@@ -9,6 +9,7 @@ import { activeReplay } from '../data/replay.ts';
 import { watchAway } from '../data/replayAway.ts';
 import { useDataSource } from '../data/useDataSource.ts';
 import { useT } from '../i18n/index.ts';
+import { useMole } from '../state/mole.ts';
 import { useReviewed } from '../state/reviewed.ts';
 import OfficeCanvas from '../office/OfficeCanvas.tsx';
 import { useOfficeStore, type DataMode } from '../state/store.ts';
@@ -18,7 +19,9 @@ import { DetailPanel } from './DetailPanel.tsx';
 import { EnterOfficeButton, FirstPersonHud } from './FirstPersonHud.tsx';
 import { useFullscreen, useMediaQuery, useStaleLive } from './hooks.ts';
 import { IconArrowUpRight } from './icons.tsx';
+import { MoleVerdict } from './MoleVerdict.tsx';
 import { OfflineOverlay } from './OfflineOverlay.tsx';
+import { ReaderPanel } from './ReaderPanel.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { ReplayAwayCard } from './ReplayAwayCard.tsx';
 import { ReplayBar } from './ReplayBar.tsx';
@@ -84,8 +87,11 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
 
   useEffect(() => watchAway(), [mode]);
 
+  // A change belongs to the office it was made in.
+  useEffect(() => () => useMole.getState().reset(), [mode]);
   useEffect(() => {
-  }, []);
+    if (replaying) useMole.getState().reset();
+  }, [replaying]);
 
   useEffect(() => {
     const prev = document.title;
@@ -152,6 +158,8 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
           <FirstPersonHud />
           <ReplayBar />
           <ReplayAwayCard />
+          <ReaderPanel />
+          <MoleVerdict />
         </main>
 
         {chatOpen ? <ChatPanel onClose={closeChat} /> : selectedKey && <DetailPanel onClose={closeDetail} />}

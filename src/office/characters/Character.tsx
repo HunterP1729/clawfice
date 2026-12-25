@@ -309,6 +309,28 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
         Q.armLz = 0.2;
         Q.headRx = animate ? Math.sin(t * 5) * 0.05 : 0;
         break;
+      case 'bow': {
+        // Stand for a moment, down, hold, up again with open arms.
+        const down = animate ? smooth(clamp((at - 0.9) / 0.7, 0, 1)) - smooth(clamp((at - 3) / 0.9, 0, 1)) : 0.7;
+        const bend = down * 1.05;
+        // From the hips: the body leans, the legs stay upright and the feet on the floor.
+        Q.bodyRx = bend;
+        Q.legL = Q.legR = -bend;
+        Q.bodyY = HIP_Y * (1 - Math.cos(bend));
+        Q.headRx = down * 0.35;
+        Q.armLx = lerp(-0.25, 0.7, down);
+        Q.armLz = lerp(1.1, 0.95, down);
+        Q.armRx = lerp(-0.25, -1.15, down);
+        Q.armRz = lerp(-1.1, 0.75, down);
+        break;
+      }
+      case 'unmasked':
+        Q.armLz = 2.45;
+        Q.armRz = -2.45;
+        Q.armLx = Q.armRx = -0.25;
+        Q.headRx = 0.28;
+        Q.headRy = animate ? Math.sin(t * 2.4) * 0.3 : 0;
+        break;
       case 'wheel': {
         const run = animate ? Math.sin(t * 11) : 0.6;
         Q.legL = run * 0.85;

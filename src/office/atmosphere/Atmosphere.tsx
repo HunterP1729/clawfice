@@ -135,10 +135,10 @@ function LampGlow({ strength, cones }: { strength: number; cones: boolean }) {
     (cone.material as THREE.MeshBasicMaterial).opacity = strength * 0.12;
   }, [pools, cone, strength]);
   return (
-    <>
+    <group name="lamp-glow">
       <primitive object={pools} />
       {cones && <primitive object={cone} />}
-    </>
+    </group>
   );
 }
 

@@ -4,7 +4,7 @@ import { ADAPTER_REQUEST_URL, AUTHOR, DOCS, ORIGINAL, REPO_URL } from './links.t
 import { ExternalLink, Heading } from './ui.tsx';
 import { Wordmark } from '../brand/Logo.tsx';
 
-const ADDED = ['proof', 'trouble', 'review', 'agents', 'team', 'look'] as const;
+const ADDED = ['proof', 'trouble', 'review', 'mole', 'agents', 'team', 'look'] as const;
 
 /** Where Clawfice comes from, and what is new in it. */
 export function Credits() {

@@ -2,7 +2,7 @@ import { useT } from '../i18n/index.ts';
 import { IconPlus } from './icons.tsx';
 import { Heading } from './ui.tsx';
 
-export const FAQ_IDS = ['cost', 'performance', 'providers', 'demo', 'unknown', 'windows', 'uninstall'] as const;
+export const FAQ_IDS = ['cost', 'performance', 'providers', 'demo', 'mole', 'unknown', 'windows', 'uninstall'] as const;
 
 export function Faq() {
   const t = useT();

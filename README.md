@@ -87,6 +87,9 @@ isometric office, so you can tell at a glance.
   tested, not tested, or *says tests pass, but no passing run was seen*.
 - **Review desk** — finished work lands in a tray, riskiest first: failed or missing tests, clashes
   with other agents, unbacked handoffs, many files. Tick it off once you have looked at it.
+- **The Mole** (opt-in, demo mode only for now) — switch it on in the settings and some of the
+  changes you read on the review desk get one extra bug, only in the copy on your screen. Miss it and
+  an agent takes a bow under a spotlight. The agents' own work is never changed.
 - **While you were away** — come back after a break and replay the office in 30 seconds. It skips
   the quiet hours and stops at failures, clashes and work nobody tested.
 - **A walking orchestrator** — when a session briefs a subagent, messages it or gets its report,

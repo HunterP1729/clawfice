@@ -5,9 +5,11 @@
  */
 import { useEffect, useRef } from 'react';
 import { Environment, Lightformer } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MOODS, type Mood } from './atmosphere/mood.ts';
 import { DESK_CLUSTERS, PLACES } from './layout.ts';
+import { house } from './mole/house.ts';
 import type { QualityConfig } from './runtime.ts';
 
 export function Lights({ config, mood }: { config: QualityConfig; mood: Mood }) {
@@ -36,21 +38,33 @@ export function Lights({ config, mood }: { config: QualityConfig; mood: Mood }) 
     l.shadow.needsUpdate = true;
   }, [config, mood]);
 
+  // Turned down while the Mole is on stage: only the strength of the lights changes.
+  const room = useRef<THREE.Group>(null);
+  const shown = useRef(1);
+  useFrame(({ scene }) => {
+    const k = house.level;
+    if (k === 1 && shown.current === 1) return;
+    shown.current = k;
+    for (const l of room.current?.children ?? []) if (l instanceof THREE.Light) l.intensity = (l.userData.full as number) * k;
+    scene.environmentIntensity = m.environment * k;
+  });
+  const lit = (intensity: number) => ({ intensity, userData: { full: intensity } });
+
   const lamp = PLACES.floorLamp;
   const island = PLACES.island;
 
   return (
-    <>
-      <ambientLight intensity={m.ambient.intensity} color={m.ambient.color} />
-      <hemisphereLight color={m.sky.top} groundColor={m.sky.bottom} intensity={m.sky.intensity} />
-      <directionalLight ref={sun} position={m.sun.at} intensity={config.shadows ? m.sun.intensity : m.sun.intensity * 0.1} color={m.sun.color} castShadow={config.shadows} />
-      <directionalLight position={[14, 10, 16]} intensity={m.fill.intensity} color={m.fill.color} />
+    <group ref={room}>
+      <ambientLight {...lit(m.ambient.intensity)} color={m.ambient.color} />
+      <hemisphereLight color={m.sky.top} groundColor={m.sky.bottom} {...lit(m.sky.intensity)} />
+      <directionalLight ref={sun} position={m.sun.at} {...lit(config.shadows ? m.sun.intensity : m.sun.intensity * 0.1)} color={m.sun.color} castShadow={config.shadows} />
+      <directionalLight position={[14, 10, 16]} {...lit(m.fill.intensity)} color={m.fill.color} />
       {config.pointLights && (
         <>
-          <pointLight position={[lamp.x, 1.5, lamp.z]} intensity={2 + m.lamps * 5} distance={6.5} decay={2} color="#ffc98a" />
-          <pointLight position={[island.x, 2.0, island.z]} intensity={1.6 + m.lamps * 4} distance={6} decay={2} color="#ffd9a0" />
+          <pointLight position={[lamp.x, 1.5, lamp.z]} {...lit(2 + m.lamps * 5)} distance={6.5} decay={2} color="#ffc98a" />
+          <pointLight position={[island.x, 2.0, island.z]} {...lit(1.6 + m.lamps * 4)} distance={6} decay={2} color="#ffd9a0" />
           {DESK_CLUSTERS.map((c) => (
-            <pointLight key={c.id} position={[c.cx, 2.1, c.cz]} intensity={m.lamps * 7} distance={6.5} decay={2} color="#ffc890" />
+            <pointLight key={c.id} position={[c.cx, 2.1, c.cz]} {...lit(m.lamps * 7)} distance={6.5} decay={2} color="#ffc890" />
           ))}
         </>
       )}
@@ -61,6 +75,6 @@ export function Lights({ config, mood }: { config: QualityConfig; mood: Mood }) 
         <Lightformer form="rect" intensity={0.8} color="#ffe2c0" position={[10, 4, 6]} rotation-y={-Math.PI / 2} scale={[12, 5, 1]} />
         <Lightformer form="ring" intensity={1.2} color="#ffb765" position={[0, 4, -10]} scale={3} />
       </Environment>
-    </>
+    </group>
   );
 }

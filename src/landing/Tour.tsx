@@ -30,6 +30,8 @@ export function Tour() {
     if (!el || !wide) return;
     const update = () => {
       const { top, height } = el.getBoundingClientRect();
+      // Already gone, on the way to the office.
+      if (height === 0) return;
       const step = height / STOPS.length;
       tour.progress = Math.min(STOPS.length - 1, Math.max(0, -top / step));
       useTourStop.setState({ stop: Math.round(tour.progress) });

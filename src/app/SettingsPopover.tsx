@@ -3,6 +3,7 @@ import { useT } from '../i18n/index.ts';
 import { DEFAULT_SETTINGS, useOfficeStore, type Lighting, type Quality } from '../state/store.ts';
 import { useRestoreFocus } from './hooks.ts';
 import { IconClose } from './icons.tsx';
+import { MoleSwitch } from './MoleSettings.tsx';
 import { Kbd, Segmented, Switch } from './ui.tsx';
 
 const SHORTCUTS: [string, string][] = [
@@ -21,6 +22,7 @@ export function SettingsPopover({ onClose }: { onClose: () => void }) {
   const t = useT();
   const settings = useOfficeStore((s) => s.settings);
   const update = useOfficeStore((s) => s.updateSettings);
+  const demo = useOfficeStore((s) => s.connection.mode === 'demo');
   const root = useRef<HTMLDivElement>(null);
 
   // Esc, outside click and Close give focus back to the settings button.
@@ -125,6 +127,8 @@ export function SettingsPopover({ onClose }: { onClose: () => void }) {
           </label>
           <Switch id="set-rotate" label={t('app.settings.autoRotate')} checked={settings.autoRotate} onChange={(autoRotate) => update({ autoRotate })} />
         </div>
+
+        {demo && <MoleSwitch />}
 
         <div className="py-2">
           <p className="mb-2 font-mono text-[10px] tracking-wide text-ink-400 uppercase">{t('app.shortcuts.title')}</p>

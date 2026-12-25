@@ -3,9 +3,11 @@ import type { ReviewItem } from '../../shared/protocol.ts';
 import { riskOf, type RiskLevel } from '../../shared/review.ts';
 import { useT } from '../i18n/index.ts';
 import { useReviewed, useReviewLists } from '../state/reviewed.ts';
+import { useMole } from '../state/mole.ts';
 import { useOfficeStore } from '../state/store.ts';
 import { formatAgo, formatClock } from './format.ts';
 import { useNow } from './hooks.ts';
+import { MoleResults } from './MoleSettings.tsx';
 import { ReceiptDetails } from './ReceiptTag.tsx';
 import { cx, Tag } from './ui.tsx';
 
@@ -25,6 +27,9 @@ export function ReviewTab({ onPicked }: { onPicked?: () => void }) {
   const total = useOfficeStore((s) => s.reviews.length);
   const mark = useReviewed((s) => s.mark);
   const unmark = useReviewed((s) => s.unmark);
+  const demo = useOfficeStore((s) => s.connection.mode === 'demo' && s.replay === null);
+  // Nothing of the Mole shows until it is switched on in the settings.
+  const mole = useMole((s) => s.enabled) && demo;
   const [showDone, setShowDone] = useState(false);
   const [last, setLast] = useState<ReviewItem | null>(null);
   const undo = useRef<HTMLButtonElement>(null);
@@ -37,6 +42,7 @@ export function ReviewTab({ onPicked }: { onPicked?: () => void }) {
 
   return (
     <div>
+      {mole && <MoleResults />}
       <div role="status">
         {justMarked && (
           <p className="flex items-center gap-2 border-b border-ink-700 bg-ink-850 px-3 py-2 text-xs text-ink-200">
@@ -55,6 +61,14 @@ export function ReviewTab({ onPicked }: { onPicked?: () => void }) {
               item={r}
               now={now}
               onPicked={onPicked}
+              onRead={
+                mole
+                  ? () => {
+                      useMole.getState().open(r);
+                      onPicked?.();
+                    }
+                  : undefined
+              }
               action={t('review.mark')}
               actionLabel={t('review.mark.label', { name: r.agentName })}
               onAction={() => {
@@ -105,12 +119,14 @@ interface ItemProps {
   item: ReviewItem;
   now: number;
   onPicked?: () => void;
+  /** Open the change itself, where there is one to show. */
+  onRead?: () => void;
   action: string;
   actionLabel: string;
   onAction: () => void;
 }
 
-function Item({ item, now, onPicked, action, actionLabel, onAction }: ItemProps) {
+function Item({ item, now, onPicked, onRead, action, actionLabel, onAction }: ItemProps) {
   const t = useT();
   const here = useOfficeStore((s) => !!s.agents[item.agentKey]);
   const risk = riskOf(item);
@@ -164,14 +180,26 @@ function Item({ item, now, onPicked, action, actionLabel, onAction }: ItemProps)
           {t('review.clash.by', { file: c.fileName ?? t('review.clash.file'), names: c.others.join(', ') || '?' })}
         </p>
       ))}
-      <button
-        type="button"
-        onClick={onAction}
-        aria-label={actionLabel}
-        className="mt-2 rounded border border-ink-600 px-2 py-1 text-xs text-ink-200 hover:border-ink-400 hover:text-ink-100"
-      >
-        {action}
-      </button>
+      <div className="mt-2 flex gap-2">
+        {onRead && (
+          <button
+            type="button"
+            onClick={onRead}
+            aria-label={t('reader.open.label', { name: item.agentName })}
+            className="rounded bg-brand px-2 py-1 text-xs font-medium text-ink-950 hover:bg-brand-300"
+          >
+            {t('reader.open')}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onAction}
+          aria-label={actionLabel}
+          className="rounded border border-ink-600 px-2 py-1 text-xs text-ink-200 hover:border-ink-400 hover:text-ink-100"
+        >
+          {action}
+        </button>
+      </div>
     </li>
   );
 }

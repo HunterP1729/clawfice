@@ -39,6 +39,8 @@ export type Activity =
   | 'play'
   | 'puzzled'
   | 'talk'
+  | 'bow'
+  | 'unmasked'
   | 'wheel';
 
 export type Phase = 'entering' | 'rising' | 'walking' | 'settling' | 'idle' | 'exiting' | 'gone';
@@ -158,6 +160,8 @@ export class AgentSim<T extends CrowdAgent = CrowdAgent> {
   visit: Visit | null = null;
   visitQueue: { id: string; target: string; before: number }[] = [];
   pace = 1;
+  /** Called to stand here, whatever its state says (see perform()). */
+  stage: Spot | null = null;
   /** Should leave (gone from the store) or go to the exit (held), but a visitor is coming. */
   departed = false;
   held = false;
@@ -300,10 +304,32 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
    */
   visit(walker: string, host: string, id: string, patience = Infinity): void {
     const s = this.sims.get(walker);
-    if (!this.animate || !s || walker === host || !this.sims.has(host) || s.leaving || s.departed || NO_VISITS.has(s.state)) return;
+    if (!this.animate || !s || walker === host || !this.sims.has(host) || s.leaving || s.departed || s.stage || NO_VISITS.has(s.state)) return;
     s.visitQueue.push({ id, target: host, before: this.time + patience });
     if (s.visitQueue.length > MAX_QUEUED_VISITS) s.visitQueue.shift();
     if (!s.visit) this.nextVisit(s);
+  }
+
+  /** Put an agent on a spot at once, for a scene. It stays until dismiss(), then walks back. */
+  perform(key: string, at: Vec2 & { yaw: number }, activity: Activity): boolean {
+    const s = this.sims.get(key);
+    if (!s || s.leaving) return false;
+    this.cancelVisits(s);
+    this.release(s.pending?.res, s.key);
+    this.release(s.spot?.res, s.key);
+    s.stage = { id: 'stage', x: at.x, z: at.z, yaw: at.yaw, seat: null, activity, res: null };
+    this.placeAt(s, s.stage);
+    // Also when it did the same thing a moment ago.
+    s.activityTime = 0;
+    s.appear = s.fade = 1;
+    return true;
+  }
+
+  dismiss(key: string): void {
+    const s = this.sims.get(key);
+    if (!s?.stage) return;
+    s.stage = null;
+    if (!s.leaving) this.setGoal(s, this.desiredSpot(s));
   }
 
   /** Remove a sim immediately (no exit walk). */
@@ -427,6 +453,7 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
 
   private beginLeave(s: AgentSim<T>): void {
     this.cancelVisits(s);
+    s.stage = null;
     s.held = false;
     s.leaving = true;
     s.leaveTime = 0;
@@ -506,6 +533,7 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
   }
 
   private desiredSpot(s: AgentSim<T>): Spot {
+    if (s.stage) return s.stage;
     if (s.visit) return s.visit.spot;
     if (s.held) return { ...this.home(s).seat, activity: 'relax' };
     if (s.state === 'disconnected') return this.exitSpot(s);
@@ -832,6 +860,7 @@ export class Crowd<T extends CrowdAgent = CrowdAgent> {
             s.z += dz * k;
           }
         }
+        if (s.stage) break;
         if (s.visit) {
           if (!s.visit.talking) {
             const host = this.sims.get(s.visit.target);

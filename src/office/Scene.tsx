@@ -31,12 +31,15 @@ import { Receipts } from './receipts/Receipts.tsx';
 import { ReviewDesk } from './review/ReviewDesk.tsx';
 import { useScene } from './runtime.ts';
 import { Talks } from './talk/Talks.tsx';
+import { useStar } from './mole/house.ts';
+import { MoleStage } from './mole/MoleStage.tsx';
 import { OnWall } from './walls.tsx';
 
 /** The whole office diorama. Must be rendered inside <Canvas> with a SceneContext provider. */
 export function Scene() {
   const { config, variant } = useScene();
   const mood = useMood();
+  const onStage = useStar((s) => s.star !== null);
   const deselect = () => useOfficeStore.getState().select(null);
   return (
     <>
@@ -68,11 +71,12 @@ export function Scene() {
       <PingPongBall />
       <BreakArea />
       <Characters />
-      <CollisionLinks />
+      {!onStage && <CollisionLinks />}
       <Talks />
       <Receipts />
       <ReviewDesk />
       <IdeaHologram />
+      {variant === 'app' && <MoleStage />}
       {variant === 'app' && <FirstPersonRig />}
       {variant === 'app' && <AgentMonitor />}
       {config.postFx && <PostFX vignette={variant === 'app'} />}

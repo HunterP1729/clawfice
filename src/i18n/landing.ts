@@ -88,6 +88,9 @@ export const landingMessages: Dict = {
   'landing.faq.demo.q': 'What is the difference between demo and live mode?',
   'landing.faq.demo.a':
     'Live mode shows your real agent sessions through the local service. Demo mode runs a simulator entirely in your browser and is always labeled “DEMO MODE — SIMULATED DATA”. The hosted website only offers demo mode.',
+  'landing.faq.mole.q': 'What is the Mole?',
+  'landing.faq.mole.a':
+    'An optional game that helps you stay alert when you review. Some of the changes you read get one extra bug, only in the copy on your screen. Approve it and the lights go out, and an agent takes a bow. You always see right away what the agent really wrote. It is off until you switch it on in the settings, and for now it only works in the demo, with made-up code.',
   'landing.faq.providers.q': 'Does it support Codex, Gemini CLI or other agents?',
   'landing.faq.providers.a':
     'Claude Code, Hermes, Codex and OpenClaw. Adapters for OpenCode and Gemini CLI are on the roadmap, and contributions are welcome.',
@@ -108,6 +111,9 @@ export const landingMessages: Dict = {
   'landing.credits.review.title': 'A review desk and a replay',
   'landing.credits.review.body':
     'Finished work is sorted by risk, and you can watch what you missed in 30 seconds.',
+  'landing.credits.mole.title': 'The Mole',
+  'landing.credits.mole.body':
+    'An optional game that hides a bug in the changes you review, to keep you alert. Off by default, and only in the demo for now.',
   'landing.credits.agents.title': 'More than Claude Code',
   'landing.credits.agents.body':
     'Codex, Hermes and OpenClaw work here too.',
