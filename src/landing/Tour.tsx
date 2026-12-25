@@ -76,7 +76,7 @@ function Panel({ stop, first }: { stop: Stop; first: boolean }) {
   const id = stop.id;
   const text = (key: string) => t(`landing.tour.${id}.${key}`);
   return (
-    <section aria-labelledby={`tour-${id}`} className="relative lg:flex lg:min-h-svh lg:items-center">
+    <section id={id === 'mole' ? id : undefined} aria-labelledby={`tour-${id}`} className="relative lg:flex lg:min-h-svh lg:items-center">
       <img
         src={STILLS[id]}
         alt=""
@@ -92,6 +92,15 @@ function Panel({ stop, first }: { stop: Stop; first: boolean }) {
           </Heading>
           <p className="mt-5 text-lg leading-relaxed text-pretty text-sand-200">{text('body')}</p>
           {id === 'proof' && <Receipts />}
+          {id === 'mole' && (
+            <>
+              <PlantedBug />
+              <button type="button" onClick={() => goToOffice('demo', 'mole')} className={buttonClass('primary', 'mt-8')}>
+                {t('landing.tour.mole.cta')}
+              </button>
+              <p className="mt-4 text-sm text-pretty text-sand-300">{t('landing.tour.mole.note')}</p>
+            </>
+          )}
           {id === 'replay' && (
             <button type="button" onClick={() => goToOffice('demo')} className={buttonClass('secondary', 'mt-8')}>
               {t('landing.tour.replay.cta')}
@@ -114,6 +123,34 @@ function Panel({ stop, first }: { stop: Stop; first: boolean }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/** One of the demo's changes, before and after the Mole. */
+function PlantedBug() {
+  const t = useT();
+  const rows = [
+    { key: 'wrote', code: ['if (order.customerId !== req.user.id)', '  return res.status(403)'], bug: '!==' },
+    { key: 'shown', code: ['if (order.customerId === req.user.id)', '  return res.status(403)'], bug: '===' },
+  ];
+  return (
+    <dl className="mt-7 space-y-4">
+      {rows.map(({ key, code, bug }) => {
+        const [before, after] = code[0].split(bug);
+        return (
+          <div key={key}>
+            <dt className="text-sm text-sand-300">{t(`landing.tour.mole.${key}`)}</dt>
+            <dd className="mt-1.5 overflow-x-auto bg-shade/70 px-3 py-2 font-mono text-sm whitespace-pre text-sand-100 [font-variant-ligatures:none]">
+              {before}
+              <span className={key === 'shown' ? 'font-semibold text-state-error' : 'font-semibold text-state-available'}>{bug}</span>
+              {after}
+              {'\n'}
+              {code[1]}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
   );
 }
 

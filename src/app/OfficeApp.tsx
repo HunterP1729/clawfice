@@ -4,7 +4,7 @@
  * The 3D scene itself lives in src/office/OfficeCanvas.tsx and reads everything from the store.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { goToLanding, IS_PAGES_BUILD } from '../Router.tsx';
+import { goToLanding, IS_PAGES_BUILD, wantsMoleSwitch } from '../Router.tsx';
 import { activeReplay } from '../data/replay.ts';
 import { watchAway } from '../data/replayAway.ts';
 import { useDataSource } from '../data/useDataSource.ts';
@@ -45,7 +45,7 @@ export default function OfficeApp({ mode }: { mode: DataMode }) {
 
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
+  const [openMenu, setOpenMenu] = useState<OpenMenu>(() => (mode === 'demo' && wantsMoleSwitch() ? 'settings' : null));
   const [offlineDismissed, setOfflineDismissed] = useState(false);
   const fullscreen = useFullscreen();
 

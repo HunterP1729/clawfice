@@ -16,6 +16,7 @@ export const landingMessages: Dict = {
   'landing.nav.home': 'Clawfice — back to top',
   'landing.nav.skip': 'Skip to content',
   'landing.nav.features': 'Features',
+  'landing.nav.mole': 'The Mole',
   'landing.nav.install': 'Install',
   'landing.nav.faq': 'FAQ',
   'landing.nav.github': 'Clawfice on GitHub',
@@ -42,6 +43,14 @@ export const landingMessages: Dict = {
     'When two agents change the same file, a line joins their desks, even if they work in separate git worktrees. And when one keeps failing the same test, the office tells you before it burns another hour.',
   'landing.tour.review.title': 'Read the riskiest change first',
   'landing.tour.review.body': 'Finished work lands in a tray on the review desk. Failed and untested work goes on top, so you know where to start.',
+  'landing.tour.mole.title': 'Would you spot a planted bug?',
+  'landing.tour.mole.body':
+    'After the tenth change that looks fine, it is easy to stop reading. The Mole is a game that keeps you honest: some of the changes you review get one extra bug. If you approve it, the lights go out and one of your agents takes a bow.',
+  'landing.tour.mole.wrote': 'What the agent wrote',
+  'landing.tour.mole.shown': 'What the Mole shows you',
+  'landing.tour.mole.cta': 'Play it in the demo',
+  'landing.tour.mole.note':
+    'Off until you switch it on in the settings. Only the copy on your screen changes, never the agent’s work. For now it plays in the demo, with made-up code.',
   'landing.tour.replay.title': 'Go to bed. Watch it back in 30 seconds.',
   'landing.tour.replay.body':
     'The replay skips the quiet hours and stops at failures, clashes and work nobody tested. The office follows your clock, so late sessions get lamplight.',

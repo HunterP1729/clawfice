@@ -4,9 +4,10 @@
  */
 import { create } from 'zustand';
 import type { Mood } from '../atmosphere/mood.ts';
+import { STAGE } from '../mole/stage.ts';
 
 export interface Stop {
-  id: 'overview' | 'proof' | 'clash' | 'review' | 'replay';
+  id: 'overview' | 'proof' | 'clash' | 'review' | 'mole' | 'replay';
   /** What the camera looks at, in meters. */
   at: [number, number, number];
   /** Degrees around the room, and down from straight above. */
@@ -25,6 +26,8 @@ export const STOPS: readonly Stop[] = [
   { id: 'proof', at: [2, 0.8, -2.6], azimuth: 38, polar: 62, zoom: 2.7, shift: 0.2, mood: 'day' },
   { id: 'clash', at: [2, 0.9, -2.2], azimuth: 66, polar: 60, zoom: 2.3, shift: 0.2, mood: 'sunset' },
   { id: 'review', at: [-3.4, 0.9, -4], azimuth: 58, polar: 58, zoom: 3, shift: 0.2, mood: 'sunset' },
+  // The lights are out here, and an agent bows in a spotlight (mole/MoleStage.tsx).
+  { id: 'mole', at: [STAGE.x, 1, STAGE.z], azimuth: 45, polar: 62, zoom: 3.2, shift: 0.2, mood: 'night' },
   { id: 'replay', at: [0, 0.9, 0.4], azimuth: 32, polar: 64, zoom: 1.2, shift: 0.17, mood: 'night' },
 ];
 

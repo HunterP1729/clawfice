@@ -32,8 +32,13 @@ export function parseHash(hash: string): Route {
 }
 
 /** Navigate helpers used across the app. */
-export function goToOffice(mode: DataMode = IS_PAGES_BUILD ? 'demo' : 'live'): void {
-  window.location.hash = mode === 'demo' ? '#/office?demo=1' : '#/office';
+export function goToOffice(mode: DataMode = IS_PAGES_BUILD ? 'demo' : 'live', show?: 'mole'): void {
+  window.location.hash = mode === 'demo' ? `#/office?demo=1${show ? `&show=${show}` : ''}` : '#/office';
+}
+
+/** The link asks to see the Mole's switch. It is not switched on by it. */
+export function wantsMoleSwitch(): boolean {
+  return /[?&]show=mole(&|$)/.test(window.location.hash);
 }
 
 export function goToLanding(anchor?: string): void {

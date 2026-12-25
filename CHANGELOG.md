@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   what the agent really wrote, and the review tab keeps count of what you catch and what you miss.
   The bug is planted by simple rules, without AI, and only in the copy on the screen. Your results
   stay in your browser. The code you read is made up.
+- The website shows the Mole on its tour, with a button that opens the demo at the switch.
 
 ### Fixed
 

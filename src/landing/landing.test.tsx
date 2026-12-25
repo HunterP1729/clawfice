@@ -4,6 +4,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error plain JavaScript, without types
 import { sanitizePayload } from '../../integrations/claude-code/hook.mjs';
+import { parseHash, wantsMoleSwitch } from '../Router.tsx';
+import { useMole } from '../state/mole.ts';
 import { copyToClipboard } from './clipboard.ts';
 import Landing from './Landing.tsx';
 import { ADDED, DROPPED, EVENT } from './Privacy.tsx';
@@ -97,6 +99,16 @@ describe('<Landing />', () => {
     expect(button).toBeDefined();
     await act(async () => button!.click());
     expect(window.location.hash).toBe('#/office?demo=1');
+  });
+
+  it('shows the Mole on the tour and leads to its switch, without switching it on', async () => {
+    const mole = document.getElementById('mole')!;
+    expect(mole.textContent).toContain('Off until you switch it on in the settings');
+    await act(async () => [...mole.querySelectorAll('button')].find((b) => b.textContent === 'Play it in the demo')!.click());
+    expect(window.location.hash).toBe('#/office?demo=1&show=mole');
+    expect(parseHash(window.location.hash)).toMatchObject({ name: 'office', mode: 'demo' });
+    expect(wantsMoleSwitch()).toBe(true);
+    expect(useMole.getState().enabled).toBe(false);
   });
 
   it('opens external links safely', () => {

@@ -8,6 +8,7 @@ import { buttonClass, cx, ExternalLink } from './ui.tsx';
 
 export const NAV_SECTIONS = [
   { id: 'features', key: 'landing.nav.features' },
+  { id: 'mole', key: 'landing.nav.mole' },
   { id: 'install', key: 'landing.nav.install' },
   { id: 'privacy', key: 'landing.nav.privacy' },
   { id: 'faq', key: 'landing.nav.faq' },

@@ -12,6 +12,7 @@ import { useOfficeStore } from '../../state/store.ts';
 import { pingPongPhase } from '../furniture/Animated.tsx';
 import { BRAND } from '../materials.ts';
 import { animationsOn, animSpeed, useScene } from '../runtime.ts';
+import { useStar } from '../mole/house.ts';
 import { badgeTexture, blobShadowTexture, glyphTexture, ringTexture, type BadgeKind } from '../textures.ts';
 import { angleDelta, approach, clamp } from '../util/random.ts';
 import { fp } from '../fp/runtime.ts';
@@ -564,6 +565,8 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
 
     // ---- emblems ----------------------------------------------------------------
     const kind = badgeFor(s.state, agent.receipt?.status, !!agent.stuck);
+    // Signs would shine in the dark while someone is on stage.
+    const signs = useStar.getState().star === null;
     const badge = rig.badge.current;
     if (badge) {
       if (kind !== st.badge) {
@@ -573,7 +576,7 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
           mats.badge.needsUpdate = true;
         }
       }
-      badge.visible = kind !== null;
+      badge.visible = kind !== null && signs;
       if (kind) {
         let y = 1.68;
         let sc = 0.34;
@@ -594,7 +597,7 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
     const tb = rig.toolBadge.current;
     if (tb) {
       const on = s.state !== 'error' && agent.toolErrorUntil !== undefined && agent.toolErrorUntil > clock.now();
-      tb.visible = on;
+      tb.visible = signs && on;
       if (on) {
         const k = 0.2 * (1 + (animate ? Math.sin(t * 7) * 0.1 : 0));
         tb.scale.set(k, k, 1);
@@ -602,7 +605,7 @@ export const Character = memo(function Character({ sim, agent, showLabels, shado
       }
     }
     // typing particles
-    const glyphsOn = typing && animate && st.w > 0.8 && s.state === 'working';
+    const glyphsOn = signs && typing && animate && st.w > 0.8 && s.state === 'working';
     for (let i = 0; i < rig.glyphs.length; i++) {
       const sp = rig.glyphs[i].current;
       if (!sp) continue;

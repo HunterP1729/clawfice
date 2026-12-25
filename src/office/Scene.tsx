@@ -32,7 +32,7 @@ import { ReviewDesk } from './review/ReviewDesk.tsx';
 import { useScene } from './runtime.ts';
 import { Talks } from './talk/Talks.tsx';
 import { useStar } from './mole/house.ts';
-import { MoleStage } from './mole/MoleStage.tsx';
+import { MoleStage, TourMole } from './mole/MoleStage.tsx';
 import { OnWall } from './walls.tsx';
 
 /** The whole office diorama. Must be rendered inside <Canvas> with a SceneContext provider. */
@@ -73,10 +73,10 @@ export function Scene() {
       <Characters />
       {!onStage && <CollisionLinks />}
       <Talks />
-      <Receipts />
+      {!onStage && <Receipts />}
       <ReviewDesk />
       <IdeaHologram />
-      {variant === 'app' && <MoleStage />}
+      {variant === 'app' ? <MoleStage /> : <TourMole />}
       {variant === 'app' && <FirstPersonRig />}
       {variant === 'app' && <AgentMonitor />}
       {config.postFx && <PostFX vignette={variant === 'app'} />}

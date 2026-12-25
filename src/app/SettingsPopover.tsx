@@ -3,6 +3,7 @@ import { useT } from '../i18n/index.ts';
 import { DEFAULT_SETTINGS, useOfficeStore, type Lighting, type Quality } from '../state/store.ts';
 import { useRestoreFocus } from './hooks.ts';
 import { IconClose } from './icons.tsx';
+import { wantsMoleSwitch } from '../Router.tsx';
 import { MoleSwitch } from './MoleSettings.tsx';
 import { Kbd, Segmented, Switch } from './ui.tsx';
 
@@ -29,7 +30,8 @@ export function SettingsPopover({ onClose }: { onClose: () => void }) {
   useRestoreFocus(true);
   useEffect(() => {
     // Move focus into the dialog for keyboard users.
-    root.current?.querySelector<HTMLElement>('button, input')?.focus();
+    const mole = wantsMoleSwitch() ? root.current?.querySelector<HTMLElement>('#set-mole') : null;
+    (mole ?? root.current?.querySelector<HTMLElement>('button, input'))?.focus();
   }, []);
 
   const row = 'flex items-center justify-between gap-3 py-2';
